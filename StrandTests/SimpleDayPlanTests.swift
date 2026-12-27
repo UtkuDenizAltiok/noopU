@@ -8,6 +8,40 @@ import StrandAnalytics
 /// and the sleep line resolves one night and one need.
 final class SimpleDayPlanTests: XCTestCase {
 
+    func testDayUsesOnlyItsOwnChargeAndSupportedReasons() {
+        typealias Read = ReadinessEngine
+        typealias Plan = SimpleDayPlan.Guidance
+        let fixture: (Read.Level, [(String, Read.Flag)]) -> Read.Readiness = { level, inputs in
+            let signals = inputs.map { Read.Signal(key: $0.0, label: "", detail: "", flag: $0.1) }
+            return Read.Readiness(level: level, headline: "", summary: "", signals: signals,
+                                  acwr: nil, monotony: nil)
+        }
+        let usual = fixture(.balanced, [("hrv", .neutral), ("rhr", .neutral), ("acwr", .good)])
+        for missing in [nil, Double.nan, -1, 101] as [Double?] {
+            XCTAssertNil(SimpleDayPlan.guidance(usual, todaysCharge: missing))
+        }
+        XCTAssertNil(SimpleDayPlan.guidance(fixture(.insufficient, []), todaysCharge: 70))
+        XCTAssertEqual(SimpleDayPlan.guidance(usual, todaysCharge: 50),
+                       Plan(action: .normal, reasons: [.usualPulse]))
+        XCTAssertEqual(SimpleDayPlan.guidance(usual, todaysCharge: 20),
+                       Plan(action: .easy, reasons: [.lowCharge]))
+        let strong = fixture(.primed, [("hrv", .good), ("acwr", .good)])
+        XCTAssertEqual(SimpleDayPlan.guidance(strong, todaysCharge: 80),
+                       Plan(action: .push, reasons: [.moreVariation]))
+        XCTAssertEqual(SimpleDayPlan.guidance(strong, todaysCharge: 50),
+                       Plan(action: .byFeel, reasons: [.mixed]))
+        let spike = fixture(.strained, [("hrv", .good), ("rhr", .watch), ("acwr", .bad)])
+        XCTAssertEqual(SimpleDayPlan.guidance(spike, todaysCharge: 90),
+                       Plan(action: .easy, reasons: [.heavierWeek]))
+        let several = fixture(.rundown, [("hrv", .bad), ("rhr", .bad), ("respRate", .bad)])
+        XCTAssertEqual(SimpleDayPlan.guidance(several, todaysCharge: 30),
+                       Plan(action: .rest, reasons: [.lessVariation, .higherPulse]))
+        let watch = fixture(.balanced, [("rhr", .neutral), ("respRate", .watch)])
+        XCTAssertEqual(SimpleDayPlan.guidance(watch, todaysCharge: 60),
+                       Plan(action: .byFeel, reasons: [.breathing]))
+        XCTAssertNil(SimpleDayPlan.guidance(fixture(.balanced, []), todaysCharge: 60))
+    }
+
     // MARK: - When the range is shown
 
     /// Charge 80 is a hard-day band, 50 a moderate one, 20 an easy one (CoupledView's approved mapping).

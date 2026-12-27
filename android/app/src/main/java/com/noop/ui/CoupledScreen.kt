@@ -50,6 +50,8 @@ import com.noop.analytics.ReadinessEngine
 import com.noop.analytics.RestScorer
 import com.noop.data.DailyMetric
 import com.noop.data.SleepSession
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -133,10 +135,11 @@ fun CoupledScreen(
 
     // The day the coupled read describes: today's resolved row, else the carried last-scored prior day, so a
     // just-rolled-over morning carries yesterday's read rather than blanking (mirrors Swift + widgetAnchor).
-    val logicalKey = remember { logicalDayKeyNow() }
-    val localKey = remember { java.time.LocalDate.now().toString() }
+    val clock = java.time.ZonedDateTime.now()
+    val logicalKey = logicalDay(clock).toString()
+    val localKey = clock.toLocalDate().toString()
     val todayRow = remember(today, days, logicalKey, localKey) {
-        resolveTodayRow(days, logicalKey, localKey) ?: today
+        dashboardDay(days, today, logicalKey, localKey)
     }
     val todayKey = todayRow?.day ?: logicalKey
     // Materialized from the same all-source physiological cycle as Effort, calories, HR, and steps.
@@ -175,12 +178,15 @@ fun CoupledScreen(
         importedPerf[d.day] ?: RestScorer.composite(d, needHours = SleepNeed.currentHours(), consistency = SleepRegularity.consistency)
     }
 
-    // On-device readiness, computed EXACTLY as Today does, so the one-word pill matches the home screen.
-    // The carried anchor is gated on isCarrying (Today's !todayScored gate): on a normal scored day today's
-    // own key wins, so Coupled's pill can't diverge from Today's onto yesterday (#787).
-    val readinessLevel = remember(days, carriedRecoveryDay, todayRow, isCarrying) {
-        val anchor = (if (isCarrying) carriedRecoveryDay?.day else todayRow?.day) ?: logicalKey
-        ReadinessEngine.evaluate(days, anchor).level
+    // A carried score keeps its date but cannot prescribe a new training day.
+    val activeIsWhoop by vm.activeIsWhoop.collectAsStateWithLifecycle()
+    val pending by remember(vm) {
+        vm.live.map { it.backfilling || it.historyPendingSync || it.analyzingHistory }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = true)
+    val adviceCharge = chargeForAdvice(todayRow, todayKey, isToday = true, pending = activeIsWhoop && pending)
+    val readinessLevel = remember(days, todayKey, adviceCharge) {
+        if (adviceCharge == null) ReadinessEngine.Level.INSUFFICIENT
+        else ReadinessEngine.evaluate(days, todayKey).level
     }
 
     // Recovery cold-start nights (the SAME pure helper Today's ring reads), for the honest calibrating
@@ -230,7 +236,7 @@ fun CoupledScreen(
         )
         StrainCard(
             dayStrain21 = dayStrain21,
-            recovery = recovery,
+            recovery = adviceCharge,
             calories = todayRow?.activeKcalEst,
             workouts = workoutsToday,
         )
@@ -265,7 +271,7 @@ fun CoupledScreen(
                 chargeBaselines = chargeBaselines,
                 displayDay = todayRow,
                 carriedDay = carriedRecoveryDay,
-                showReadiness = true,
+                showReadiness = adviceCharge != null,
                 onClose = { showChargeBreakdown = false },
                 onHowCalculated = {
                     showChargeBreakdown = false

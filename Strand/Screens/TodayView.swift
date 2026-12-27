@@ -309,6 +309,10 @@ struct TodayView: View {
     @State private var liveHistoryPendingSyncFlag = false
     @State private var activeIsWhoop = true
     @State private var morningHistory: MorningHistory?
+    private var hasCurrentCharge: Bool {
+        MorningReadout.chargeForAdvice(displayDay, selected: selectedDayKey,
+                                      isToday: selectedDayOffset == 0, pending: currentHistory != nil) != nil
+    }
     private var currentHistory: MorningHistory? { selectedDayOffset == 0 ? morningHistory : nil }
 
     // #755: have the history-wide reads ever populated this session? Used so the FIRST load always runs them
@@ -1125,6 +1129,7 @@ struct TodayView: View {
         let lastDay: DailyMetric?
         let today: DailyMetric?   // covers repo.today?.recovery (calibration) and day rollover
         let offset: Int
+        let selectedKey: String
         let refreshSeq: Int
     }
 
@@ -1136,6 +1141,7 @@ struct TodayView: View {
             lastDay: repo.days.last,
             today: repo.today,
             offset: selectedDayOffset,
+            selectedKey: selectedDayKey,
             refreshSeq: repo.refreshSeq)
     }
 
@@ -1754,7 +1760,6 @@ struct TodayView: View {
                                 Text("load \(String(format: "%.2f", locale: AppLanguage.activeLocale, acwr))")
                                     .font(StrandFont.captionNumber)
                                     .foregroundStyle(StrandPalette.textTertiary)
-                                    .help("Acute (7-day) vs chronic (28-day) training load. 0.8–1.3 is the sweet spot.")
                             }
                         }
                         // #1405: mark this as a DIFFERENT axis from the home Synthesis word (the Charge-%
@@ -1770,7 +1775,8 @@ struct TodayView: View {
                         if !r.signals.isEmpty {
                             Divider().overlay(StrandPalette.hairline)
                             ForEach(r.signals, id: \.key) { s in
-                                let label = readinessSignalLabel(s.key)
+                                let label = Self.readinessSignalLabel(s.key)
+                                let evidence = Self.readinessEvidenceText(s.evidenceData)
                                 let detail = readinessDetailText(s)
                                 HStack(alignment: .top, spacing: 8) {
                                     // Glyph + colour (not colour alone) so the flag reads
@@ -1784,11 +1790,10 @@ struct TodayView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(label).font(StrandFont.caption)
                                             .foregroundStyle(StrandPalette.textSecondary)
-                                        if let evidence = readinessEvidenceText(s.evidenceData) {
+                                        if let evidence {
                                             Text(evidence).font(StrandFont.captionNumber)
                                                 .foregroundStyle(StrandPalette.textTertiary)
-                                                .lineLimit(1)
-                                                .minimumScaleFactor(0.8)
+                                                .fixedSize(horizontal: false, vertical: true)
                                         }
                                     }
                                         .frame(width: 104, alignment: .leading)
@@ -1799,6 +1804,7 @@ struct TodayView: View {
                                 }
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel("\(label), \(flagWord(s.flag)): \(detail)")
+                                .accessibilityValue(Text(evidence ?? ""))
                             }
                         }
                     }
@@ -1822,11 +1828,11 @@ struct TodayView: View {
     private func readinessSummaryText(_ level: ReadinessEngine.Level) -> String {
         switch level {
         case .primed:
-            return String(localized: "Your signals are aligned and your load is supported. A harder session is well backed today.")
+            return String(localized: "Your readings look favorable. Let how you feel guide the intensity.")
         case .balanced:
-            return String(localized: "Nothing's flagging. Train to feel - your body's holding steady.")
+            return String(localized: "Start at a comfortable pace and adjust as you go.")
         case .strained:
-            return String(localized: "One of your signals is flagging. You can train, but keep it controlled and bank the recovery.")
+            return String(localized: "One reading stands out. Consider an easier day.")
         case .rundown:
             return String(localized: "Several signals are down at once. Treat today as recovery - easy movement, real sleep tonight.")
         case .insufficient:
@@ -1834,7 +1840,7 @@ struct TodayView: View {
         }
     }
 
-    private func readinessSignalLabel(_ key: String) -> String {
+    static func readinessSignalLabel(_ key: String) -> String {
         switch key {
         case "hrv": return String(localized: "HRV")
         case "rhr": return String(localized: "Resting HR")
@@ -1845,51 +1851,48 @@ struct TodayView: View {
         }
     }
 
-    private func readinessEvidenceText(_ evidence: ReadinessEngine.Evidence?) -> String? {
+    static func readinessEvidenceText(_ evidence: ReadinessEngine.Evidence?) -> String? {
         guard let evidence else { return nil }
         switch evidence {
         case .metric(let value, let baseline, let unit, let decimals):
             let valueText = readinessNumber(value, decimals: decimals)
             let baselineText = readinessNumber(baseline, decimals: decimals)
             return String(localized: "\(valueText) vs \(baselineText) \(unit)")
-        case .trainingLoad(let acute, let chronic):
+        case .trainingLoad(let acute, let chronic, let days):
             let acuteText = readinessNumber(acute, decimals: 1)
             let chronicText = readinessNumber(chronic, decimals: 1)
-            return String(localized: "7d \(acuteText) / 28d \(chronicText)")
+            return String(localized: "7d \(acuteText) / \(days)d \(chronicText)")
         case .monotony(let value):
             return String(localized: "monotony \(readinessNumber(value, decimals: 1))")
         }
     }
 
     private func readinessDetailText(_ signal: ReadinessEngine.Signal) -> String {
-        if signal.key == "acwr", let evidence = signal.evidenceData,
-           case .trainingLoad(let acute, let chronic) = evidence {
-            let ratio = readinessNumber(chronic > 0 ? acute / chronic : 0, decimals: 2)
+        if case .trainingLoad(let acute, let chronic, _) = signal.evidenceData {
             switch signal.flag {
-            case .good: return String(localized: "in the sweet spot (acute:chronic \(ratio))")
-            case .bad: return String(localized: "spiking (acute:chronic \(ratio)) - higher injury risk")
+            case .good, .neutral: return String(localized: "Close to the longer average")
+            case .bad: return String(localized: "Much higher than the longer average")
             case .watch: return acute < chronic
-                ? String(localized: "ramping down (acute:chronic \(ratio)) - room to build")
-                : String(localized: "building fast (acute:chronic \(ratio)) - watch fatigue")
-            case .neutral: return String(localized: "in the sweet spot (acute:chronic \(ratio))")
+                ? String(localized: "Lower than the longer average")
+                : String(localized: "Higher than the longer average")
             }
         }
         switch (signal.key, signal.flag) {
-        case ("hrv", .good): return String(localized: "above your baseline - well recovered")
+        case ("hrv", .good): return String(localized: "Above your usual range")
         case ("hrv", .neutral), ("rhr", .neutral): return String(localized: "in your normal range")
         case ("hrv", .watch): return String(localized: "a touch below baseline")
-        case ("hrv", .bad): return String(localized: "suppressed - a sign of autonomic fatigue")
+        case ("hrv", .bad): return String(localized: "Below your usual range")
         case ("rhr", .good): return String(localized: "at or below baseline")
         case ("rhr", .watch): return String(localized: "running a little high")
-        case ("rhr", .bad): return String(localized: "elevated - overtraining or illness can do this")
-        case ("respRate", .bad): return String(localized: "up vs baseline - sometimes an early sign of getting sick")
+        case ("rhr", .bad): return String(localized: "Higher than usual")
+        case ("respRate", .bad): return String(localized: "Faster than usual")
         case ("respRate", .watch): return String(localized: "slightly raised vs baseline")
-        case ("monotony", _): return String(localized: "low - similar strain every day raises strain/illness risk")
+        case ("monotony", _): return String(localized: "Similar effort each day this week")
         default: return String(localized: "in your normal range")
         }
     }
 
-    private func readinessNumber(_ value: Double, decimals: Int) -> String {
+    static func readinessNumber(_ value: Double, decimals: Int) -> String {
         decimals == 0
             ? String(Int(value.rounded()))
             : String(format: "%.\(decimals)f", locale: AppLanguage.activeLocale, value)
@@ -2287,7 +2290,7 @@ struct TodayView: View {
     @ViewBuilder
     private var readinessSheetBody: some View {
         let r = readiness
-        if selectedDayOffset == 0, currentHistory == nil, r.level != .insufficient {
+        if hasCurrentCharge, r.level != .insufficient {
             readinessCard(r)
         }
     }
@@ -2310,7 +2313,7 @@ struct TodayView: View {
                 // S4 (#205): the one-word readiness read kept on the hero now the full Readiness card folded
                 // into the Charge-ring tap. Push / Maintain / Rest, derived from the existing Readiness
                 // level; hidden when there isn't enough history (nil word). Sits beside the confidence pill.
-                if selectedDayOffset == 0, currentHistory == nil, let word = Self.readinessWord(readiness.level) {
+                if hasCurrentCharge, let word = Self.readinessWord(readiness.level) {
                     readinessHeroPill(word)
                 }
                 recoveryStatePill(score: score)

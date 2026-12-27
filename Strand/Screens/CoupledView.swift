@@ -40,6 +40,11 @@ struct CoupledView: View {
     /// The Charge breakdown sheet, the hero ring's tap target. Its body builds LAZILY on presentation
     /// (the #819 pattern), reading drivers derived from the same displayed row the ring shows.
     @State private var showChargeBreakdown = false
+    @State private var morningHistory: MorningHistory?
+
+    private var adviceCharge: Double? {
+        MorningReadout.chargeForAdvice(day, selected: todayKey, isToday: true, pending: morningHistory != nil)
+    }
 
     /// The learned habitual midsleep (local time-of-day seconds), loaded once so the bed→wake span
     /// resolves the SAME main-night pick the Sleep tab hero and the daily total use (#294). nil under
@@ -110,13 +115,10 @@ struct CoupledView: View {
                                              consistency: SleepRegularity.consistency)
     }
 
-    /// On-device readiness, computed EXACTLY as Today does (ReadinessEngine.evaluate over the same rows,
-    /// anchored on the last scored day ONLY when carrying), so the one-word pill matches the home screen's
-    /// read. The carried anchor is gated on `isCarryingRecovery` (Today's `!todayScored` gate): on a normal
-    /// scored day today's own key wins, so Coupled's pill can't diverge from Today's onto yesterday (#787).
+    /// Keep the dated Charge visible. Only the selected day's own score can guide training.
     private var readinessLevel: ReadinessEngine.Level {
-        let anchor = (isCarryingRecovery ? carriedRecoveryDay?.day : day?.day) ?? Repository.logicalDayKey(Date())
-        return ReadinessEngine.evaluate(days: repo.days, today: anchor).level
+        guard let day, adviceCharge != nil else { return .insufficient }
+        return MorningReadout.readiness(repo.days, selected: day.day).level
     }
 
     var body: some View {
@@ -156,6 +158,9 @@ struct CoupledView: View {
                 }
             }
             footerCaption
+        }
+        .background {
+            MorningHistoryMonitor(hasNight: day?.totalSleepMin != nil, notice: $morningHistory)
         }
         .sheet(isPresented: $showChargeBreakdown) { chargeBreakdownSheet }
         // Loads the SAME learned habitual the Sleep tab hero threads into its main-night pick, so the
@@ -364,7 +369,7 @@ struct CoupledView: View {
             Text("OPTIMAL")
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
-            Text(Self.optimalStrainRangeText(recovery: recovery))
+            Text(Self.optimalStrainRangeText(recovery: adviceCharge))
                 .font(StrandFont.number(20))
                 .foregroundStyle(StrandPalette.chargeColor)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -376,7 +381,7 @@ struct CoupledView: View {
     /// The optimal band's upper bound as a 0–1 fraction of the 0–21 axis, for the tube fill. 0 (empty) when
     /// recovery is unknown so the tube never fabricates a band.
     private var optimalUpperFraction: Double {
-        guard let band = Self.optimalStrainRange(recovery: recovery) else { return 0 }
+        guard let band = Self.optimalStrainRange(recovery: adviceCharge) else { return 0 }
         return max(0, min(1, Double(band.upperBound) / 21))
     }
 
@@ -742,6 +747,8 @@ struct CoupledView: View {
     repo.loaded = true
     return NavigationStack { CoupledView() }
         .environmentObject(repo)
+        .environmentObject(LiveState())
+        .environmentObject(IntelligenceEngine(repo: repo, profile: ProfileStore(), deviceId: "preview"))
         .frame(width: 900, height: 820)
         .preferredColorScheme(.dark)
 }

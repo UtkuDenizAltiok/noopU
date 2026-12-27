@@ -148,3 +148,13 @@ internal const val LOGICAL_DAY_ROLLOVER_HOUR: Int = 4
 
 /** Exposed for symmetry / call-site readability (start of the rollover window). */
 internal val LOGICAL_DAY_ROLLOVER_TIME: LocalTime = LocalTime.of(LOGICAL_DAY_ROLLOVER_HOUR, 0)
+
+/** The stored current row can lag a rollover. Apply the same calendar rule to both sources. */
+internal fun dashboardDay(days: List<DailyMetric>, stored: DailyMetric?, logical: String, local: String): DailyMetric? =
+    resolveTodayRow(days, logical, local) ?: resolveTodayRow(listOfNotNull(stored), logical, local)
+
+/** Twin of MorningReadout.chargeForAdvice. A carried score is display-only. */
+internal fun chargeForAdvice(row: DailyMetric?, selected: String, isToday: Boolean, pending: Boolean): Double? {
+    if (!isToday || pending || row?.day != selected) return null
+    return row.recovery?.takeIf { it in 0.0..100.0 }
+}

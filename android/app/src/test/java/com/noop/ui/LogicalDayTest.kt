@@ -1,6 +1,8 @@
 package com.noop.ui
 
+import com.noop.data.DailyMetric
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -18,6 +20,21 @@ import java.time.ZoneId
  *  - 04:01 → the NEW calendar day (a fresh logical day has begun)
  */
 class LogicalDayTest {
+
+    @Test
+    fun guidanceWaitsForItsOwnSettledScore() {
+        val date = "2026-03-24"
+        val row = DailyMetric(deviceId = "fixture", day = date, recovery = 85.0)
+        val next = row.copy(day = "2026-03-25", totalSleepMin = 440.0)
+        assertNull(dashboardDay(listOf(row), row, next.day, next.day))
+        assertEquals(next, dashboardDay(listOf(row, next), row, date, next.day))
+        assertEquals(next, dashboardDay(emptyList(), next, date, next.day))
+        assertEquals(85.0, chargeForAdvice(row, date, true, false)!!, 0.0)
+        assertNull(chargeForAdvice(row, date, false, false))
+        assertNull(chargeForAdvice(row, date, true, true))
+        assertNull(chargeForAdvice(row, "2026-03-25", true, false))
+        assertNull(chargeForAdvice(row.copy(recovery = Double.NaN), date, true, false))
+    }
 
     private val zone = ZoneId.of("UTC")
 

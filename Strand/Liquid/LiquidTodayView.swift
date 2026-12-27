@@ -72,6 +72,8 @@ struct LiquidTodayView: View {
     @State private var morningHistory: MorningHistory?
     @State private var activeLoad = UUID()
     @State private var loadedDayKey: String?
+    @State private var loadedDeviceID: String?
+    @State private var loadedRefresh: Int?
     @State private var importedActiveKcalDay: Double?  // #616: Apple Health active energy for the day (calorie fallback)
     @State private var weightKg: Double?           // #204: Apple Health weight ?: profile fallback
     @State private var hrValues: [Double] = []     // hrBuckets since midnight → 5-min means
@@ -552,7 +554,7 @@ struct LiquidTodayView: View {
         .liquidMediumHaptic(trigger: pullHaptic)
         // hydrationSeq joins the id so logging a drink re-reads the card immediately, the same trigger set
         // classic TodayView's reloadHydration() uses.
-        .task(id: "\(repo.refreshSeq)-\(selectedDayOffset)-\(repo.hydrationSeq)-\(hydrationEnabled)-\(dayCycleModeRaw)-\(simpleMode)") {
+        .task(id: "\(repo.deviceId)-\(repo.refreshSeq)-\(selectedDayKey)-\(selectedDayOffset)-\(repo.hydrationSeq)-\(hydrationEnabled)-\(dayCycleModeRaw)-\(simpleMode)") {
             DashboardCardPrefs.migrateLegacyStepsAverage()
             await load()
         }
@@ -560,7 +562,9 @@ struct LiquidTodayView: View {
             NavigationStack { ScoringGuideView(initialSection: section, onClose: { guideSection = nil }) }
         }
         .sheet(item: $plainGuideTerm) { term in
-            PlainGuideView(initialTerm: term, onClose: { plainGuideTerm = nil })
+            PlainGuideView(initialTerm: term, onClose: { plainGuideTerm = nil },
+                           dayReadings: term == .dayPlan && simpleGuidance != nil && !simpleEaseOff
+                               ? readiness.signals : [])
         }
         #if DEBUG
         .navigationDestination(isPresented: Binding(get: { demoScorePage != nil },
@@ -1286,7 +1290,7 @@ struct LiquidTodayView: View {
                     .lineLimit(1).minimumScaleFactor(0.6)   // yield to the pills rather than push them to wrap
                 Spacer(minLength: 8)
                 HStack(spacing: 8) {
-                    if historyMessage == nil, let word = readinessWord {
+                    if historyMessage == nil, currentChargeForAdvice != nil, let word = readinessWord {
                         Text(word)
                             .font(StrandFont.caption.weight(.bold))
                             .foregroundStyle(StrandPalette.chargeColor)
@@ -1353,7 +1357,7 @@ struct LiquidTodayView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        if synthesisExpanded, historyMessage == nil, readiness.level != .insufficient {
+                        if synthesisExpanded, currentChargeForAdvice != nil, readiness.level != .insufficient {
                             Text(LocalizedStringKey(readiness.summary)).font(StrandFont.caption)
                                 .foregroundStyle(StrandPalette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1530,11 +1534,11 @@ struct LiquidTodayView: View {
                         Text("You felt tired this morning. If you still do, keep it light.")
                             .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
-                    } else if let headline = simpleDayVerdictHeadline {
-                        Text(headline)
+                    } else if let guidance = simpleGuidance {
+                        Text(guidance.headline)
                             .font(StrandFont.rounded(19)).foregroundStyle(StrandPalette.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(simpleDayHeadline)
+                        Text(guidance.explanation)
                             .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
@@ -1585,27 +1589,18 @@ struct LiquidTodayView: View {
     }
 
     private var simpleEaseOff: Bool {
-        checkInEnabled && simpleTodaysOwnCharge != nil && strapStaleDays == nil &&
+        checkInEnabled && currentChargeForAdvice != nil && strapStaleDays == nil &&
             CheckIn.easeOff(rested: morningAnswer?.rested, day: morningAnswer?.day,
                             today: selectedDayKey, level: readiness.level)
     }
 
-    private var simpleSuggestedBand: ClosedRange<Int>? {
-        simpleEaseOff ? nil : SimpleDayPlan.suggestedBand(todaysCharge: simpleTodaysOwnCharge, readiness: readiness.level)
+    private var simpleGuidance: SimpleDayPlan.Guidance? {
+        SimpleDayPlan.guidance(readiness, todaysCharge: currentChargeForAdvice)
     }
 
-    /// The verdict as a headline, or nil while readiness has none (the sentence then stands alone). Shown
-    /// only when the sentence under it is the readiness line itself, so a calibrating or stale-strap card
-    /// never carries a verdict above a sentence about something else.
-    private var simpleDayVerdictHeadline: String? {
-        guard selectedDayOffset == 0, simpleCalibrationDetail == nil, strapStaleDays == nil else { return nil }
-        switch readiness.level {
-        case .primed: return String(localized: "A good day to push")
-        case .balanced: return String(localized: "A normal training day")
-        case .strained: return String(localized: "Take it easier today")
-        case .rundown: return String(localized: "Rest and recover today")
-        case .insufficient: return nil
-        }
+    private var simpleSuggestedBand: ClosedRange<Int>? {
+        guard !simpleEaseOff, simpleGuidance?.action != .byFeel else { return nil }
+        return SimpleDayPlan.suggestedBand(todaysCharge: currentChargeForAdvice, readiness: readiness.level)
     }
 
     /// The word under the Charge ring (Low / Medium / High), for whichever Charge the ring shows.
@@ -1630,7 +1625,7 @@ struct LiquidTodayView: View {
                 SimpleGettingToKnowYou(
                     learnedNights: nights, hasRest: restScore != nil,
                     chargeIsEarlyEstimate: SimpleDayPlan.earlyEstimateNights(
-                        validNights: nights, chargeIsTodaysOwn: simpleTodaysOwnCharge != nil) != nil,
+                        validNights: nights, chargeIsTodaysOwn: currentChargeForAdvice != nil) != nil,
                     onGuide: { plainGuideTerm = .confidence })
             }
         }
@@ -1638,25 +1633,22 @@ struct LiquidTodayView: View {
 
     /// Today's OWN Charge, or nil for a carried, calibrating or empty score and for any other day: the
     /// suggested range is advice for today, and an older night's Charge cannot give it.
-    private var simpleTodaysOwnCharge: Double? {
-        guard selectedDayOffset == 0, historyMessage == nil,
-              case .scored(let pct) = chargeDisplay else { return nil }
-        return pct
+    private var currentChargeForAdvice: Double? {
+        guard loadedDeviceID == repo.deviceId, loadedRefresh == repo.refreshSeq,
+              case .scored(let pct) = chargeDisplay, displayDay?.recovery == pct else { return nil }
+        return MorningReadout.chargeForAdvice(displayDay, selected: selectedDayKey,
+                                              isToday: selectedDayOffset == 0, pending: historyMessage != nil)
     }
 
-    /// The sentence under "Your day". The full view's readiness line, except where that line is wrong for
-    /// the Simple card: the calibration night count while the baseline forms, and an honest line for a
-    /// readiness read that has no verdict although Charge is scored (Charge needs 4 nights of baseline,
-    /// readiness 7) or that is about a past day.
+    /// Historical, incomplete and carried readings cannot supply advice for today.
     private var simpleDayHeadline: String {
+        guard selectedDayOffset == 0 else { return synthLine }
         if let calibrating = simpleCalibrationDetail { return calibrating }
-        guard readiness.level == .insufficient, strapStaleDays == nil else { return synthLine }
-        if case .scored = chargeDisplay {
-            return selectedDayOffset == 0
-                ? String(localized: "NOOP needs about a week of nights before it can weigh all your signals together. Until then, the suggestion below follows your Charge alone.")
-                : String(localized: "Not enough nights before this day to weigh all your signals together.")
+        if strapStaleDays != nil { return synthLine }
+        guard currentChargeForAdvice != nil else {
+            return String(localized: "Wait for today’s Charge before planning your effort.")
         }
-        return selectedDayOffset == 0 ? synthLine : String(localized: "Not enough readings from this day for a full read.")
+        return String(localized: "There aren’t enough recent readings to compare. This range uses today’s Charge alone.")
     }
 
     /// The suggested Effort range with today's Effort so far and where the day stands: the view the Effort
@@ -2284,7 +2276,8 @@ struct LiquidTodayView: View {
         let stillCurrent = { !Task.isCancelled && ticket == activeLoad && offset == selectedDayOffset }
         // Clear day-specific values before the first suspension. The pull gesture and the
         // day picker can race even when the previous SwiftUI task was not cancelled.
-        if loadedDayKey != tkey {
+        if loadedDayKey != tkey || loadedDeviceID != repo.deviceId {
+            loadedDeviceID = repo.deviceId
             loadedDayKey = tkey
             restScore = nil
             carriedRestDayKey = nil
@@ -2303,6 +2296,7 @@ struct LiquidTodayView: View {
         }
         let day = resolveDisplayDay()
         cachedDisplayDay = day
+        loadedRefresh = repo.refreshSeq
         cachedReadiness = MorningReadout.readiness(repo.days, selected: tkey)
         if selectedDayOffset == 0 {
             returnAfterBreak = MorningReadout.lastSleepBeforeBreak(repo.days, today: tkey)
@@ -2683,7 +2677,9 @@ struct LiquidTodayView: View {
     /// pass (readinessWord + synthLine + readiness.summary). The fallback runs only in the brief window
     /// before the first load() populates the cache.
     private var readiness: ReadinessEngine.Readiness {
-        cachedReadiness ?? MorningReadout.readiness(repo.days, selected: selectedDayKey)
+        if loadedDayKey == selectedDayKey, loadedDeviceID == repo.deviceId,
+           loadedRefresh == repo.refreshSeq, let cachedReadiness { return cachedReadiness }
+        return MorningReadout.readiness(repo.days, selected: selectedDayKey)
     }
 
     /// One card-level provenance label. Identical winners collapse to one name; mixed scores show at most
@@ -2755,6 +2751,9 @@ struct LiquidTodayView: View {
         // calibrating state with its reason attached.
         if let stale = strapStaleDays {
             return String(localized: "No new nights from your strap for \(stale) days. Check it's connected and saving data.")
+        }
+        guard currentChargeForAdvice != nil else {
+            return String(localized: "Wait for today’s Charge before planning your effort.")
         }
         switch readiness.level {
         case .primed: return String(localized: "You're primed. A hard session should land well today.")
@@ -4025,5 +4024,36 @@ private extension View {
             LiveSessionView(onClose: { isPresented.wrappedValue = false })
         }
         #endif
+    }
+}
+
+private extension SimpleDayPlan.Guidance {
+    var headline: String {
+        switch action {
+        case .push: return String(localized: "A good day to push")
+        case .normal: return String(localized: "A normal training day")
+        case .easy: return String(localized: "Take it easier today")
+        case .rest: return String(localized: "Rest and recover today")
+        case .byFeel: return String(localized: "Start easy and see how you feel")
+        }
+    }
+
+    var explanation: String {
+        reasons.map { reason in
+            switch reason {
+            case .lessVariation: return String(localized: "The time between heartbeats varied less than usual.")
+            case .moreVariation: return String(localized: "The time between heartbeats varied more than usual.")
+            case .usualVariation: return String(localized: "The time between heartbeats varied about as much as usual.")
+            case .higherPulse: return String(localized: "Your resting heart rate was higher than usual.")
+            case .lowerPulse: return String(localized: "Your resting heart rate was lower than usual.")
+            case .usualPulse: return String(localized: "Your resting heart rate was close to your usual level.")
+            case .breathing: return String(localized: "You breathed faster than usual during sleep.")
+            case .heavierWeek: return String(localized: "Your effort over the last seven days was higher than usual.")
+            case .lighterWeek: return String(localized: "Your effort over the last seven days was lower than usual.")
+            case .similarDays: return String(localized: "Your effort was similar each day over the last week.")
+            case .lowCharge: return String(localized: "Your Charge is low today.")
+            case .mixed: return String(localized: "Your overnight readings look good, but your Charge is moderate.")
+            }
+        }.joined(separator: " ")
     }
 }

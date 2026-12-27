@@ -19,6 +19,60 @@ import StrandAnalytics
 /// Pure rules for the Simple-mode "Your day" card.
 enum SimpleDayPlan {
 
+    struct Guidance: Equatable {
+        enum Action { case push, normal, easy, rest, byFeel }
+        enum Reason: Equatable {
+            case lessVariation, moreVariation, usualVariation, higherPulse, lowerPulse, usualPulse
+            case breathing, heavierWeek, lighterWeek, similarDays, lowCharge, mixed
+        }
+        let action: Action
+        let reasons: [Reason]
+    }
+
+    static func guidance(_ read: ReadinessEngine.Readiness, todaysCharge: Double?) -> Guidance? {
+        guard let charge = todaysCharge, (0...100).contains(charge),
+              let band = CoupledView.optimalStrainRange(recovery: charge),
+              read.level != .insufficient, !read.signals.isEmpty else { return nil }
+        let intensity = intensity(of: band)
+        if read.level == .primed || read.level == .balanced {
+            if intensity == .easy { return Guidance(action: .easy, reasons: [.lowCharge]) }
+            if read.level == .primed && intensity == .moderate {
+                return Guidance(action: .byFeel, reasons: [.mixed])
+            }
+        }
+
+        // An adverse comparison wins over a reassuring one. Keep the engine's stable order
+        // within a tier. Two readings explain a multi-signal rest day.
+        let bad = read.signals.filter { $0.flag == .bad }
+        let watch = read.signals.filter { $0.flag == .watch }
+        let priority = bad.isEmpty ? watch : bad
+        let reasons = priority.compactMap { signal -> Guidance.Reason? in
+            switch signal.key {
+            case "hrv": return .lessVariation
+            case "rhr": return .higherPulse
+            case "respRate": return .breathing
+            case "monotony": return .similarDays
+            case "acwr":
+                guard let ratio = read.acwr else { return signal.flag == .bad ? .heavierWeek : nil }
+                return ratio < 1 ? .lighterWeek : .heavierWeek
+            default: return nil
+            }
+        }
+        if !reasons.isEmpty {
+            let action: Guidance.Action = read.level == .rundown ? .rest : (bad.isEmpty ? .byFeel : .easy)
+            return Guidance(action: action, reasons: Array(reasons.prefix(action == .rest ? 2 : 1)))
+        }
+        let pulse = read.signals.first { $0.key == "rhr" }?.flag
+        let variation = read.signals.first { $0.key == "hrv" }?.flag
+        let reason: Guidance.Reason
+        if pulse == .good { reason = .lowerPulse }
+        else if variation == .good { reason = .moreVariation }
+        else if pulse == .neutral { reason = .usualPulse }
+        else if variation == .neutral { reason = .usualVariation }
+        else { return nil }
+        return Guidance(action: read.level == .primed ? .push : .normal, reasons: [reason])
+    }
+
     /// How hard a day a suggested range describes.
     enum Intensity: Equatable {
         case easy, moderate, hard

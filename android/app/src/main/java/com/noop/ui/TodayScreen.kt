@@ -271,6 +271,7 @@ private data class TodayLiveSnapshot(
     val hrStreaming: Boolean,
     val lastSyncAt: Long?,
     val backfilling: Boolean,
+    val advicePending: Boolean,
     val syncChunksThisSession: Int,
     /** Mirrors `LiveState.historyReady` — whether this strap can actually hand over history. Flips at
      *  most once per connection, so it costs the snapshot nothing. */
@@ -331,9 +332,15 @@ fun TodayScreen(
     // the call site stays compiling; AppRoot binds it to nav.navigateTopLevel(Insights), same as Sleep.
     onOpenJournal: () -> Unit = {},
 ) {
-    val today by viewModel.today.collectAsStateWithLifecycle()
+    val storedToday by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
     val days by viewModel.recentDays.collectAsStateWithLifecycle()
+    val dayClock = java.time.ZonedDateTime.now()
+    val todayDate = logicalDay(dayClock)
+    val localDate = dayClock.toLocalDate()
+    val today = remember(days, storedToday, todayDate, localDate) {
+        dashboardDay(days, storedToday, todayDate.toString(), localDate.toString())
+    }
     // #2525: the Charge baselines the engine's rule resolves, the one source for every Charge readout below
     // the headline (calibration count, "What shaped it", confidence tier).
     val chargeBaselines by viewModel.chargeBaselines.collectAsStateWithLifecycle()
@@ -407,6 +414,7 @@ fun TodayScreen(
                 hrStreaming = s.heartRate != null,
                 lastSyncAt = s.lastSyncAt,
                 backfilling = s.backfilling,
+                advicePending = s.backfilling || s.historyPendingSync || s.analyzingHistory,
                 syncChunksThisSession = s.syncChunksThisSession,
                 historyReady = s.historyReady,
                 historySyncExperimental = s.historySyncExperimental,
@@ -449,7 +457,6 @@ fun TodayScreen(
     // Anchor offset-0 to the LOGICAL day (rolls at 04:00 local), so between midnight and 4am "Today"
     // still resolves to the prior calendar day's banked row instead of an empty new-calendar-day row
     // that blanks the dashboard (#144). Past offsets count back from this anchor. Presentation-only.
-    val todayDate = logicalDayNow()
     // #860 item 1: the launch auto-land (#605/#739 "snap to the most recent data day when today is empty")
     // is RETIRED. It fired on a fresh process when today had no row yet, and for a calibrating user whose
     // newest data was a few days back it stranded them on that old day, overriding the snap-to-today above.
@@ -468,6 +475,10 @@ fun TodayScreen(
     val displayMetric = remember(today, historicalMetric, selectedDayOffset) {
         if (selectedDayOffset == 0) today ?: historicalMetric else historicalMetric
     }
+    val adviceCharge = chargeForAdvice(
+        displayMetric, selectedDayKey, isToday = selectedDayOffset == 0,
+        pending = activeIsWhoop && liveSnap.advicePending,
+    )
     val dayCycleMode = NoopPrefs.dayCycleMode(LocalContext.current)
     // Steps alone use the physiological sleep-onset cycle. Every other field stays on the dashboard's
     // existing logical-day row; past-day navigation continues to show the persisted historical cycle row.
@@ -1729,6 +1740,7 @@ fun TodayScreen(
                         // Synthesis InsightCard; carries the last scored day's read at the rollover (#543).
                         TodaySection.SYNTHESIS -> Box(modifier = Modifier.fillMaxWidth().staggeredAppear(stagger)) {
                             SynthesisHeroCard(
+                                showReadiness = adviceCharge != null,
                                 day = displayMetric,
                                 recoveryCalibration = recoveryCalibration,
                                 carriedDay = lastScoredRecoveryDay,
@@ -1975,7 +1987,7 @@ fun TodayScreen(
                 chargeBaselines = chargeBaselines,
                 displayDay = displayMetric,
                 carriedDay = lastScoredRecoveryDay,
-                showReadiness = selectedDayOffset == 0,
+                showReadiness = adviceCharge != null,
                 onClose = { showChargeBreakdown = false },
                 // "How Charge is calculated" → close the breakdown and open the scoring guide at the Charge
                 // section, the same target the per-ring ⓘ buttons use. Mirrors the iOS NavigationLink to
@@ -3392,6 +3404,7 @@ private fun HeroScoreVessel(
  */
 @Composable
 private fun SynthesisHeroCard(
+    showReadiness: Boolean,
     day: DailyMetric?,
     recoveryCalibration: Int?,
     carriedDay: DailyMetric? = null,
@@ -3434,9 +3447,9 @@ private fun SynthesisHeroCard(
             // S4 (#205): the one-word readiness read kept on the hero now the full Readiness card folded
             // into the Charge-ring tap. Push / Maintain / Rest; hidden when there isn't enough history.
             // Tapping it opens the Charge breakdown, where the full Readiness card now lives.
-            val readinessLevel = remember(days) {
-                if (days.isEmpty()) ReadinessEngine.Level.INSUFFICIENT
-                else ReadinessEngine.evaluate(days, today = logicalDayKeyNow()).level
+            val readinessLevel = remember(days, day, showReadiness) {
+                if (!showReadiness || day == null) ReadinessEngine.Level.INSUFFICIENT
+                else ReadinessEngine.evaluate(days, today = day.day).level
             }
             readinessWord(readinessLevel)?.let { wordRes ->
                 ReadinessHeroPill(word = uiString(wordRes), level = readinessLevel, onTap = onOpenReadiness)
@@ -5344,7 +5357,7 @@ internal fun ChargeBreakdownSheet(
                 RecoveryContributorsSection(day = displayDay, carriedDay = carriedDay)
                 // S4: the SEPARATE Readiness block now lives here behind the Charge-ring tap (today-only,
                 // matching the old inline gate). A one-word read (Push / Maintain / Rest) stays on the hero.
-                if (showReadiness) ReadinessSection(days, carriedDay = carriedDay)
+                if (showReadiness && displayDay?.recovery != null) ReadinessSection(days, displayDay.day)
                 onOpenTrend?.let { openTrend ->
                     Row(
                         modifier = Modifier
@@ -7493,7 +7506,7 @@ private fun readinessEvidenceText(evidence: ReadinessEngine.Evidence): String {
         is ReadinessEngine.Evidence.TrainingLoad ->
             uiString(
                 R.string.today_readiness_evidence_load,
-                number(evidence.acute, 1), number(evidence.chronic, 1),
+                number(evidence.acute, 1), evidence.days, number(evidence.chronic, 1),
             )
     }
 }
@@ -7535,41 +7548,11 @@ private fun readinessCopy(copy: ReadinessEngine.Copy): String = uiString(
 )
 
 @Composable
-private fun readinessSignalDetail(signal: ReadinessEngine.Signal): String {
-    val load = signal.evidence as? ReadinessEngine.Evidence.TrainingLoad
-    return if (load != null && load.chronic > 0.0) {
-        uiString(
-            when (signal.detailRes) {
-                ReadinessEngine.Copy.TODAY_READINESS_LOAD_RAMPING_DOWN -> R.string.today_readiness_load_ramping_down
-                ReadinessEngine.Copy.TODAY_READINESS_LOAD_SWEET_SPOT -> R.string.today_readiness_load_sweet_spot
-                ReadinessEngine.Copy.TODAY_READINESS_LOAD_BUILDING_FAST -> R.string.today_readiness_load_building_fast
-                ReadinessEngine.Copy.TODAY_READINESS_LOAD_SPIKING -> R.string.today_readiness_load_spiking
-                else -> error("Training-load evidence requires a training-load detail")
-            },
-            String.format(Locale.getDefault(), "%.2f", load.acute / load.chronic),
-        )
-    } else {
-        readinessCopy(signal.detailRes)
-    }
-}
-
-@Composable
-private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? = null) {
-    // Logical day (rolls at 04:00 local), so readiness keeps reading the evening's row in the small
-    // hours instead of an empty new-calendar-day row (#144). Mirrors the Today-row resolution.
-    //
-    // Carry-over (#543): Readiness anchors on the day whose row carries today's vitals. Right after the
-    // rollover today has no scored row, so `evaluate` would read INSUFFICIENT and the whole card would
-    // VANISH while live HR ticks, the same blank the carried Charge/Synthesis avoid. So when carrying,
-    // anchor on the last scored day's key instead, and stamp the overline "Last night · <date>". Honest:
-    // it's the real prior read; today's own readiness wins the instant tonight is scored.
-    val anchorKey = carriedDay?.day ?: logicalDayKeyNow()
+private fun ReadinessSection(days: List<DailyMetric>, anchorKey: String) {
     val readiness = remember(days, anchorKey) { ReadinessEngine.evaluate(days, today = anchorKey) }
     if (readiness.level == ReadinessEngine.Level.INSUFFICIENT) return
 
-    val overline = carriedDay?.let { carriedCaption(it.day).localized() }
-        ?: uiString(R.string.today_should_you_push)
-    SectionHeader(uiString(R.string.today_readiness_title), overline = overline)
+    SectionHeader(uiString(R.string.today_readiness_title), overline = uiString(R.string.today_should_you_push))
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Headline row: level dot + headline, then the ACWR load read-out.
@@ -7641,7 +7624,7 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
                             verticalArrangement = Arrangement.spacedBy(1.dp),
                         ) {
                             Text(
-                                readinessSignalDetail(signal),
+                                readinessCopy(signal.detailRes),
                                 style = NoopType.caption,
                                 color = Palette.textTertiary,
                             )

@@ -271,6 +271,7 @@ enum PlainGuideTerm: String, CaseIterable, Identifiable {
 /// The guide screen. Pushed (More, Today) it relies on the host's navigation bar; presented as a sheet,
 /// pass `onClose` for a Done button. `initialTerm` opens with that entry already expanded.
 struct PlainGuideView: View {
+    private let dayReadings: [ReadinessEngine.Signal]
     var initialTerm: PlainGuideTerm? = nil
     var onClose: (() -> Void)? = nil
 
@@ -280,7 +281,9 @@ struct PlainGuideView: View {
     /// "How to read NOOP", presented from the "Start here" row.
     @State private var showsWelcome = false
 
-    init(initialTerm: PlainGuideTerm? = nil, onClose: (() -> Void)? = nil) {
+    init(initialTerm: PlainGuideTerm? = nil, onClose: (() -> Void)? = nil,
+         dayReadings: [ReadinessEngine.Signal] = []) {
+        self.dayReadings = dayReadings
         self.initialTerm = initialTerm
         self.onClose = onClose
         _expanded = State(initialValue: initialTerm.map { [$0] } ?? [])
@@ -450,6 +453,20 @@ struct PlainGuideView: View {
                         Text("Also called \(other)")
                             .font(StrandFont.caption.weight(.semibold))
                             .foregroundStyle(term.tint)
+                    }
+                    if term == .dayPlan {
+                        ForEach(dayReadings, id: \.key) { signal in
+                            if let evidence = TodayView.readinessEvidenceText(signal.evidenceData) {
+                                VStack(alignment: .leading) {
+                                    Text(TodayView.readinessSignalLabel(signal.key))
+                                        .font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
+                                    Text(evidence)
+                                        .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textPrimary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .accessibilityElement(children: .combine)
+                            }
+                        }
                     }
                     Text(term.detail)
                         .font(StrandFont.subhead)

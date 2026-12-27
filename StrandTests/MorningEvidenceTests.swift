@@ -41,6 +41,13 @@ extension MorningEvidenceTests {
                         avgHrv: 68 + Double(n % 6), recovery: 85, strain: 40, exerciseCount: 1,
                         spo2Pct: nil, skinTempDevC: nil, respRateBpm: nil)
         }
+        let date = "2026-03-24"
+        XCTAssertEqual(MorningReadout.chargeForAdvice(days.last, selected: date, isToday: true, pending: false), 85)
+        XCTAssertNil(MorningReadout.chargeForAdvice(days.last, selected: date, isToday: false, pending: false))
+        XCTAssertNil(MorningReadout.chargeForAdvice(days.last, selected: date, isToday: true, pending: true))
+        XCTAssertNil(MorningReadout.chargeForAdvice(days.first, selected: date, isToday: true, pending: false))
+        XCTAssertEqual(MorningReadout.readiness(days, selected: "2026-03-20"),
+                       MorningReadout.readiness(Array(days.prefix(20)), selected: "2026-03-20"))
         XCTAssertNotEqual(MorningReadout.readiness(days, selected: "2026-03-24").level, .insufficient)
         for key in ["2026-03-26", "2026-02-28", "2026-03-20"] {
             XCTAssertEqual(MorningReadout.readiness(days.filter { $0.day != key }, selected: key).level, .insufficient)

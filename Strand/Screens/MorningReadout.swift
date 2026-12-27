@@ -41,6 +41,14 @@ enum MorningReadout {
         return String(localized: "From \(date)")
     }
 
+    /// A dated score can remain visible while advice waits for a complete, current reading.
+    static func chargeForAdvice(_ row: DailyMetric?, selected: String, isToday: Bool,
+                                pending: Bool) -> Double? {
+        guard isToday, !pending, let row, row.day == selected,
+              let charge = row.recovery, (0...100).contains(charge) else { return nil }
+        return charge
+    }
+
     static func readiness(_ days: [DailyMetric], selected: String) -> ReadinessEngine.Readiness {
         // The engine's nil default intentionally evaluates the latest stored row. A dashboard
         // has an explicit date even when the row for that date hasn't arrived.
