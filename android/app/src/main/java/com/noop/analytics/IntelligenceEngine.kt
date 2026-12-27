@@ -1296,7 +1296,7 @@ object IntelligenceEngine {
             var respGateAcc: Double? = null
             var respGateIntegrity: String? = null
             if (sleepRr.isNotEmpty()) {
-                val h = HrvAnalyzer.analyzeRaw(sleepRr)
+                val h = HrvAnalyzer.analyze(sleepRrRows)
                 val ms = { v: Double? -> v?.let { String.format(java.util.Locale.US, "%.0f", it) } ?: "nil" }
                 val rej = if (h.nInput > 0) String.format(java.util.Locale.US, "%.0f", 100.0 * (1.0 - h.nClean.toDouble() / h.nInput)) else "0"
                 // #257: coverage (sum of NN ÷ wall-clock span; > 1.0 is impossible without double-counted
@@ -1404,7 +1404,7 @@ object IntelligenceEngine {
                     // and costs one pass instead of nine. Twin of the Swift block.
                     val ex = HrvAnalyzer.collapseOverCount(ts, sleepRr, 0.0)
                     val dd = HrvAnalyzer.collapseOverCount(ts, sleepRr)
-                    val hDd = HrvAnalyzer.analyzeRaw(dd.second)
+                    val hDd = HrvAnalyzer.analyzeTimed(dd.first, dd.second)
                     val covEx = HrvAnalyzer.rrCoverage(ex.first, ex.second)
                     val covDd = HrvAnalyzer.rrCoverage(dd.first, dd.second)
                     val accDd = HrvAnalyzer.beatAccurateFraction(dd.first, dd.second)

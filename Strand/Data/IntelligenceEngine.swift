@@ -1640,7 +1640,7 @@ final class IntelligenceEngine: ObservableObject {
                         hrvDiag = nil
                     }
                 } else {
-                    let h = HRVAnalyzer.analyze(rawRR: sleepRr)
+                    let h = HRVAnalyzer.analyze(sleepRrRows)
                     func ms(_ v: Double?) -> String { v.map { String(format: "%.0f", $0) } ?? "nil" }
                     let rej = h.nInput > 0 ? String(format: "%.0f", 100 * (1 - Double(h.nClean) / Double(h.nInput))) : "0"
                     // #257: coverage (sum of NN ÷ wall-clock span; > 1.0 is impossible without double-counted
@@ -1746,7 +1746,7 @@ final class IntelligenceEngine: ObservableObject {
                         // measurements were reaching for, and costs one pass instead of nine.
                         let ex = HRVAnalyzer.collapseOverCount(tsSec: ts, rrMs: sleepRr, rrTolMs: 0)
                         let dd = HRVAnalyzer.collapseOverCount(tsSec: ts, rrMs: sleepRr)
-                        let hDd = HRVAnalyzer.analyze(rawRR: dd.rrMs)
+                        let hDd = HRVAnalyzer.analyzeTimed(tsSec: dd.tsSec, rrMs: dd.rrMs)
                         let covEx = HRVAnalyzer.rrCoverage(tsSec: ex.tsSec, rrMs: ex.rrMs)
                         let covDd = HRVAnalyzer.rrCoverage(tsSec: dd.tsSec, rrMs: dd.rrMs)
                         let accDd = HRVAnalyzer.beatAccurateFraction(tsSec: dd.tsSec, rrMs: dd.rrMs)

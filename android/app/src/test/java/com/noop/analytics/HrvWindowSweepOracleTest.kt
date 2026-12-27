@@ -37,8 +37,15 @@ class HrvWindowSweepOracleTest {
         var t = start
         do {
             val isFinal = t + windowS >= end
-            val bucket = seg.filter { it.ts >= t && (isFinal || it.ts < t + windowS) }.map { it.rrMs.toDouble() }
-            val cleaned = HrvAnalyzer.cleanRRGapAware(bucket)
+            val bucket = seg.filter { it.ts >= t && (isFinal || it.ts < t + windowS) }
+            val raw = mutableListOf<Double>()
+            var prior: Long? = null
+            for (row in bucket) {
+                if (prior != null && row.ts - prior > 5L) raw.add(Double.NaN)
+                raw.add(row.rrMs.toDouble())
+                prior = row.ts
+            }
+            val cleaned = HrvAnalyzer.cleanRRGapAware(raw)
             val rmssd = if (cleaned.nn.size >= HrvAnalyzer.MIN_BEATS) {
                 HrvAnalyzer.rmssdGapAware(cleaned.nn, cleaned.contiguous)
             } else {

@@ -40,7 +40,9 @@ class DaytimeBaselinesTest {
     private fun hourRr(dayIndex: Int, hour: Int, rrMs: Int, jitter: Int, n: Int = 120): List<RrInterval> {
         val base = dayIndex.toLong() * 86_400L + hour.toLong() * 3_600L
         return (0 until n).map {
-            RrInterval(deviceId = "t", ts = base + it * 30L, rrMs = rrMs + if (it % 2 == 0) jitter else -jitter)
+            // Ten adjacent intervals per burst, matching the Swift fixture.
+            val second = base + (it / 10) * 300L + it % 10
+            RrInterval(deviceId = "t", ts = second, rrMs = rrMs + if (it % 2 == 0) jitter else -jitter)
         }
     }
 

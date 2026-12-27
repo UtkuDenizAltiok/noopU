@@ -216,12 +216,19 @@ object HrvAnalyzer {
      * tracking which original beats were dropped, so a downstream successive-difference metric can skip
      * the difference across a removed beat. [CleanSeries.nn] equals [cleanRR] value for value.
      */
-    fun cleanRRGapAware(rr: List<Double>): CleanSeries {
-        // Pass 1: range filter, keeping each survivor's index in the ORIGINAL series.
-        val rangedIdx = ArrayList<Int>(rr.size)
-        val rangedVal = ArrayList<Double>(rr.size)
-        for (i in rr.indices) {
-            val v = rr[i]
+    fun cleanRRGapAware(rr: List<Double>): CleanSeries =
+        cleanSeries(rr.size, { rr[it] }, { 0L })
+
+    /** Same-second order and short batches are meaningful. A longer gap or
+     * a clock reversal breaks the pair without removing either observation. */
+    internal fun cleanTimedRR(rows: List<RrInterval>): CleanSeries =
+        cleanSeries(rows.size, { rows[it].rrMs.toDouble() }, { rows[it].ts })
+
+    private inline fun cleanSeries(count: Int, value: (Int) -> Double, seconds: (Int) -> Long): CleanSeries {
+        val rangedIdx = ArrayList<Int>(count)
+        val rangedVal = ArrayList<Double>(count)
+        for (i in 0 until count) {
+            val v = value(i)
             if (v >= RR_MIN_MS && v <= RR_MAX_MS) { rangedIdx.add(i); rangedVal.add(v) }
         }
         // Pass 2: Malik ectopic rejection over the range-filtered values, mirroring [rejectEctopic]
@@ -251,7 +258,11 @@ object HrvAnalyzer {
         }
         // A survivor is contiguous with its predecessor only when their ORIGINAL indices are adjacent.
         val contiguous = ArrayList<Boolean>(keptVal.size)
-        for (i in keptVal.indices) contiguous.add(i > 0 && keptOrig[i] == keptOrig[i - 1] + 1)
+        for (i in keptVal.indices) {
+            val n = keptOrig[i]
+            val adjacent = i > 0 && n == keptOrig[i - 1] + 1
+            contiguous.add(adjacent && seconds(n) >= seconds(n - 1) && seconds(n) - seconds(n - 1) in 0L..5L)
+        }
         return CleanSeries(keptVal, contiguous)
     }
 
@@ -302,13 +313,18 @@ object HrvAnalyzer {
      * Window bounds are unix SECONDS (Long), matching the com.noop.data layer.
      */
     fun analyze(rr: List<RrInterval>, windowStart: Long? = null, windowEnd: Long? = null): HrvResult {
-        val inWindow = rr.filter { sample ->
+        val inWindow = if (windowStart == null && windowEnd == null) rr else rr.filter { sample ->
             if (windowStart != null && sample.ts < windowStart) return@filter false
             if (windowEnd != null && sample.ts > windowEnd) return@filter false
             true
         }
-        val raw = inWindow.map { it.rrMs.toDouble() }
-        return analyzeRaw(raw)
+        return analyzeClean(cleanTimedRR(inWindow), inWindow.size, null)
+    }
+
+    fun analyzeTimed(tsSec: List<Long>, rrMs: List<Double>): HrvResult {
+        require(tsSec.size == rrMs.size)
+        val cleaned = cleanSeries(rrMs.size, { rrMs[it] }, { tsSec[it] })
+        return analyzeClean(cleaned, rrMs.size, null)
     }
 
     /**
@@ -322,8 +338,10 @@ object HrvAnalyzer {
      *   the gate entirely, so the nightly RMSSD is byte-identical to before this parameter existed.
      */
     fun analyzeRaw(rawRR: List<Double>, maxRejectedFraction: Double? = null): HrvResult {
-        val nInput = rawRR.size
-        val cleaned = cleanRRGapAware(rawRR)
+        return analyzeClean(cleanRRGapAware(rawRR), rawRR.size, maxRejectedFraction)
+    }
+
+    private fun analyzeClean(cleaned: CleanSeries, nInput: Int, maxRejectedFraction: Double?): HrvResult {
         val clean = cleaned.nn
         if (clean.size < MIN_BEATS) {
             return HrvResult.empty(nInput)
@@ -1007,7 +1025,7 @@ object HrvAnalyzer {
             // survivor gate is unchanged, and [rmssdGapAware] equals [rmssdRaw] on a window with no gaps:
             // only windows that actually lost a beat move. A window whose survivors share NO adjacent
             // pair now emits nothing rather than a number built entirely from splices.
-            val cleaned = cleanRRGapAware(sorted.subList(lo, hi + 1).map { it.rrMs.toDouble() })
+            val cleaned = cleanTimedRR(sorted.subList(lo, hi + 1))
             // A window with too few clean beats is a noisy spike, not a trustworthy rMSSD — require
             // [minBeatsPerWindow] survivors (#1035), matching the Swift HRVAnalyzer.rollingRmssd default (8).
             if (cleaned.nn.size < minBeatsPerWindow) continue

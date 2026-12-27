@@ -91,11 +91,11 @@ object DaytimeBaselines {
             val bucket = DaytimeStress.floorDiv(local, DaytimeStress.bucketSeconds) * DaytimeStress.bucketSeconds
             hrByBucket.getOrPut(bucket) { ArrayList() }.add(s.bpm.toDouble())
         }
-        val rrByBucket = HashMap<Long, MutableList<Double>>()
+        val rrByBucket = HashMap<Long, MutableList<RrInterval>>()
         for (s in rr) {
             val local = s.ts + tzOffsetSeconds
             val bucket = DaytimeStress.floorDiv(local, DaytimeStress.bucketSeconds) * DaytimeStress.bucketSeconds
-            rrByBucket.getOrPut(bucket) { ArrayList() }.add(s.rrMs.toDouble())
+            rrByBucket.getOrPut(bucket) { ArrayList() }.add(s)
         }
 
         // Per WAKING hour: the gated mean HR + the cleaned RMSSD, mirroring the scorer's step 2 +
@@ -108,7 +108,7 @@ object DaytimeBaselines {
             if (hrs.size >= DaytimeStress.minHourHrSamples) {
                 DaytimeStress.mean(hrs)?.let { wakingMeanHRs.add(it) }
             }
-            HrvAnalyzer.analyzeRaw(rrByBucket[bucket] ?: emptyList()).rmssd?.let { wakingRMSSDs.add(it) }
+            HrvAnalyzer.analyze(rrByBucket[bucket] ?: emptyList()).rmssd?.let { wakingRMSSDs.add(it) }
         }
 
         val hrAgg = if (wakingMeanHRs.isEmpty()) null

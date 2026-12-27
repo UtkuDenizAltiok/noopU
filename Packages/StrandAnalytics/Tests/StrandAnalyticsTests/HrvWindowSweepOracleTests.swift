@@ -29,8 +29,17 @@ final class HrvWindowSweepOracleTests: XCTestCase {
         var t = start
         repeat {
             let isFinal = t + windowS >= end
-            let bucket = seg.filter { $0.ts >= t && (isFinal || $0.ts < t + windowS) }.map { Double($0.rrMs) }
-            let cleaned = HRVAnalyzer.cleanRRGapAware(bucket)
+            let bucket = seg.filter { $0.ts >= t && (isFinal || $0.ts < t + windowS) }
+            // A range-rejected sentinel independently breaks adjacency while
+            // keeping every observed interval in the original median filter.
+            var raw: [Double] = []
+            var prior: Int?
+            for row in bucket {
+                if let prior, row.ts - prior > 5 { raw.append(.nan) }
+                raw.append(Double(row.rrMs))
+                prior = row.ts
+            }
+            let cleaned = HRVAnalyzer.cleanRRGapAware(raw)
             let rmssd: Double? = (cleaned.nn.count >= HRVAnalyzer.minBeats)
                 ? HRVAnalyzer.rmssdGapAware(cleaned.nn, cleaned.contiguous) : nil
             let center = t + windowS / 2

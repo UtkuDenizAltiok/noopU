@@ -3530,7 +3530,7 @@ object SleepStager {
                 val upper = t + windowS
                 while (j < seg.size && seg[j].ts < upper) j++
             }
-            val bucket = seg.subList(i, j).map { it.rrMs.toDouble() }
+            val bucket = seg.subList(i, j)
             if (!isFinal) i = j
             // Full clean (range + Malik ectopic rejection), not just range — matches the
             // analyze() pipeline. The 0x2A37 RR on a WHOOP 5/MG is PPG-derived and noisier
@@ -3539,7 +3539,7 @@ object SleepStager {
             // Gap-aware: a dropped ectopic/out-of-range beat must not splice its two neighbours into a
             // spurious successive difference, which is the exact spike the rejection above is meant to
             // remove. See HrvAnalyzer.rmssdGapAware.
-            val cleaned = HrvAnalyzer.cleanRRGapAware(bucket)
+            val cleaned = HrvAnalyzer.cleanTimedRR(bucket)
             // The same MIN_BEATS floor the spot reading and the SDNN index apply. The night is a plain mean
             // over windows, so without it a window left with a handful of clean beats (a dropout, a
             // movement-shredded stretch, a short final window) weighed as much as a full five minutes.

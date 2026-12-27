@@ -3188,7 +3188,7 @@ public enum SleepStager {
                 let upper = t + windowS
                 while j < seg.endIndex && seg[j].ts < upper { j += 1 }
             }
-            let bucket = seg[i..<j].map { Double($0.rrMs) }
+            let bucket = seg[i..<j]
             if !isFinal { i = j }
             // Full clean (range + Malik ectopic rejection), not just range — matches the
             // analyze() pipeline. The 0x2A37 RR on a WHOOP 5/MG is PPG-derived and noisier
@@ -3196,7 +3196,7 @@ public enum SleepStager {
             // jitter spike inflates the session HRV. Ectopic rejection drops those (#262/#235).
             // #204/#195: gap-aware — a successive difference straddling a dropped beat is skipped so a
             // removed out-of-range/ectopic beat can't splice its neighbours into a spurious delta.
-            let cleaned = HRVAnalyzer.cleanRRGapAware(bucket)
+            let cleaned = HRVAnalyzer.cleanTimedRR(bucket)
             // The same `minBeats` floor the spot reading and the SDNN index apply. The night is a plain mean
             // over windows, so without it a window left with a handful of clean beats (a dropout, a
             // movement-shredded stretch, a short final window) weighed as much as a full five minutes.

@@ -76,11 +76,11 @@ public extension DaytimeStress {
             let bucket = floorDiv(local, bucketSeconds) * bucketSeconds
             hrByBucket[bucket, default: []].append(Double(s.bpm))
         }
-        var rrByBucket: [Int: [Double]] = [:]
+        var rrByBucket: [Int: [RRInterval]] = [:]
         for s in rr {
             let local = s.ts + tzOffsetSeconds
             let bucket = floorDiv(local, bucketSeconds) * bucketSeconds
-            rrByBucket[bucket, default: []].append(Double(s.rrMs))
+            rrByBucket[bucket, default: []].append(s)
         }
 
         // Per WAKING hour: the gated mean HR + the cleaned RMSSD, mirroring the scorer's step 2 + waking
@@ -89,7 +89,7 @@ public extension DaytimeStress {
         var wakingRMSSDs: [Double] = []
         for (bucket, hrs) in hrByBucket where isWakingHour(bucket) {
             if hrs.count >= minHourHRSamples, let m = mean(hrs) { wakingMeanHRs.append(m) }
-            if let rmssd = HRVAnalyzer.analyze(rawRR: rrByBucket[bucket] ?? []).rmssd {
+            if let rmssd = HRVAnalyzer.analyze(rrByBucket[bucket] ?? []).rmssd {
                 wakingRMSSDs.append(rmssd)
             }
         }

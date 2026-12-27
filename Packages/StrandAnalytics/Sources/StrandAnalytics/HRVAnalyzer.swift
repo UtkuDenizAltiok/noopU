@@ -166,11 +166,24 @@ public enum HRVAnalyzer {
     /// the difference across a removed beat. `CleanSeries.nn` equals `cleanRR` value for value. Kotlin twin
     /// of `HrvAnalyzer.cleanRRGapAware`.
     public static func cleanRRGapAware(_ rr: [Double]) -> CleanSeries {
-        // Pass 1: range filter, keeping each survivor's index in the ORIGINAL series.
-        var rangedIdx: [Int] = []; rangedIdx.reserveCapacity(rr.count)
-        var rangedVal: [Double] = []; rangedVal.reserveCapacity(rr.count)
-        for i in 0..<rr.count {
-            let v = rr[i]
+        cleanSeries(count: rr.count, value: { rr[$0] }, seconds: { _ in 0 })
+    }
+
+    /// A timestamp is a whole-second delivery bucket, not an exact beat time.
+    /// Preserve same-second order and short batches. Across >5 s or a clock
+    /// reversal we cannot call two surviving intervals successive. Only the
+    /// pair mask changes. See the NSR2DB replay in the handbook.
+    static func cleanTimedRR(_ rows: ArraySlice<RRInterval>) -> CleanSeries {
+        let start = rows.startIndex
+        return cleanSeries(count: rows.count, value: { Double(rows[start + $0].rrMs) },
+                           seconds: { rows[start + $0].ts })
+    }
+
+    private static func cleanSeries(count: Int, value: (Int) -> Double, seconds: (Int) -> Int) -> CleanSeries {
+        var rangedIdx: [Int] = []; rangedIdx.reserveCapacity(count)
+        var rangedVal: [Double] = []; rangedVal.reserveCapacity(count)
+        for i in 0..<count {
+            let v = value(i)
             if v >= rrMinMs && v <= rrMaxMs { rangedIdx.append(i); rangedVal.append(v) }
         }
         // Pass 2: Malik ectopic rejection over the range-filtered values, mirroring `rejectEctopic`
@@ -201,7 +214,12 @@ public enum HRVAnalyzer {
         }
         // A survivor is contiguous with its predecessor only when their ORIGINAL indices are adjacent.
         var contiguous: [Bool] = []; contiguous.reserveCapacity(keptVal.count)
-        for i in 0..<keptVal.count { contiguous.append(i > 0 && keptOrig[i] == keptOrig[i - 1] + 1) }
+        for i in keptVal.indices {
+            let n = keptOrig[i]
+            guard i > 0, n == keptOrig[i - 1] + 1 else { contiguous.append(false); continue }
+            let (gap, overflow) = seconds(n).subtractingReportingOverflow(seconds(n - 1))
+            contiguous.append(!overflow && (0...5).contains(gap))
+        }
         return CleanSeries(nn: keptVal, contiguous: contiguous)
     }
 
@@ -253,13 +271,12 @@ public enum HRVAnalyzer {
     public static func analyze(_ rr: [RRInterval],
                                windowStart: Int? = nil,
                                windowEnd: Int? = nil) -> HRVResult {
-        let inWindow = rr.filter { sample in
+        let inWindow = windowStart == nil && windowEnd == nil ? rr : rr.filter { sample in
             if let s = windowStart, sample.ts < s { return false }
             if let e = windowEnd, sample.ts > e { return false }
             return true
         }
-        let raw = inWindow.map { Double($0.rrMs) }
-        return analyze(rawRR: raw)
+        return analyzeClean(cleanTimedRR(inWindow[...]), count: inWindow.count, maxRejectedFraction: nil)
     }
 
     /// Compute HRV from raw RR-interval values (ms), applying the full cleaning
@@ -271,8 +288,17 @@ public enum HRVAnalyzer {
     ///   of its beats is too noisy to trust. nil (the default, and what the NIGHTLY windowed path passes)
     ///   skips the gate entirely, so the nightly RMSSD is byte-identical to before this parameter existed.
     public static func analyze(rawRR: [Double], maxRejectedFraction: Double? = nil) -> HRVResult {
-        let nInput = rawRR.count
-        let cleaned = cleanRRGapAware(rawRR)
+        analyzeClean(cleanRRGapAware(rawRR), count: rawRR.count, maxRejectedFraction: maxRejectedFraction)
+    }
+
+    /// Existing diagnostics hold these columns separately. Retain the same adjacency rules.
+    public static func analyzeTimed(tsSec: [Int], rrMs: [Double]) -> HRVResult {
+        precondition(tsSec.count == rrMs.count)
+        let cleaned = cleanSeries(count: rrMs.count, value: { rrMs[$0] }, seconds: { tsSec[$0] })
+        return analyzeClean(cleaned, count: rrMs.count, maxRejectedFraction: nil)
+    }
+
+    private static func analyzeClean(_ cleaned: CleanSeries, count nInput: Int, maxRejectedFraction: Double?) -> HRVResult {
         let clean = cleaned.nn
         guard clean.count >= minBeats else {
             return .empty(nInput: nInput)
@@ -385,8 +411,7 @@ public enum HRVAnalyzer {
             // survivor gate is unchanged, and `rmssdGapAware` equals `rmssdRaw` on a window with no gaps:
             // only windows that actually lost a beat move. A window whose survivors share NO adjacent
             // pair now emits nothing rather than a number built entirely from splices.
-            let windowRaw = sorted[left...right].map { Double($0.rrMs) }
-            let cleaned = cleanRRGapAware(windowRaw)
+            let cleaned = cleanTimedRR(sorted[left...right])
             guard cleaned.nn.count >= minBeatsPerWindow,
                   let r = rmssdGapAware(cleaned.nn, cleaned.contiguous) else { continue }
             out.append(RollingRmssdPoint(ts: edgeTs, rmssd: r))

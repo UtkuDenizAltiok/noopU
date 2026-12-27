@@ -26,7 +26,9 @@ class DaytimeStressTest {
     private fun hourRrVariable(hour: Int, rrMs: Int, jitter: Int, n: Int = 60): List<RrInterval> {
         val base = hour.toLong() * 3_600L
         return (0 until n).map {
-            RrInterval(deviceId = "t", ts = base + it * 50L, rrMs = rrMs + if (it % 2 == 0) jitter else -jitter)
+            // Ten adjacent intervals per burst, matching the Swift fixture.
+            val second = base + (it / 10) * 500L + it % 10
+            RrInterval(deviceId = "t", ts = second, rrMs = rrMs + if (it % 2 == 0) jitter else -jitter)
         }
     }
 
