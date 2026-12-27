@@ -164,6 +164,7 @@ fun WorkoutsScreen(vm: AppViewModel) {
     // mutation (add / edit / relabel / dismiss / delete) republishes the list and the screen updates.
     val allRows by vm.workouts.collectAsState()
     val lastHistorySyncAt by vm.lastHistorySyncAt.collectAsStateWithLifecycle()
+    val workoutOwner by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
     // Cached daily metrics — the Charge side of the post-log activity-cost note (#439).
     val recentDays by vm.recentDays.collectAsStateWithLifecycle()
     var range by remember { mutableStateOf(WorkoutRange.All) }
@@ -228,7 +229,7 @@ fun WorkoutsScreen(vm: AppViewModel) {
         append(recoveryRange.name)
         recoveryRows.forEach { append('|').append(it.startTs).append(':').append(it.endTs) }
     }
-    LaunchedEffect(recoveryInputKey, vm.activeStrapId, lastHistorySyncAt) {
+    LaunchedEffect(recoveryInputKey, workoutOwner, lastHistorySyncAt) {
         val built = ArrayList<WorkoutRecoveryTrendPoint>()
         for (row in recoveryRows) {
             val result = vm.workoutHeartRateRecovery(row.startTs, row.endTs, row.source, row.deviceId) ?: continue
@@ -237,7 +238,7 @@ fun WorkoutsScreen(vm: AppViewModel) {
         recoveryTrend = built
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(workoutOwner, lastHistorySyncAt) {
         vm.loadWorkouts()
     }
     LaunchedEffect(allRows) {
@@ -1467,17 +1468,19 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
     // prefer the imported per-workout percentages (a WHOOP-computed split); only when the row carries
     // none do we derive zone-minutes from the strap's own raw HR — so we never overwrite a real
     // imported split with an on-device approximation.
-    var hrCurve by remember(row.startTs) { mutableStateOf<List<HrBucket>>(emptyList()) }
+    val owner by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
+    val synced by vm.lastHistorySyncAt.collectAsStateWithLifecycle()
+    var hrCurve by remember(row, owner, synced) { mutableStateOf<List<HrBucket>>(emptyList()) }
     var zoneColorsEnabled by remember(row.startTs) { mutableStateOf(false) }
-    var zoneMinutes by remember(row.startTs) { mutableStateOf<List<Double>?>(null) }
-    var zonesFromImport by remember(row.startTs) { mutableStateOf(false) }
-    var heartRateRecovery by remember(row.startTs) { mutableStateOf<HeartRateRecovery.Result?>(null) }
+    var zoneMinutes by remember(row, owner, synced) { mutableStateOf<List<Double>?>(null) }
+    var zonesFromImport by remember(row, owner, synced) { mutableStateOf(false) }
+    var heartRateRecovery by remember(row, owner, synced) { mutableStateOf<HeartRateRecovery.Result?>(null) }
     // Steps for an on-foot sport (#398): the strap's own counter over the window, computed at display time
     // so it "fills in after sync". null for non-foot sports or when no strap counter covers the window.
-    var steps by remember(row.startTs) { mutableStateOf<Int?>(null) }
-    LaunchedEffect(row.startTs, row.endTs) {
+    var steps by remember(row, owner, synced) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(row, owner, synced) {
         hrCurve = vm.workoutHrBuckets(row.startTs, row.endTs, row.source, row.deviceId)
-        steps = if (WorkoutSport.isOnFoot(row.sport)) vm.workoutSteps(row.startTs, row.endTs) else null
+        steps = if (WorkoutSport.isOnFoot(row.sport)) vm.workoutSteps(row.startTs, row.endTs, row.source, row.deviceId) else null
         val imported = parseZonePercents(row.zonesJSON)
         if (imported != null) {
             val durMin = (row.durationS ?: (row.endTs - row.startTs).toDouble()) / 60.0

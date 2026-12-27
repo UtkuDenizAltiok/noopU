@@ -1,6 +1,8 @@
 package com.noop.data
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,6 +14,23 @@ import org.junit.Test
  * correct read key per row; this pins that resolution and the strap-native classification it rides on.
  */
 class WorkoutHrDeviceKeyTest {
+    @Test fun countersFollowDetectedSessionEvenAfterAReplacement() = runBlocking {
+        val streams = mapOf(
+            "my-whoop" to (0..60).map { StepSample("my-whoop", it.toLong(), it * 2, 1) },
+            "whoop-prior" to (0..60).map { StepSample("whoop-prior", it.toLong(), it, 1) },
+        )
+        val old = WhoopRepository.workoutTicks("whoop-prior-noop", "whoop-prior-noop", "my-whoop") {
+            streams[it].orEmpty()
+        }
+        val current = WhoopRepository.workoutTicks("manual", "my-whoop", "my-whoop") { streams[it].orEmpty() }
+        val absent = WhoopRepository.workoutTicks("whoop-missing-noop", "whoop-missing", "my-whoop") {
+            streams[it].orEmpty()
+        }
+        assertEquals("whoop-prior" to 60, old)
+        assertEquals("my-whoop" to 120, current)
+        assertNull(absent)
+    }
+
 
     // #856: the resolver returns a LIST now — one id for a detected bout (the strap that recorded it),
     // the active ∪ canonical union for manual/imported. These cases all assert the id that wins, which

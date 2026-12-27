@@ -171,7 +171,8 @@ object HrZones {
         from: Long? = null,
         until: Long? = null,
     ): TimeInZone {
-        val clock = ZoneClock(zoneSet, until)
+        val bins = ZoneBins(zoneSet)
+        val clock = SampleClock(until, bins::add)
         var last = Long.MIN_VALUE
         val ordered = if (hr.any { s ->
                 val backwards = s.ts < last
@@ -183,7 +184,8 @@ object HrZones {
             if (until != null && sample.ts >= until) break
             clock.append(sample)
         }
-        return clock.finish()
+        clock.finish()
+        return bins.result()
     }
 
     /** The DAO range is inclusive. Carry the clock across pages, including
@@ -194,13 +196,34 @@ object HrZones {
         zoneSet: HrZoneSet,
         read: suspend (first: Long, last: Long, limit: Int) -> List<HrSample>?,
     ): TimeInZone? {
-        if (from >= until) return null
-        val clock = ZoneClock(zoneSet, until)
+        val bins = ZoneBins(zoneSet)
+        if (!visitWorkout(from, until, read, bins::add)) return null
+        return bins.result().takeIf { it.total > 0.0 }
+    }
+
+    private class ZoneBins(private val zoneSet: HrZoneSet) {
+        private val seconds = DoubleArray(5)
+        private var below = 0.0
+        fun result(): TimeInZone = TimeInZone(seconds.toList(), below)
+        fun add(sample: HrSample, duration: Int) {
+            val zone = zoneSet.zoneNumber(sample.bpm.toDouble())
+            if (zone in 1..5) seconds[zone - 1] += duration.toDouble() else below += duration
+        }
+    }
+
+    internal suspend fun visitWorkout(
+        from: Long,
+        until: Long,
+        read: suspend (Long, Long, Int) -> List<HrSample>?,
+        visit: (HrSample, Int) -> Unit,
+    ): Boolean {
+        if (from >= until) return false
+        val clock = SampleClock(until, visit)
         val limit = 8_192
         var cursor = from
         while (cursor < until) {
             currentCoroutineContext().ensureActive()
-            val page = read(cursor, until - 1, limit) ?: return null
+            val page = read(cursor, until - 1, limit) ?: return false
             currentCoroutineContext().ensureActive()
             // Only this prefix is guaranteed complete for every owner.
             for (i in 0 until minOf(page.size, limit)) {
@@ -209,16 +232,15 @@ object HrZones {
             }
             if (page.size < limit) break
             val last = page[limit - 1].ts
-            if (last < cursor || last >= until) return null
+            if (last < cursor || last >= until) return false
             cursor = last + 1
         }
-        return clock.finish().takeIf { it.total > 0.0 }
+        clock.finish()
+        return true
     }
 
     /** Same two-gap confirmation, 10% tolerance and 60 s ceiling as Swift. */
-    private class ZoneClock(private val zoneSet: HrZoneSet, private val until: Long?) {
-        private val seconds = DoubleArray(5)
-        private var below = 0.0
+    private class SampleClock(private val until: Long?, private val visit: (HrSample, Int) -> Unit) {
         private var current: HrSample? = null
         private var next: HrSample? = null
         private var older = 0
@@ -236,10 +258,9 @@ object HrZones {
             if (current == null) current = sample else next = sample
         }
 
-        fun finish(): TimeInZone {
+        fun finish() {
             current?.let { credit(it, next?.ts, null) }
             next?.let { credit(it, null, null) }
-            return TimeInZone(seconds.toList(), below)
         }
 
         private fun gap(a: Long, b: Long?): Int {
@@ -261,9 +282,7 @@ object HrZones {
             older = previous
             previous = step
             if (sample.bpm <= 0) return
-            val duration = minOf(step, hold, gap(sample.ts, until)).toDouble()
-            val zone = zoneSet.zoneNumber(sample.bpm.toDouble())
-            if (zone in 1..5) seconds[zone - 1] += duration else below += duration
+            visit(sample, minOf(step, hold, gap(sample.ts, until)))
         }
     }
 }

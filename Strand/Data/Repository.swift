@@ -1353,9 +1353,12 @@ final class Repository: ObservableObject {
     /// ids: two devices' cumulative counters must not be interleaved (that would fabricate huge deltas).
     /// `nil` when no strap counter covers the window — a WHOOP 4.0 (no @57 counter) or an MG/5.0 that hasn't
     /// offloaded the window yet. The caller applies `stepTicksPerStep` and reconciles with the phone pedometer.
-    func strapStepTicks(from: Int, to: Int) async -> (owner: String, ticks: Int)? {
-        guard let store = await ensureStore() else { return nil }
-        for id in importedReadIds {   // active strap FIRST
+    func strapStepTicks(from: Int, to: Int, source: String = "") async -> (owner: String, ticks: Int)? {
+        guard from < to, let store = await ensureStore() else { return nil }
+        // Deltas need both endpoint counters. Only detected rows carry an
+        // unambiguous recording strap. Other rows keep active-first order.
+        let ids = Self.workoutHrDeviceIds(source: source, activeStrapId: deviceId, importedIds: importedReadIds)
+        for id in ids {
             let samples = (try? await store.stepSamples(deviceId: id, from: from, to: to, limit: 200_000)) ?? []
             if let ticks = StepsCounter.stepsInWindow(samples) { return (id, ticks) }
         }
@@ -2958,22 +2961,21 @@ final class Repository: ObservableObject {
                         guard let stats = try? await store.hrWindowStats(
                                   primaryId: hrIds[0],
                                   secondaryId: hrIds.count > 1 ? hrIds[1] : hrIds[0],
-                                  from: startTs, to: endTs),
+                                  from: startTs, to: endTs - 1),
                               stats.n >= minSamples,
                               let mean = stats.avg, let peak = stats.max else { return nil }
                         let avg = Int(mean.rounded())
-                        // #961: recompute Effort from the SAME samples the graph/zones use, off-main. Uses the
-                        // app's StrainScorer with the injected HRmax + sex so it matches endWorkout's own score;
-                        // StrainScorer returns nil on a still-too-thin window (never a fabricated number).
-                        // Reads rows ONLY for this — StrainScorer needs the series, not an aggregate. The 8000
-                        // cap stays here: it bounds the strain window, not the average. (Kotlin does the same.)
+                        // Only missing Effort needs raw rows. Page all recording owners
+                        // with the same clock and priority as the workout's zone bars.
                         let strain: Double?
                         if wantStrain, let p = strainProfile {
-                            let samples = (try? await store.hrSamples(deviceId: hrIds[0],
-                                                                      from: startTs, to: endTs,
-                                                                      limit: 8000)) ?? []
-                            strain = StrainScorer.strain(samples, maxHR: p.hrMax,
-                                                method: PuffinExperiment.effortMethod, sex: p.sex)
+                            strain = await StrainScorer.workoutStrain(
+                                from: startTs, until: endTs, maxHR: p.hrMax,
+                                method: PuffinExperiment.effortMethod, sex: p.sex
+                            ) { first, last, limit in
+                                try? await Self.hrPage(store, ids: hrIds, from: first, to: last,
+                                                       limit: limit, allowPartial: false)
+                            }
                         } else {
                             strain = nil
                         }
@@ -3395,11 +3397,12 @@ final class Repository: ObservableObject {
     /// today's behaviour.
     func workoutHrBuckets(from: Int, to: Int, source: String = "") async -> [HRBucket] {
         guard to > from else { return [] }
-        let span = to - from
+        let (span, overflow) = to.subtractingReportingOverflow(from)
+        guard !overflow else { return [] }
         let bucket = max(15, min(300, span / 120))
         let ids = Self.workoutHrDeviceIds(source: source, activeStrapId: deviceId,
                                           importedIds: importedReadIds)
-        return await hrBuckets(deviceIds: ids, from: from, to: to, bucketSeconds: bucket)
+        return await hrBuckets(deviceIds: ids, from: from, to: to - 1, bucketSeconds: bucket)
     }
 
     private func workoutTime(from: Int, until: Int, source: String, zones: HRZoneSet) async -> TimeInZone? {

@@ -99,12 +99,28 @@ struct WorkoutDetailView: View {
                 Button("Done") { dismiss() }
             }
         }
-        .task { await load() }
+        .task(id: detailInput) { await load() }
     }
 
     // MARK: - Load
 
+    private struct DetailInput: Equatable {
+        let row: WorkoutRow
+        let owners: [String]
+        let sequence: Int
+        let zones: HRZoneSet
+        let stepScale: Double
+    }
+
+    private var detailInput: DetailInput {
+        DetailInput(row: row, owners: [repo.deviceId] + repo.importedReadIds, sequence: repo.refreshSeq,
+                    zones: profile.hrZoneSet, stepScale: profile.stepTicksPerStep)
+    }
+
+    @MainActor
     private func load() async {
+        guard !Task.isCancelled else { return }
+        let input = detailInput
         // #524: the GPS route, if this session recorded one on-device. A cheap UserDefaults read keyed
         // by the row's natural key (startTs + sport); decoded to points only when ≥2 were captured so the
         // map only ever draws a real route.
@@ -117,6 +133,7 @@ struct WorkoutDetailView: View {
         // HR curve over the exact session window — a finer bucket than the 24h chart so a short run
         // still reads as a curve, not a handful of points.
         let buckets = await repo.workoutHrBuckets(from: row.startTs, to: row.endTs, source: row.source)
+        guard !Task.isCancelled else { return }
         let points = buckets.map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
 
         // Zones: prefer the imported per-workout percentages (a WHOOP-computed split), and only fall
@@ -144,9 +161,10 @@ struct WorkoutDetailView: View {
         // else the phone pedometer (any strap, incl. WHOOP 4.0 / CSV-import). Never shown for non-foot
         // sports (cycling/rowing/… have no footfalls). Both sources return nil for "no data", so an empty
         // window stays "–" rather than a fabricated 0.
+        guard !Task.isCancelled else { return }
         var stepReadout: StepReadout? = nil
         if WorkoutCatalog.isOnFoot(row.sport) {
-            if let (owner, ticks) = await repo.strapStepTicks(from: row.startTs, to: row.endTs) {
+            if let (owner, ticks) = await repo.strapStepTicks(from: row.startTs, to: row.endTs, source: row.source) {
                 // A historical workout may have come from the previous strap.
                 let scales = StepCalibration.scales(manual: profile.stepTicksPerStep)
                 let scaled = scales.count(ticks: [owner: ticks])
@@ -158,15 +176,14 @@ struct WorkoutDetailView: View {
             }
         }
 
-        await MainActor.run {
-            self.route = routePoints
-            self.hrPoints = points
-            self.zoneMinutes = minutes
-            self.zonesFromImport = fromImport
-            self.heartRateRecovery = hrr
-            self.steps = stepReadout
-            self.loaded = true
-        }
+        guard !Task.isCancelled, input == detailInput else { return }
+        self.route = routePoints
+        self.hrPoints = points
+        self.zoneMinutes = minutes
+        self.zonesFromImport = fromImport
+        self.heartRateRecovery = hrr
+        self.steps = stepReadout
+        self.loaded = true
     }
 
     // MARK: - Heart-rate recovery (#516)

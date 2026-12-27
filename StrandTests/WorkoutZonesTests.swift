@@ -66,3 +66,54 @@ final class WorkoutZonesTests: XCTestCase {
         XCTAssertEqual(s?.totalMinutes ?? 0, 90, accuracy: 1e-9)
     }
 }
+
+extension WorkoutZonesTests {
+    @MainActor
+    func testRecordedSessionSummaryExcludesNextSessionAndUsesAllEvidence() async throws {
+        let store = try await WhoopStore.inMemory()
+        let id = "my-whoop"
+        try await store.upsertDevice(id: id, mac: nil, name: nil)
+        let repo = Repository(deviceId: id)
+        repo.setStoreForTesting(store)
+        repo.strainProfile = .init(hrMax: 190, sex: "male")
+        let t = Int(Date().timeIntervalSince1970) - 20_000
+        let rows = (0..<10_800).map { HRSample(ts: t + $0, bpm: $0 < 8000 ? 81 : 167) }
+        try await store.insert(Streams(hr: rows + [HRSample(ts: t + 10_800, bpm: 191)]), deviceId: id)
+        let row = WorkoutRow(startTs: t, endTs: t + 10_800, sport: "Running", source: "manual",
+                             durationS: 10_800, energyKcal: nil, avgHr: nil, maxHr: nil, strain: nil,
+                             distanceM: nil, zonesJSON: nil, notes: nil, steps: nil)
+        _ = try await store.upsertWorkouts([row], deviceId: id)
+        let workouts = await repo.workoutRows(days: 1)
+        let result = try XCTUnwrap(workouts.first { $0.startTs == t })
+        XCTAssertEqual(result.maxHr, 167)
+        let expected = StrainScorer.strain(rows, maxHR: 190, method: PuffinExperiment.effortMethod, sex: "male")
+        XCTAssertNotNil(expected)
+        XCTAssertEqual(result.strain, expected)
+    }
+}
+
+extension WorkoutZonesTests {
+    @MainActor
+    func testWorkoutUsesTheRecordingStrapAcrossAReplacement() async throws {
+        let store = try await WhoopStore.inMemory()
+        let repo = Repository(deviceId: "my-whoop")
+        repo.setStoreForTesting(store)
+        let t = 1_780_000_000
+        for (id, stride, bpm) in [("my-whoop", 2, 185), ("whoop-prior", 1, 118)] {
+            try await store.upsertDevice(id: id, mac: nil, name: nil)
+            let steps = (0...60).map { StepSample(ts: t + $0, counter: $0 * stride, activityClass: 1) }
+            let heart = (0...60).map { HRSample(ts: t + $0, bpm: $0 == 60 ? 200 : bpm) }
+            try await store.insert(Streams(hr: heart, steps: steps), deviceId: id)
+        }
+        let archived = await repo.strapStepTicks(from: t, to: t + 60, source: "whoop-prior-noop")
+        XCTAssertEqual(archived?.owner, "whoop-prior")
+        XCTAssertEqual(archived?.ticks, 60)
+        let current = await repo.strapStepTicks(from: t, to: t + 60, source: "manual")
+        XCTAssertEqual(current?.ticks, 120)
+        let absent = await repo.strapStepTicks(from: t, to: t + 60, source: "whoop-missing-noop")
+        XCTAssertNil(absent)
+        let chart = await repo.workoutHrBuckets(from: t, to: t + 60, source: "whoop-prior-noop")
+        XCTAssertFalse(chart.isEmpty)
+        XCTAssertTrue(chart.allSatisfy { $0.bpm == 118 })
+    }
+}

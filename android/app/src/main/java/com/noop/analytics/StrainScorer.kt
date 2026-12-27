@@ -434,11 +434,7 @@ object StrainScorer {
     ): Double {
         var acc = 0.0
         for (i in hr.indices) {
-            val x = pctHRR(hr[i].bpm.toDouble(), restingHR, hrReserve) / 100.0
-            if (x > 0) {
-                val rate = x * c.scale * exp(c.b * x)
-                acc += durations[i] * (rate - floorRatePerMinute).coerceAtLeast(0.0)
-            }
+            acc += durations[i] * banisterRate(hr[i].bpm.toDouble(), restingHR, hrReserve, c, floorRatePerMinute)
         }
         return acc
     }
@@ -750,5 +746,49 @@ object StrainScorer {
                                trimp = trimp, strain = scored, zoneMinutes = zones))
         }
         return scored
+    }
+
+    /** Replay the full workout when a saved Effort is absent. The workout's
+     * actual supported duration, rather than the span across a gap, must
+     * reach ten minutes. Daily scoring is independent. */
+    suspend fun workoutStrain(
+        from: Long,
+        until: Long,
+        maxHR: Double,
+        restingHR: Double = defaultRestingHR,
+        method: Method = Method.EDWARDS,
+        sex: String = "male",
+        read: suspend (Long, Long, Int) -> List<HrSample>?,
+    ): Double? {
+        if (!maxHR.isFinite() || !restingHR.isFinite() || maxHR <= restingHR) return null
+        val reserve = maxHR - restingHR
+        val c = banisterCoefficients(sex.lowercase().startsWith("f"))
+        val floorRate = banisterBaselineRatePerMinute(c)
+        var load = 0.0
+        var readings = 0L
+        var covered = 0.0
+        val complete = HrZones.visitWorkout(from, until, read) { sample, duration ->
+            val minutes = duration.toDouble() / 60.0
+            val bpm = sample.bpm.toDouble()
+            load += when (method) {
+                Method.EDWARDS -> zoneWeight(bpm, restingHR, reserve) * minutes
+                Method.BANISTER -> minutes * banisterRate(bpm, restingHR, reserve, c, floorRate)
+            }
+            covered += duration
+            readings++
+        }
+        if (!complete || readings < minSparseReadings || covered < minSpanSeconds) return null
+        return trimpToStrain(load, logMapDenominator(method, sex))
+    }
+
+    private fun banisterRate(
+        bpm: Double,
+        restingHR: Double,
+        hrReserve: Double,
+        c: BanisterCoefficients,
+        floorRate: Double,
+    ): Double {
+        val x = pctHRR(bpm, restingHR, hrReserve) / 100.0
+        return if (x > 0) (x * c.scale * exp(c.b * x) - floorRate).coerceAtLeast(0.0) else 0.0
     }
 }

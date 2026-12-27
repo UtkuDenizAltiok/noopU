@@ -223,3 +223,49 @@ extension HRZonesTests {
         XCTAssertEqual(digest, 11_065_511_869_521_961_765)
     }
 }
+
+extension HRZonesTests {
+    func testWorkoutEffortMatchesBothFullEquationsAndRequiresRealCoverage() async {
+        for method in [StrainScorer.Method.edwards, .banister] {
+            let trace = (0..<10_800).map { HRSample(ts: $0, bpm: $0 < 8_000 ? 81 : 167) }
+            let filled = await StrainScorer.workoutStrain(from: 0, until: 10_800, maxHR: 190, method: method) {
+                first, last, limit in Array(trace[first...last].prefix(limit))
+            }
+            let expected = StrainScorer.strain(trace, maxHR: 190, method: method)
+            XCTAssertNotNil(filled)
+            XCTAssertEqual(filled, expected)
+            let thin = await StrainScorer.workoutStrain(from: 0, until: 3600, maxHR: 190, method: method) { _, _, _ in
+                (0..<100).map { HRSample(ts: $0 + ($0 < 50 ? 0 : 2800), bpm: 183) }
+            }
+            XCTAssertNil(thin)
+            let broken = await StrainScorer.workoutStrain(from: 0, until: 10_800, maxHR: 190, method: method) {
+                first, _, limit in first == 0 ? Array(trace.prefix(limit)) : nil
+            }
+            XCTAssertNil(broken)
+        }
+    }
+
+    func testWorkoutFillsMatch3072OptimizedClockReplays() async {
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for seed in 0..<3072 {
+            let step = [1, 5, 10, 30][seed % 4]
+            let n = 590 / step + (seed / 4) % 40
+            let samples = (0..<n).map { i -> HRSample in
+                let hole = seed % 7 == 0 && i >= n / 2 ? 127 : 0
+                let bpm = (i * 17 + seed * 31) % 136 + 60
+                return HRSample(ts: i * step + hole, bpm: bpm)
+            }
+            let end = samples.last!.ts + step
+            let method: StrainScorer.Method = seed % 3 == 0 ? .banister : .edwards
+            let score = await StrainScorer.workoutStrain(
+                from: 0, until: end, maxHR: Double(165 + seed % 41),
+                restingHR: Double(49 + seed % 16), method: method, sex: seed % 5 == 0 ? "female" : "male"
+            ) { _, _, _ in samples }
+            if seed == 0 { XCTAssertNil(score) }
+            if seed == 6 { XCTAssertEqual(score, 34.98) }
+            if seed == 57 { XCTAssertEqual(score, 34.6) }
+            hash = (hash ^ (score ?? -1).bitPattern) &* 1_099_511_628_211
+        }
+        XCTAssertEqual(hash, 3_130_016_022_618_136_977)
+    }
+}

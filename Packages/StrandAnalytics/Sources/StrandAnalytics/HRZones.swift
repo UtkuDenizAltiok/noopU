@@ -173,14 +173,16 @@ public enum HRZones {
     /// global cadence would either lose that history or fill gaps in the live run.
     public static func timeInZone(_ hr: [HRSample], zoneSet: HRZoneSet,
                                   from: Int? = nil, until: Int? = nil) -> TimeInZone {
-        var clock = ZoneClock(zoneSet: zoneSet, until: until)
+        var bins = ZoneBins(zoneSet: zoneSet)
+        var clock = SampleClock(until: until)
         let ordered = zip(hr, hr.dropFirst()).contains { $0.ts > $1.ts }
             ? hr.sorted { $0.ts < $1.ts } : hr
         for sample in ordered where sample.ts >= (from ?? .min) {
             if let until, sample.ts >= until { break }
-            clock.append(sample)
+            clock.append(sample) { bins.add($0, $1) }
         }
-        return clock.finish()
+        clock.finish { bins.add($0, $1) }
+        return bins.result
     }
 
     /// Read ascending pages from the store, which uses an inclusive upper
@@ -190,53 +192,74 @@ public enum HRZones {
         from: Int, until: Int, zoneSet: HRZoneSet,
         read: (_ first: Int, _ last: Int, _ limit: Int) async -> [HRSample]?
     ) async -> TimeInZone? {
-        guard from < until else { return nil }
-        var clock = ZoneClock(zoneSet: zoneSet, until: until)
+        var bins = ZoneBins(zoneSet: zoneSet)
+        let complete = await visitWorkout(from: from, until: until, read: read) { bins.add($0, $1) }
+        return complete && bins.result.total > 0 ? bins.result : nil
+    }
+
+    private struct ZoneBins {
+        let zoneSet: HRZoneSet
+        var seconds = [Double](repeating: 0, count: 5)
+        var below = 0.0
+        var result: TimeInZone { TimeInZone(seconds: seconds, belowZone1: below) }
+
+        mutating func add(_ sample: HRSample, _ duration: Int) {
+            let zone = zoneSet.zoneNumber(forBPM: Double(sample.bpm))
+            if (1...5).contains(zone) { seconds[zone - 1] += Double(duration) }
+            else { below += Double(duration) }
+        }
+    }
+
+    /// Zone minutes and a missing workout Effort use the same page cursor
+    /// and the same supported intervals. Reject a partial replay on error.
+    static func visitWorkout(
+        from: Int, until: Int,
+        read: (Int, Int, Int) async -> [HRSample]?,
+        visit: (HRSample, Int) -> Void
+    ) async -> Bool {
+        guard from < until else { return false }
+        var clock = SampleClock(until: until)
         let limit = 8_192
         var cursor = from
         while cursor < until {
             guard !Task.isCancelled, let page = await read(cursor, until - 1, limit),
-                  !Task.isCancelled else { return nil }
+                  !Task.isCancelled else { return false }
             // A union of several devices may yield more rows than the limit.
             // Only this prefix is guaranteed complete for all owners.
             for sample in page.prefix(limit) where sample.ts >= cursor && sample.ts < until {
-                clock.append(sample)
+                clock.append(sample, visit: visit)
             }
             guard page.count >= limit else { break }
             let last = page[limit - 1].ts
-            guard last >= cursor, last < until else { return nil }
+            guard last >= cursor, last < until else { return false }
             cursor = last + 1
         }
-        let time = clock.finish()
-        return time.total > 0 ? time : nil
+        clock.finish(visit: visit)
+        return true
     }
 
     /// Infer a cadence only when two adjacent gaps agree (10% clock
     /// tolerance, 60 s maximum). A lone gap cannot establish a hold.
     /// Durations are whole seconds and no interval is counted twice.
-    private struct ZoneClock {
-        let zoneSet: HRZoneSet
+    private struct SampleClock {
         let until: Int?
-        var seconds = [Double](repeating: 0, count: 5)
-        var below = 0.0
         var current: HRSample?
         var next: HRSample?
         var older = 0
         var previous = 0
 
-        mutating func append(_ sample: HRSample) {
+        mutating func append(_ sample: HRSample, visit: (HRSample, Int) -> Void) {
             if let last = next ?? current, sample.ts <= last.ts { return }
             if let current, let next {
-                credit(current, to: next.ts, after: sample.ts)
+                credit(current, to: next.ts, after: sample.ts, visit: visit)
                 self.current = next
             }
             if current == nil { current = sample } else { next = sample }
         }
 
-        mutating func finish() -> TimeInZone {
-            if let current { credit(current, to: next?.ts, after: nil) }
-            if let next { credit(next, to: nil, after: nil) }
-            return TimeInZone(seconds: seconds, belowZone1: below)
+        mutating func finish(visit: (HRSample, Int) -> Void) {
+            if let current { credit(current, to: next?.ts, after: nil, visit: visit) }
+            if let next { credit(next, to: nil, after: nil, visit: visit) }
         }
 
         /// A wide interval, including one overflowing from an invalid import,
@@ -251,7 +274,7 @@ public enum HRZones {
             a > 0 && b > 0 && a <= 60 && b <= 60 && abs(a - b) <= min(a, b) / 10
         }
 
-        mutating func credit(_ sample: HRSample, to: Int?, after: Int?) {
+        mutating func credit(_ sample: HRSample, to: Int?, after: Int?, visit: (HRSample, Int) -> Void) {
             let step = gap(sample.ts, to)
             let following = to.map { gap($0, after) } ?? 61
             let hold: Int
@@ -263,10 +286,7 @@ public enum HRZones {
             older = previous
             previous = step
             guard sample.bpm > 0 else { return }
-            let duration = Double(min(step, hold, gap(sample.ts, until)))
-            let zone = zoneSet.zoneNumber(forBPM: Double(sample.bpm))
-            if (1...5).contains(zone) { seconds[zone - 1] += duration }
-            else { below += duration }
+            visit(sample, min(step, hold, gap(sample.ts, until)))
         }
     }
 }

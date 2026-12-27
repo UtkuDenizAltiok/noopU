@@ -383,11 +383,8 @@ public enum StrainScorer {
                               floorRatePerMinute: Double = 0.0) -> Double {
         var acc = 0.0
         for i in hr.indices {
-            let x = pctHRR(Double(hr[i].bpm), restingHR: restingHR, hrReserve: hrReserve) / 100.0
-            if x > 0 {
-                let rate = x * c.scale * exp(c.b * x)
-                acc += durations[i] * max(rate - floorRatePerMinute, 0.0)
-            }
+            acc += durations[i] * banisterRate(Double(hr[i].bpm), restingHR: restingHR, hrReserve: hrReserve,
+                                               c, floorRatePerMinute)
         }
         return acc
     }
@@ -716,5 +713,42 @@ public enum StrainScorer {
                               maxHRProvided: maxHR != nil, restingHR: restingHR, method: method,
                               trimp: trimp, strain: scored, zoneMinutes: zones))
         return scored
+    }
+
+    /// Fill only an absent workout Effort from its recorded window. Use the
+    /// daily equation, but require ten minutes of supported reading time.
+    /// A long gap alone cannot qualify a workout. Keep the page reduction
+    /// separate from the cached full-day calculation.
+    public static func workoutStrain(
+        from: Int, until: Int, maxHR: Double, restingHR: Double = defaultRestingHR,
+        method: Method = .edwards, sex: String = "male",
+        read: (Int, Int, Int) async -> [HRSample]?
+    ) async -> Double? {
+        guard maxHR.isFinite, restingHR.isFinite, maxHR > restingHR else { return nil }
+        let reserve = maxHR - restingHR
+        let c = banisterCoefficients(sexF: sex.lowercased().hasPrefix("f"))
+        let floorRate = banisterBaselineRatePerMinute(c)
+        var load = 0.0, covered = 0.0
+        var readings = 0
+        let complete = await HRZones.visitWorkout(from: from, until: until, read: read) { sample, duration in
+            let minutes = Double(duration) / 60.0
+            let bpm = Double(sample.bpm)
+            switch method {
+            case .edwards:
+                load += Double(zoneWeight(bpm, restingHR: restingHR, hrReserve: reserve)) * minutes
+            case .banister:
+                load += minutes * banisterRate(bpm, restingHR: restingHR, hrReserve: reserve, c, floorRate)
+            }
+            covered += Double(duration)
+            readings += 1
+        }
+        guard complete, readings >= minSparseReadings, covered >= Double(minSpanSeconds) else { return nil }
+        return trimpToStrain(load, denominator: logMapDenominator(method: method, sex: sex))
+    }
+
+    private static func banisterRate(_ bpm: Double, restingHR: Double, hrReserve: Double,
+                                     _ c: BanisterCoefficients, _ floorRate: Double) -> Double {
+        let x = pctHRR(bpm, restingHR: restingHR, hrReserve: hrReserve) / 100.0
+        return x > 0 ? max(x * c.scale * exp(c.b * x) - floorRate, 0.0) : 0.0
     }
 }

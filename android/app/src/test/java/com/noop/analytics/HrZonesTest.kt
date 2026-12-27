@@ -14,6 +14,50 @@ import org.junit.Test
  * Pure-function tests; no DB. Kotlin twin of the StrandAnalytics HRZonesTests.
  */
 class HrZonesTest {
+    @Test fun filledEffortUsesAllReadingsAndRejectsThinOrPartialData() = runBlocking {
+        for (method in listOf(StrainScorer.Method.EDWARDS, StrainScorer.Method.BANISTER)) {
+            val trace = (0 until 10800).map { HrSample("t", it.toLong(), if (it < 8000) 81 else 167) }
+            val filled = StrainScorer.workoutStrain(0, 10800, 190.0, method = method) { first, last, limit ->
+                trace.subList(first.toInt(), minOf(last.toInt() + 1, first.toInt() + limit))
+            }
+            val expected = StrainScorer.strain(trace, maxHR = 190.0, method = method)
+            assertTrue(filled != null)
+            assertEquals(expected, filled)
+            val thin = StrainScorer.workoutStrain(0, 3600, 190.0, method = method) { _, _, _ ->
+                (0 until 100).map { HrSample("t", it + (if (it < 50) 0L else 2800L), 183) }
+            }
+            assertNull(thin)
+            val broken = StrainScorer.workoutStrain(0, 10800, 190.0, method = method) { first, _, limit ->
+                if (first == 0L) trace.take(limit) else null
+            }
+            assertNull(broken)
+        }
+    }
+
+    @Test fun workoutFillsMatch3072OptimizedSwiftReplays() = runBlocking {
+        var hash = 14_695_981_039_346_656_037uL
+        val steps = intArrayOf(1, 5, 10, 30)
+        repeat(3072) { seed ->
+            val step = steps[seed % 4]
+            val n = 590 / step + (seed / 4) % 40
+            val samples = (0 until n).map { i ->
+                val hole = if (seed % 7 == 0 && i >= n / 2) 127 else 0
+                val bpm = (i * 17 + seed * 31) % 136 + 60
+                HrSample("t", (i * step + hole).toLong(), bpm)
+            }
+            val end = samples.last().ts + step
+            val method = if (seed % 3 == 0) StrainScorer.Method.BANISTER else StrainScorer.Method.EDWARDS
+            val score = StrainScorer.workoutStrain(
+                0, end, 165.0 + seed % 41, 49.0 + seed % 16, method, if (seed % 5 == 0) "female" else "male",
+            ) { _, _, _ -> samples }
+            if (seed == 0) assertNull(score)
+            if (seed == 6) assertEquals(34.98, score!!, 0.0)
+            if (seed == 57) assertEquals(34.6, score!!, 0.0)
+            hash = (hash xor (score ?: -1.0).toRawBits().toULong()) * 1_099_511_628_211uL
+        }
+        assertEquals(3_130_016_022_618_136_977uL, hash)
+    }
+
     @Test fun workoutClockExcludesTheNextSessionAndClipsTheTail() {
         val zones = HrZones.zones(maxHR = 200.0)
         val samples = listOf(-1 to 191, 90 to 191, 0 to 111, 0 to 191, 30 to 141, 60 to 128)

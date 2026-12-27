@@ -1454,16 +1454,26 @@ class WhoopRepository(
             // strap of its own and the worn strap may bank under either after a re-add.
             val hrIds = workoutHrDeviceIds(row.source, row.deviceId, strapDeviceId)
             val stats = dao.hrWindowStats(
-                hrIds[0], hrIds.getOrElse(1) { hrIds[0] }, row.startTs, row.endTs,
+                hrIds[0], hrIds.getOrElse(1) { hrIds[0] }, row.startTs, row.endTs - 1,
             )
             if (stats.n < minSamples || stats.avg == null || stats.max == null) return@map row
             // #961: recompute Effort from the SAME samples the graph/zones use. Read the raw window ONLY when
             // this row actually needs a strain (keeps the common no-fill path a single aggregate query), and
             // let StrainScorer return null on a still-too-thin window (never a fabricated number).
             val filledStrain = if (needsStrainFill && strainMaxHR != null) {
-                val samples = dao.hrSamples(hrIds[0], row.startTs, row.endTs, 8000)
-                com.noop.analytics.StrainScorer.strain(
-                    samples, maxHR = strainMaxHR, method = effortMethod, sex = strainSex)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    com.noop.analytics.StrainScorer.workoutStrain(
+                        row.startTs, row.endTs, maxHR = strainMaxHR, method = effortMethod, sex = strainSex,
+                    ) { first, last, limit ->
+                        try {
+                            hrSamplesFor(hrIds, first, last, limit)
+                        } catch (cancel: kotlinx.coroutines.CancellationException) {
+                            throw cancel
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                }
             } else null
             if (strapNative) {
                 // True mean / peak of the very samples the graph + zones + effort use; FILL a null Effort
@@ -2514,6 +2524,19 @@ class WhoopRepository(
         fun workoutHrDeviceIds(source: String, rowDeviceId: String, activeStrapId: String): List<String> =
             if (isDetectedWorkout(source)) listOf(rowDeviceId.removeSuffix("-noop"))
             else importedSourceIdsFor(activeStrapId)
+
+        /** Counters are cumulative. Count a single owner, including the finish
+         * counter needed for the last delta. Never mix two straps' counters. */
+        internal suspend fun workoutTicks(
+            source: String, rowDeviceId: String, activeStrapId: String,
+            read: suspend (String) -> List<StepSample>,
+        ): Pair<String, Int>? {
+            for (owner in workoutHrDeviceIds(source, rowDeviceId, activeStrapId)) {
+                val ticks = com.noop.analytics.StepsCounter.stepsInWindow(read(owner))
+                if (ticks != null) return owner to ticks
+            }
+            return null
+        }
 
         /** Default row cap on range reads. Matches the Swift call sites' bounded scans. */
         const val DEFAULT_LIMIT = 100_000
