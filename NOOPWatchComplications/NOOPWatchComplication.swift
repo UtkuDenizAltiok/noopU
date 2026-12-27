@@ -73,7 +73,12 @@ struct ChargeProvider: TimelineProvider {
         // "as of …" age honest without burning the watch's complication budget.
         let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date())
             ?? Date().addingTimeInterval(1800)
-        completion(Timeline(entries: [ChargeEntry(date: Date(), snapshot: snap)], policy: .after(next)))
+        let now = Date()
+        var entries = [ChargeEntry(date: now, snapshot: snap)]
+        if let expiry = snap?.pulseExpiry, expiry > now, expiry < next {
+            entries.append(ChargeEntry(date: expiry, snapshot: snap))
+        }
+        completion(Timeline(entries: entries, policy: .after(next)))
     }
 }
 
@@ -83,13 +88,14 @@ private extension WatchScoreSnapshot {
     /// A representative snapshot for the widget gallery: a primed Charge, a mid Effort, a calibrating
     /// Rest (so the gallery also shows the cal marker), a live HR and a short sleep line.
     static var preview: WatchScoreSnapshot {
-        WatchScoreSnapshot(
+        let now = Date()
+        return WatchScoreSnapshot(
             charge: 74, chargeCalibrating: false,
             effort: 41, effortCalibrating: false,
             rest: nil, restCalibrating: true,
             hr: 58,
             sleepSummary: "7h 12m",
-            asOf: Date()
+            asOf: now, heartSampleAt: now
         )
     }
 }
@@ -294,7 +300,7 @@ struct NOOPChargeView: View {
         case .value(let v):
             // A fresh number reads as live, so append the recency once it starts to age.
             let suffix = inlineFreshnessSuffix
-            if let hr = entry.snapshot?.hr { return String(localized: "Charge \(v) · \(hr) bpm\(suffix)") }
+            if let hr = entry.snapshot?.pulse(at: entry.date) { return String(localized: "Charge \(v) · \(hr) bpm\(suffix)") }
             return String(localized: "Charge \(v)\(suffix)")
         case .calibrating:
             return String(localized: "Charge calibrating")

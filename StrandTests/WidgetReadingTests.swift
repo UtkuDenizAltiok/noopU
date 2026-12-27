@@ -20,6 +20,40 @@ final class WidgetReadingTests: XCTestCase {
         return snap
     }
 
+    @MainActor
+    func testNewStrapCannotInheritTheOldGraphOrScoresEvenWhenBpmMatches() throws {
+        let domain = "widget-fixture-" + UUID().uuidString
+        let prefs = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { prefs.removePersistentDomain(forName: domain) }
+        let first = WidgetSnapshot.selectionID(for: "synthetic-first", defaults: prefs)
+        var old = sample(noon).recordingTrace([])
+        old.origin = first
+        let encoded = try JSONEncoder().encode(old)
+        XCTAssertFalse(String(decoding: encoded, as: UTF8.self).contains("synthetic-first"))
+        let disk = try JSONDecoder().decode(WidgetSnapshot.self, from: encoded)
+        let restarted = try XCTUnwrap(UserDefaults(suiteName: domain))
+        XCTAssertEqual(WidgetSnapshot.selectionID(for: "synthetic-first", defaults: restarted), first)
+        XCTAssertNotNil(WidgetSnapshot.reusable(disk, origin: first, at: noon)?.hrSeries?.last)
+        XCTAssertNil(WidgetSnapshot.reusable(disk, origin: first, at: noon.addingTimeInterval(-1)))
+        let second = WidgetSnapshot.selectionID(for: "synthetic-second", defaults: prefs)
+        XCTAssertNotEqual(second, first)
+        XCTAssertNil(WidgetSnapshot.reusable(disk, origin: second, at: noon))
+        XCTAssertNil(WidgetSnapshot.reusable(sample(noon), origin: first, at: noon))
+        var sameReadings = disk
+        sameReadings.origin = second
+        XCTAssertTrue(WidgetSnapshot.renderedContentChanged(from: disk, to: sameReadings))
+        let back = WidgetSnapshot.selectionID(for: "synthetic-first", defaults: prefs)
+        XCTAssertNotEqual(back, first)
+        XCTAssertNil(WidgetSnapshot.reusable(disk, origin: back, at: noon))
+    }
+
+    func testSwitchWaitsForRegistryRepositoryAndRowsToAgree() {
+        XCTAssertNil(WidgetSnapshot.selectedSource(registry: "new", repository: "old", rowsMatch: true))
+        XCTAssertNil(WidgetSnapshot.selectedSource(registry: "new", repository: "new", rowsMatch: false))
+        XCTAssertEqual(WidgetSnapshot.selectedSource(registry: "new", repository: "new", rowsMatch: true), "new")
+        XCTAssertEqual(WidgetSnapshot.selectedSource(registry: nil, repository: "demo", rowsMatch: true), "demo")
+    }
+
     func testSteadyPulseOffersOnlyRealMinutesAndRecoversAfterClockChange() {
         var clock = WidgetPulseClock()
         var offers: [Int] = []

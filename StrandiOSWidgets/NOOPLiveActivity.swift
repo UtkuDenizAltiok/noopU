@@ -30,10 +30,10 @@ struct NOOPLiveActivity: Widget {
                 Spacer()
                 // Charge + Effort (#446) on the banner, mirroring the Dynamic Island expanded stats.
                 HStack(spacing: 12) {
-                    if let r = context.state.recovery {
+                    if !context.isStale, let r = context.state.recovery {
                         bannerStat(label: "Charge", value: "\(r)%")
                     }
-                    if let e = context.state.effort {
+                    if !context.isStale, let e = context.state.effort {
                         bannerStat(label: "Effort", value: "\(e)")
                     }
                 }
@@ -50,10 +50,10 @@ struct NOOPLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     // Charge + Effort (#446) — one more stat alongside the leading live HR.
                     HStack(spacing: 10) {
-                        if let r = context.state.recovery {
+                        if !context.isStale, let r = context.state.recovery {
                             statColumn(label: "Charge", value: "\(r)%")
                         }
-                        if let e = context.state.effort {
+                        if !context.isStale, let e = context.state.effort {
                             statColumn(label: "Effort", value: "\(e)")
                         }
                     }

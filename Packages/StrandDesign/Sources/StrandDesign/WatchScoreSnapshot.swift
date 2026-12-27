@@ -34,6 +34,9 @@ public struct WatchScoreSnapshot: Codable, Equatable, Sendable {
     /// Most recent heart rate the phone knows about (bpm). The watch shows its OWN live HR off its
     /// sensor; this is just the last value the phone had, used as a fallback / sync indicator.
     public var hr: Int?
+    /// Acquisition time travels separately from the slower, dated score.
+    /// A score-only snapshot from an older phone carries no proof of a fresh pulse.
+    public var heartSampleAt: Date?
 
     /// A one line sleep summary for the glance (e.g. "7h 12m · 81% efficiency"), already formatted by
     /// the phone. Empty string when there is nothing to show.
@@ -54,7 +57,7 @@ public struct WatchScoreSnapshot: Codable, Equatable, Sendable {
                 effort: Double?, effortCalibrating: Bool,
                 rest: Double?, restCalibrating: Bool,
                 hr: Int?, sleepSummary: String, asOf: Date,
-                scoreDay: String? = nil) {
+                scoreDay: String? = nil, heartSampleAt: Date? = nil) {
         self.charge = charge
         self.chargeCalibrating = chargeCalibrating
         self.effort = effort
@@ -65,6 +68,19 @@ public struct WatchScoreSnapshot: Codable, Equatable, Sendable {
         self.sleepSummary = sleepSummary
         self.asOf = asOf
         self.scoreDay = scoreDay
+        self.heartSampleAt = heartSampleAt
+    }
+
+    /// Provide an expiry entry without asking the phone for another sample.
+    public var pulseExpiry: Date? {
+        guard let hr, (30...220).contains(hr), let sample = heartSampleAt,
+              sample <= asOf, sample.timeIntervalSince1970 > 0 else { return nil }
+        return sample.addingTimeInterval(120)
+    }
+
+    public func pulse(at date: Date) -> Int? {
+        guard asOf <= date, let expiry = pulseExpiry, date < expiry else { return nil }
+        return hr
     }
 
     // MARK: - Shared app group transport

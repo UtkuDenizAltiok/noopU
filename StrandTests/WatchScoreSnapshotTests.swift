@@ -10,6 +10,24 @@ import StrandDesign
 /// Pure value-type round trip, runs on macOS with no device, no WatchConnectivity.
 final class WatchScoreSnapshotTests: XCTestCase {
 
+    func testDailyScoreCanOutliveThePulseWithoutRejuvenatingIt() throws {
+        let now = Date(timeIntervalSince1970: 1_767_268_800)
+        var snap = WatchScoreSnapshot(charge: 70, chargeCalibrating: false,
+            effort: 0, effortCalibrating: false, rest: nil, restCalibrating: true,
+            hr: 72, sleepSummary: "", asOf: now, scoreDay: "2026-01-01")
+        XCTAssertNil(snap.pulse(at: now)) // legacy data
+        snap.heartSampleAt = now.addingTimeInterval(-30)
+        let payload = try JSONEncoder().encode(snap)
+        let decoded = try JSONDecoder().decode(WatchScoreSnapshot.self, from: payload)
+        XCTAssertEqual(decoded.pulseExpiry, now.addingTimeInterval(90))
+        XCTAssertEqual(decoded.pulse(at: now.addingTimeInterval(89)), 72)
+        XCTAssertNil(decoded.pulse(at: now.addingTimeInterval(90)))
+        XCTAssertNil(decoded.pulse(at: now.addingTimeInterval(-1)))
+        XCTAssertEqual(decoded.charge, 70)
+        snap.heartSampleAt = now.addingTimeInterval(1)
+        XCTAssertNil(snap.pulse(at: now.addingTimeInterval(2)))
+    }
+
     func testFullSnapshotRoundTrips() throws {
         let asOf = Date(timeIntervalSince1970: 1_700_000_000)
         let original = WatchScoreSnapshot(

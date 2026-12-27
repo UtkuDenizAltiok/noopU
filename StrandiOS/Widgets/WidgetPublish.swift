@@ -23,21 +23,20 @@ extension WidgetSnapshot {
         )
     }
 
-    /// Build a glance snapshot from the live app state and publish it to the shared App Group, then
-    /// ask WidgetKit to refresh. Called when the app becomes active and after a Health sync.
-    ///
-    /// `async` because the Rest score (#446) lives in a computed metric series, not a `DailyMetric`
-    /// column, so it needs an `exploreSeries` read. Charge / Effort / HRV / Resting HR all read synchronously off the SAME
-    /// anchor day, so the richer fields and the headline never disagree about which day they describe.
-    ///
-    /// Today can label older values with their dates. The compact widgets have no date beside
-    /// individual scores, so only use the selected row. A missing Charge cannot hide this day's Effort.
+    @MainActor
+    private static func source(for model: AppModel) -> String? {
+        selectedSource(registry: model.deviceRegistry?.activeDeviceId, repository: model.repo.deviceId,
+                       rowsMatch: model.repo.dashboardBelongsToActiveDevice)
+    }
+
+    /// Only reuse traces from this selection. All scores, including the
+    /// asynchronous Rest read, belong to the same current day.
     @MainActor
     static func publish(from model: AppModel) async {
         await refreshWidgetPresence()
         let now = Date()
         let sequence = model.repo.refreshSeq
-        let device = model.deviceRegistry?.activeDeviceId
+        guard let device = source(for: model) else { return }
         let logicalKey = Repository.logicalDayKey(now)
         let day = Repository.resolveToday(days: model.repo.days, logicalKey: logicalKey,
                                           localKey: Repository.localDayKey(now))
@@ -75,15 +74,14 @@ extension WidgetSnapshot {
                 StressPoint(ts: Int64($0.startTs), level: $0.level, moving: $0.maskedForActivity)
             }
         }
-        // Loaded ONCE for the carry-forward below. Reaching for `load()` in each of the two arguments
-        // would decode the App Group blob twice on any publish that could not score, and this file
-        // already went to the trouble of removing one such decode from the live path.
-        let storedStress: WidgetSnapshot? = stress == nil ? load() : nil
         // A separate refresh can finish while the database reads suspend. Its results win.
         let finished = Date()
-        guard sequence == model.repo.refreshSeq, device == model.deviceRegistry?.activeDeviceId,
+        guard !Task.isCancelled, sequence == model.repo.refreshSeq, device == source(for: model),
               logicalKey == Repository.logicalDayKey(finished),
               Repository.localDayKey(now) == Repository.localDayKey(finished) else { return }
+        let identity = selectionID(for: device)
+        let previous = reusable(load(), origin: identity, at: finished)
+        let storedStress = stress == nil ? previous : nil
         var snap = WidgetSnapshot(
             recovery: day?.recovery.map { Int($0.rounded()) },
             bpm: model.bpm ?? model.live.heartRate,
@@ -102,10 +100,11 @@ extension WidgetSnapshot {
             stressSeries: stressPoints ?? storedStress?.stressSeries,
             stressDay: stress?.day ?? storedStress?.stressDay
         )
+        snap.origin = identity
         snap.scoreDay = day?.day ?? logicalKey
         snap.heartSampleAt = model.lastHeartSampleAt
         snap.connected = model.live.connected
-        saveAndReloadIfChanged(snap)
+        saveAndReloadIfChanged(snap, previous: previous)
     }
 
     /// Publish fields that come directly from the live BLE state without re-reading the Rest metric
@@ -118,7 +117,9 @@ extension WidgetSnapshot {
     @MainActor
     static func publishLive(from model: AppModel) async {
         let now = Date()
-        guard var snap = load(), snap.scoreDay != nil,
+        guard let device = source(for: model) else { return }
+        let identity = selectionID(for: device)
+        guard var snap = reusable(load(), origin: identity, at: now), snap.scoreDay != nil,
               !liveUpdateRequiresFullBuild(previous: snap, now: now) else {
             await publish(from: model)
             return
@@ -142,8 +143,7 @@ extension WidgetSnapshot {
     /// `previous` lets the live fast path pass the snapshot it already loaded (it runs on the main actor,
     /// so that value is still current); the full publish path omits it and this loads once for the dedup.
     @MainActor
-    private static func saveAndReloadIfChanged(_ snap: WidgetSnapshot, previous: WidgetSnapshot? = nil) {
-        let previous = previous ?? load()
+    private static func saveAndReloadIfChanged(_ snap: WidgetSnapshot, previous: WidgetSnapshot?) {
         var snap = snap
         snap.timelineRequestedAt = previous?.timelineRequestedAt
         if renderedContentChanged(from: previous, to: snap) {

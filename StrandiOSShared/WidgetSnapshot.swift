@@ -63,6 +63,36 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var connected: Bool?
     /// A trace-only write does not renew the timeline already on screen.
     var timelineRequestedAt: Date?
+    // Opaque per-selection identifier. Neither the serial nor the private
+    // registry ID is encoded in the widget, logs or the watch payload.
+    var origin: UUID?
+
+    /// Persist the mapping only in the containing app. Switching back starts a
+    /// new generation. A process restart with the same source keeps its trace.
+    @MainActor
+    static func selectionID(for source: String, defaults: UserDefaults = .standard) -> UUID {
+        let key = "widget.activeSelection.v1"
+        if let pair = defaults.stringArray(forKey: key), pair.count == 2, pair[0] == source,
+           let id = UUID(uuidString: pair[1]) { return id }
+        let id = UUID()
+        defaults.set([source, id.uuidString], forKey: key)
+        return id
+    }
+
+    /// A legacy snapshot can still render, but it cannot prove which strap owns
+    /// its traces. Never carry those traces into the new strap's first reading.
+    static func reusable(_ snapshot: Self?, origin: UUID?, at now: Date) -> Self? {
+        guard let origin, let snapshot, snapshot.origin == origin,
+              snapshot.updated <= now else { return nil }
+        return snapshot
+    }
+
+    /// A foreground switch can precede the end of an old refresh. The registry,
+    /// repository and published rows must agree before a new snapshot can be used.
+    static func selectedSource(registry: String?, repository: String, rowsMatch: Bool) -> String? {
+        guard rowsMatch, !repository.isEmpty, registry == nil || registry == repository else { return nil }
+        return repository
+    }
 
     public init(recovery: Int?, bpm: Int?, batteryPct: Int?, bonded: Bool, updated: Date,
                 effort: Int? = nil, rest: Int? = nil, hrv: Int? = nil, restingHr: Int? = nil,
@@ -195,7 +225,7 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// the stored trace alone rather than truncating it, so a quiet strap does not erase the history the
     /// widget is drawing.
     public func save() {
-        save(previousSeries: WidgetSnapshot.load()?.hrSeries ?? [])
+        save(previousSeries: Self.reusable(Self.load(), origin: origin, at: updated)?.hrSeries ?? [])
     }
 
     /// As `save()`, for a caller that already holds the stored snapshot.
@@ -342,7 +372,8 @@ public struct WidgetSnapshot: Codable, Equatable {
             && next.updated.timeIntervalSince(previous.timelineRequestedAt ?? previous.updated) >= timelineSpacing
         let connectionReturned = next.connected != nil
             && next.updated.timeIntervalSince(previous.updated) > HrDisplay.staleCap
-        return previous.updated > next.updated || pulseReturned || renewSteadyPulse || connectionReturned
+        return previous.origin != next.origin || previous.updated > next.updated
+            || pulseReturned || renewSteadyPulse || connectionReturned
             || previous.scoreDay != next.scoreDay
             || previous.connected != next.connected
             || previous.recovery != next.recovery

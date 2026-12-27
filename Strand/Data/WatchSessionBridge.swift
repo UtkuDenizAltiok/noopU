@@ -149,6 +149,7 @@ final class WatchSessionBridge: NSObject, ObservableObject {
         let effort = day?.strain
         let rest = restScore
 
+        let timestamp = Date()
         let snap = WatchScoreSnapshot(
             charge: charge,
             chargeCalibrating: hasAnyDay && charge == nil,
@@ -156,12 +157,13 @@ final class WatchSessionBridge: NSObject, ObservableObject {
             effortCalibrating: hasAnyDay && effort == nil,
             rest: rest,
             restCalibrating: hasAnyDay && rest == nil,
-            hr: model.bpm ?? model.live.heartRate,
+            hr: model.pulseForGlance(at: timestamp),
             sleepSummary: sleepSummary(for: day),
-            asOf: Date(),
+            asOf: timestamp,
             // The day the scores are ABOUT (not when we built this), so the watch can label recency
             // honestly ("Yesterday") even when the build is fresh. nil when there's no anchor day at all.
-            scoreDay: day?.day
+            scoreDay: day?.day,
+            heartSampleAt: model.lastHeartSampleAt
         )
         return snap
     }

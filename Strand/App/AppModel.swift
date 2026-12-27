@@ -250,6 +250,17 @@ final class AppModel: ObservableObject {
         guard let last = hrWindow.last?.t else { return widgetPulseClock.receivedAt }
         return max(last, widgetPulseClock.receivedAt ?? last)
     }
+
+    /// A score refresh cannot promote a cached heart rate after the stream
+    /// went quiet or the source changed.
+    func pulseForGlance(at now: Date) -> Int? {
+        guard repo.dashboardBelongsToActiveDevice,
+              (deviceRegistry?.activeDeviceId ?? repo.deviceId) == repo.deviceId,
+              let at = lastHeartSampleAt,
+              (0...LiveState.heartRateSilenceSeconds).contains(now.timeIntervalSince(at))
+        else { return nil }
+        return bpm ?? live.heartRate
+    }
     #endif
     private var hrCancellables = Set<AnyCancellable>()
     /// Drives the READ spine off the registry's active device (#814 HIGH-1). A Devices-screen
@@ -726,8 +737,12 @@ final class AppModel: ObservableObject {
     /// `-noop` sibling, no engine re-point needed.
     private func adoptActiveDevice(_ activeId: String) async {
         let trimmed = activeId.trimmingCharacters(in: .whitespaces)
+        if let registry = deviceRegistry, registry.activeDeviceId != trimmed { return }
         let repoMoved = repo.adoptActiveDeviceId(trimmed)
         guard repoMoved else { return }
+        // The next sample must start a new smoothing window. Keep the live
+        // connection untouched, including when a registry ID is normalized.
+        resetSmoothing()
         highHRAlert.sourceChanged()
         live.append(log: "Read spine re-pointed to active device after registry change (#814).")
         await repo.refresh()
@@ -862,7 +877,7 @@ final class AppModel: ObservableObject {
         }
         let now = Date()
         hrWindow.append((now, inst))
-        hrWindow.removeAll { now.timeIntervalSince($0.t) > 10 }   // ~10s window
+        hrWindow.removeAll { $0.t > now || now.timeIntervalSince($0.t) > 10 }   // ~10s window
         if hrWindow.count > 40 { hrWindow.removeFirst(hrWindow.count - 40) }
         let vals = hrWindow.map(\.v).sorted()
         // live perf: only republish when the SMOOTHED value actually changes. ingestHR fires on every
