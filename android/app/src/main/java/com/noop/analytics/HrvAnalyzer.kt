@@ -120,10 +120,10 @@ object HrvAnalyzer {
     }
 
     /** Swift twin: Array<RRInterval>.sortedByTsStable. Keep emission order within ties. */
-    private fun List<RrInterval>.sortedByTsStable(): List<RrInterval> {
-        if (this !is RandomAccess) return sortedBy { it.ts }
-        for (i in 1 until size) if (this[i].ts < this[i - 1].ts) return sortedBy { it.ts }
-        return this
+    private fun sortedByTsStable(rr: List<RrInterval>): List<RrInterval> {
+        if (rr !is RandomAccess) return rr.sortedBy { it.ts }
+        for (i in 1 until rr.size) if (rr[i].ts < rr[i - 1].ts) return rr.sortedBy { it.ts }
+        return rr
     }
 
     /**
@@ -137,7 +137,7 @@ object HrvAnalyzer {
      */
     fun sdnnIndex(rr: List<RrInterval>, segmentSec: Int = 300): Double? {
         if (segmentSec <= 0 || rr.size < MIN_BEATS) return null
-        val ordered = rr.sortedByTsStable()
+        val ordered = sortedByTsStable(rr)
         val first = ordered[0].ts
         val width = segmentSec.toULong()
         var start = 0
@@ -1014,7 +1014,7 @@ object HrvAnalyzer {
         if (rr.size < minBeatsPerWindow || windowSec <= 0) return emptyList()
         // Ascending by ts so the trailing-window scan is monotone (the table read is already ordered, but
         // we don't assume it). Stable on equal ts.
-        val sorted = rr.sortedByTsStable()
+        val sorted = sortedByTsStable(rr)
         val window = windowSec.toLong()
         val out = ArrayList<Pair<Long, Double>>(sorted.size)
         var lo = 0
