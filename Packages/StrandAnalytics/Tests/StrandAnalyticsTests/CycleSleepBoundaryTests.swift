@@ -1,8 +1,21 @@
 import XCTest
+import WhoopProtocol
 @testable import StrandAnalytics
 
 final class CycleSleepBoundaryTests: XCTestCase {
     typealias Cycle = PhysiologicalSteps
+
+    func testCounterEdgesFollowThePreviousSampleAndTheLastIncludedSecond() {
+        let prior = StepSample(ts: 86399, counter: 65535)
+        let a = Cycle.OwnerCoverage(owner: "original", onset: 86400, endExclusive: 87000, priority: 1)
+        let b = Cycle.OwnerCoverage(owner: "replacement", onset: 88000, endExclusive: 88123, priority: 0)
+        let c = Cycle.OwnerCoverage(owner: "replacement", onset: 88000, endExclusive: 88124, priority: 0)
+        XCTAssertEqual(Cycle.counterEdges(predecessor: nil, coverage: []), "-/-")
+        XCTAssertEqual(Cycle.counterEdges(predecessor: nil, coverage: [a]), "-/87000")
+        XCTAssertEqual(Cycle.counterEdges(predecessor: prior, coverage: [a]), "86399:65535/87000")
+        XCTAssertEqual(Cycle.counterEdges(predecessor: prior, coverage: [b, a]), "86399:65535/88123")
+        XCTAssertEqual(Cycle.counterEdges(predecessor: prior, coverage: [a, c]), "86399:65535/88124")
+    }
 
     func testEditedEveningAndSplitNightOpenOneCycleButAfternoonDoesNotReplaceIt() {
         let early = Cycle.SleepBlock(onset: 20 * 3600, end: 22 * 3600, id: "bed", editedOnset: 19 * 3600)

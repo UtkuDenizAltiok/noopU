@@ -1231,22 +1231,18 @@ final class Repository: ObservableObject {
     /// cached result after a backfill landed rows under an alias id, which is the id set that union exists
     /// to cover. So this walks `rawPhysiologyReadIds`, the same list, rather than `deviceId` alone.
     ///
-    /// Cost is one COUNT plus one MAX per id, straight over the `(deviceId, ts)` index with no rows
-    /// materialized, against the per-day row fetches a caller would otherwise repeat. Compared only to
-    /// itself in memory, so the format is free to change. Kotlin twin:
-    /// `WhoopRepository.hrUnionFingerprint`, which is a twin in ROLE only: each side compares its own
-    /// value against its own previous value, and the two encode the same facts differently. This one is
-    /// never stored or sent anywhere; the Kotlin side does persist one, for a widget worker that has no
-    /// process memory between wakes (#2710). There is no byte-identity contract here and no oracle
-    /// asserting one, so do not "align" the encodings on the assumption that there is.
+    /// One statement per id checks measured and optical HR independently. A late measured
+    /// reading can supersede an estimate at the same second. A failed read is unknown.
+    /// Kotlin twin: `WhoopRepository.hrUnionFingerprint`.
     func hrFingerprintUnion(from: Int, to: Int) async -> String {
         guard let store = await ensureStore() else { return "" }
         var parts: [String] = []
         for id in rawPhysiologyReadIds(store: store) {
-            let fp = (try? await store.hrFingerprint(deviceId: id, from: from, to: to)) ?? (count: 0, maxTs: 0)
-            parts.append("\(id):\(fp.count):\(fp.maxTs)")
+            guard let fp = try? await store.hrSeriesFingerprint(deviceId: id, from: from, to: to),
+                  !fp.isEmpty else { return "" }
+            parts.append(id + "=" + fp)
         }
-        return parts.joined(separator: "|")
+        return parts.joined(separator: ",")
     }
 
     /// A failed witness is unusable, never a remembered empty day.

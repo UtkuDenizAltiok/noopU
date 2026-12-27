@@ -55,7 +55,7 @@ class StressWidgetStoredGateTest {
                     val id = args[0] as String
                     seen?.add("inputs:$id")
                     windows?.add((args[1] as Long) to (args[2] as Long))
-                    "${counts[id] ?: 0}:${maxTs[id] ?: 0L}:0:0:0:0"
+                    "${counts[id] ?: 0}:${maxTs[id] ?: 0L}:0:0:0:0:0:0"
                 }
                 else -> throw UnsupportedOperationException("the stored gate must not call ${method.name}")
             }
@@ -78,7 +78,7 @@ class StressWidgetStoredGateTest {
         )
 
         assertEquals(
-            "whoop-active=3:300:0:0:0:0,whoop-alias=7:700:0:0:0:0,my-whoop=11:1100:0:0:0:0|day=19675",
+            "whoop-active=3:300:0:0:0:0:0:0,whoop-alias=7:700:0:0:0:0:0:0,my-whoop=11:1100:0:0:0:0:0:0|day=19675",
             fp,
         )
         assertEquals(

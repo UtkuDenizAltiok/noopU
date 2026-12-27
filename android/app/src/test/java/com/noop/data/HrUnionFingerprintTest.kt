@@ -32,6 +32,7 @@ class HrUnionFingerprintTest {
         counts: Map<String, Int>,
         maxTs: Map<String, Long>,
         seen: MutableList<String>? = null,
+        optical: Map<String, String> = emptyMap(),
     ): WhoopRepository {
         val dao = Proxy.newProxyInstance(
             WhoopDao::class.java.classLoader,
@@ -39,15 +40,10 @@ class HrUnionFingerprintTest {
         ) { _, method, args ->
             when (method.name) {
                 "pairedDevices" -> registered.map(::row)
-                "countHrInWindow" -> {
+                "hrSeriesFingerprint" -> {
                     val id = args[0] as String
-                    seen?.add("count:$id")
-                    counts[id] ?: 0
-                }
-                "maxHrTsInWindow" -> {
-                    val id = args[0] as String
-                    seen?.add("maxTs:$id")
-                    maxTs[id] ?: 0L
+                    seen?.add(id)
+                    "${counts[id] ?: 0}:${maxTs[id] ?: 0L}:" + (optical[id] ?: "0:0")
                 }
                 // Any row fetch here would defeat the point: this is the cheap witness that AVOIDS one.
                 else -> throw UnsupportedOperationException("hrUnionFingerprint must not call ${method.name}")
@@ -67,16 +63,20 @@ class HrUnionFingerprintTest {
             seen = seen,
         ).hrUnionFingerprint("whoop-active", 0L, 9_999L)
 
-        assertEquals("whoop-active=3:300,whoop-alias=7:700,my-whoop=11:1100", fp)
-        // Exactly one COUNT and one MAX per id, never a repeat and never a fourth id.
-        assertEquals(
-            listOf(
-                "count:whoop-active", "maxTs:whoop-active",
-                "count:whoop-alias", "maxTs:whoop-alias",
-                "count:my-whoop", "maxTs:my-whoop",
-            ),
-            seen,
-        )
+        assertEquals("whoop-active=3:300:0:0,whoop-alias=7:700:0:0,my-whoop=11:1100:0:0", fp)
+        assertEquals(listOf("whoop-active", "whoop-alias", "my-whoop"), seen)
+    }
+
+    @Test fun opticalFillBehindLatestTimestampInvalidatesLoad() = runBlocking {
+        suspend fun fingerprint(optical: String) = repo(
+            registered = listOf("whoop-alias"),
+            counts = mapOf("whoop-active" to 5),
+            maxTs = mapOf("whoop-active" to 500L),
+            optical = mapOf("whoop-alias" to optical),
+        ).hrUnionFingerprint("whoop-active", 0L, 9_999L)
+        assertNotEquals(fingerprint("0:0"), fingerprint("1:400"))
+        assertNotEquals(fingerprint("1:400"), fingerprint("2:400"))
+        assertEquals(fingerprint("2:400"), fingerprint("2:400"))
     }
 
     // #908, the reason this is a union at all: rows landing under the ALIAS id must move the witness,
@@ -133,7 +133,7 @@ class HrUnionFingerprintTest {
     // watermark while two empty reads match and nothing churns.
     @Test fun emptyWindowIsStableZeroes() = runBlocking {
         assertEquals(
-            "whoop-active=0:0,my-whoop=0:0",
+            "whoop-active=0:0:0:0,my-whoop=0:0:0:0",
             repo(registered = emptyList(), counts = emptyMap(), maxTs = emptyMap())
                 .hrUnionFingerprint("whoop-active", 0L, 9_999L),
         )
@@ -143,7 +143,7 @@ class HrUnionFingerprintTest {
     // never re-paired), so the witness stays one entry rather than comparing "my-whoop" against itself.
     @Test fun canonicalActiveIsNotDuplicated() = runBlocking {
         assertEquals(
-            "my-whoop=9:900",
+            "my-whoop=9:900:0:0",
             repo(
                 registered = emptyList(),
                 counts = mapOf("my-whoop" to 9),

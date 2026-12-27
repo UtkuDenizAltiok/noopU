@@ -61,6 +61,7 @@ class Whoop5RRSqliteTest {
                 }
                 "hrSamples", "rawHrSamples" -> hrRows(args)
                 "hasHrInWindow" -> hrRows(args).isNotEmpty()
+                "hrSeriesFingerprint" -> hrRows(args).let { "${it.size}:${it.maxOfOrNull { row -> row.ts } ?: 0L}:0:0" }
                 "countHrInWindow" -> hrRows(args).size
                 "maxHrTsInWindow" -> hrRows(args).maxOfOrNull { it.ts } ?: 0L
                 "gravityWitnessInWindow" -> GravityWitness(0, 0L)

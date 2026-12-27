@@ -20,14 +20,19 @@ internal const val DASHBOARD_JOIN_SQL = "SELECT m.* FROM sources s CROSS JOIN me
 internal const val DASHBOARD_LATEST_SQL = "AND m.day = (SELECT MAX(d.day) FROM metricSeries d WHERE d.deviceId = s.source AND d.key = k.metric AND d.day <= :through) "
 internal const val DASHBOARD_STRESS_SQL = "UNION ALL SELECT * FROM metricSeries WHERE deviceId IN (:active, 'my-whoop') AND key = 'stress' AND day BETWEEN :firstDay AND :lastDay AND day <= :through"
 
-// Stress depends on three independently arriving streams. Every clause is
+// Stress depends on four independently arriving streams. Every clause is
 // checked against the exact Swift literal. COUNT also sees holes filled behind the newest row.
 internal const val STRESS_HR_COUNT_SQL = "SELECT (SELECT COUNT(*) FROM hrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val STRESS_HR_LAST_SQL = "(SELECT COALESCE(MAX(ts), 0) FROM hrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
+internal const val OPTICAL_HR_COUNT_SQL = "(SELECT COUNT(*) FROM ppgHrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
+internal const val OPTICAL_HR_LAST_SQL = "(SELECT COALESCE(MAX(ts), 0) FROM ppgHrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to)"
+internal const val HR_SERIES_SQL = STRESS_HR_COUNT_SQL + STRESS_HR_LAST_SQL + OPTICAL_HR_COUNT_SQL + OPTICAL_HR_LAST_SQL
 internal const val STRESS_RR_COUNT_SQL = "(SELECT COUNT(*) FROM rrInterval WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val STRESS_RR_LAST_SQL = "(SELECT COALESCE(MAX(ts), 0) FROM rrInterval WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val STRESS_MOTION_COUNT_SQL = "(SELECT COUNT(*) FROM gravitySample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val STRESS_MOTION_LAST_SQL = "(SELECT COALESCE(MAX(ts), 0) FROM gravitySample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to)"
+internal const val STRESS_SOURCE_SQL = HR_SERIES_SQL + " || ':' || " + STRESS_RR_COUNT_SQL + STRESS_RR_LAST_SQL +
+    STRESS_MOTION_COUNT_SQL + STRESS_MOTION_LAST_SQL
 
 // The primary key is (deviceId, ts). Seek each source's last sample, including retired and
 // unregistered sources. MAX(ts) alone walks all samples. Count each tagged channel once and
@@ -836,8 +841,11 @@ interface WhoopDao : DeviceRegistryDao {
     )
     suspend fun batterySamples(deviceId: String, from: Long, to: Long, limit: Int): List<BatterySample>
 
-    @Query(STRESS_HR_COUNT_SQL + STRESS_HR_LAST_SQL + STRESS_RR_COUNT_SQL + STRESS_RR_LAST_SQL +
-        STRESS_MOTION_COUNT_SQL + STRESS_MOTION_LAST_SQL)
+    /** Watch both sources of hrSamples in a single snapshot. Swift twin: WhoopStore.hrSeriesFingerprint. */
+    @Query(HR_SERIES_SQL)
+    suspend fun hrSeriesFingerprint(deviceId: String, from: Long, to: Long): String
+
+    @Query(STRESS_SOURCE_SQL)
     suspend fun stressSourceFingerprint(deviceId: String, from: Long, to: Long): String
 
     @Query(RECENT_BATTERY_SQL)

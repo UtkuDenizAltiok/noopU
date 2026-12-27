@@ -1,5 +1,7 @@
 package com.noop.analytics
 
+import com.noop.data.StepSample
+
 /**
  * WHOOP-style step-day boundaries. A physiological step day starts at the onset of the main sleep
  * and ends at the next main-sleep onset; the delta is still attributed to the later counter sample.
@@ -33,6 +35,13 @@ object PhysiologicalSteps {
         val endExclusive: Long,
         val priority: Int,
     )
+
+    /** Swift twin: PhysiologicalSteps.counterEdges. Capture inputs outside the in-window revision. */
+    fun counterEdges(predecessor: StepSample?, coverage: List<OwnerCoverage>): String {
+        val before = predecessor?.let { "${it.ts}:${it.counter}" } ?: "-"
+        val through = coverage.maxOfOrNull { it.endExclusive }?.toString() ?: "-"
+        return "$before/$through"
+    }
 
     fun shouldReadCounterPredecessor(segmentIndex: Int): Boolean = segmentIndex == 0
 

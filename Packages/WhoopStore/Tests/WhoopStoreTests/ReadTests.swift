@@ -334,7 +334,7 @@ final class ReadTests: XCTestCase {
             try await store.stressInputFingerprint(deviceIds: ["dev1", "alias"], from: 100, to: 250)
         }
         let start = try await key()
-        XCTAssertEqual(start, "dev1=2:200:2:100:0:0,alias=0:0:0:0:0:0")
+        XCTAssertEqual(start, "dev1=2:200:0:0:2:100:0:0,alias=0:0:0:0:0:0:0:0")
         try await store.upsertDevice(id: "alias", mac: nil, name: nil)
         _ = try await store.insert(Streams(gravity: [GravitySample(ts: 251, x: 0, y: 0, z: 1)]), deviceId: "dev1")
         _ = try await store.insert(Streams(rr: [RRInterval(ts: 110, rrMs: 700)]), deviceId: "other")
@@ -343,11 +343,25 @@ final class ReadTests: XCTestCase {
         _ = try await store.insert(Streams(rr: [RRInterval(ts: 220, rrMs: 760)],
                                           gravity: [GravitySample(ts: 250, x: 0, y: 0, z: 1)]), deviceId: "alias")
         let alias = try await key()
-        XCTAssertEqual(alias, "dev1=2:200:2:100:0:0,alias=0:0:1:220:1:250")
+        XCTAssertEqual(alias, "dev1=2:200:0:0:2:100:0:0,alias=0:0:0:0:1:220:1:250")
         _ = try await store.insert(Streams(rr: [RRInterval(ts: 170, rrMs: 740)],
                                           gravity: [GravitySample(ts: 130, x: 0, y: 0, z: 1)]), deviceId: "alias")
         let filled = try await key()
-        XCTAssertEqual(filled, "dev1=2:200:2:100:0:0,alias=0:0:2:220:2:250")
+        XCTAssertEqual(filled, "dev1=2:200:0:0:2:100:0:0,alias=0:0:0:0:2:220:2:250")
+        _ = try await store.insert(Streams(ppgHr: [PpgHrSample(ts: 250, bpm: 78, conf: 0.9),
+                                                   PpgHrSample(ts: 251, bpm: 80, conf: 0.9)]), deviceId: "alias")
+        let optical = try await key()
+        XCTAssertEqual(optical, "dev1=2:200:0:0:2:100:0:0,alias=0:0:1:250:2:220:2:250")
+        _ = try await store.insert(Streams(ppgHr: [PpgHrSample(ts: 100, bpm: 75, conf: 0.9)]), deviceId: "alias")
+        let older = try await key()
+        XCTAssertEqual(older, "dev1=2:200:0:0:2:100:0:0,alias=0:0:2:250:2:220:2:250")
+        _ = try await store.insert(Streams(hr: [HRSample(ts: 100, bpm: 70)]), deviceId: "alias")
+        let measured = try await key()
+        XCTAssertEqual(measured, "dev1=2:200:0:0:2:100:0:0,alias=1:100:2:250:2:220:2:250")
+        let witness = try await store.hrSeriesFingerprint(deviceId: "alias", from: 100, to: 250)
+        XCTAssertEqual(witness, "1:100:2:250")
+        let series = try await store.hrSamples(deviceId: "alias", from: 100, to: 250, limit: 50)
+        XCTAssertEqual(series.map(\.bpm), [70, 78])
     }
 
     func testBatterySamples() async throws {

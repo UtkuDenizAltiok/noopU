@@ -42,6 +42,7 @@ import WhoopStore
         let key: String; let strain: Double?; let calories: Double?
     }
     final class Cache {
+        fileprivate weak var source: WhoopStore?
         fileprivate var cycles: [String: CachedCycle] = [:]
         fileprivate var loads: [String: CachedLoad] = [:]
     }
@@ -104,6 +105,13 @@ import WhoopStore
                           workoutCountByWakeDay: [:], onsetByWakeDay: [:], firstWakeDay: nil,
                           markerUpdate: .replace(points: [], sourceIds: Array(Set(
                             candidates.map { computedId($0.owner) })).sorted()))
+        }
+        // A reopened database can have identical source names, counts and timestamps but
+        // entirely different values. Forget both summaries without retaining the old store.
+        if cache.source !== store {
+            cache.cycles.removeAll()
+            cache.loads.removeAll()
+            cache.source = store
         }
         let editsByDay = Dictionary(grouping: editedRows) {
             AnalyticsEngine.dayString($0.endTs, offsetSec: offsetSec)
@@ -196,6 +204,7 @@ import WhoopStore
             onsets[day] = window.onset
             // Store ranges are inclusive. Read the active-first WHOOP + canonical union without borrowing
             // step coverage: an HR-only device may legitimately have no step rows.
+            let active = window.endExclusive == now
             let hrEndInclusive = window.endExclusive - 1
             let owners = ([fallback] + physiologyOwners).reduce(into: [String]()) {
                 if !$0.contains($1) { $0.append($1) }
@@ -208,38 +217,46 @@ import WhoopStore
             // phone database this was the costliest step of a pass in which every night was otherwise
             // reused (6–12 s of a 16 s pass). The index-only count and newest timestamp per owner witness
             // the heart rate the same way the day cache does, so a closed cycle is scored once.
-            var hrWitness: [String] = []
-            if hrEndInclusive >= window.onset {
-                for owner in owners {
-                    let fp = try? await store.hrFingerprint(deviceId: owner, from: window.onset, to: hrEndInclusive)
-                    hrWitness.append("\(owner)=\(fp.map { "\($0.count):\($0.maxTs)" } ?? "unread")")
-                }
-            }
-            let loadKey = "\(window.onset)-\(window.endExclusive)|\(hrWitness.joined(separator: ","))"
-                + "|rhr=\(restingHR)|max=\(effectiveMaxHR.map { "\($0)" } ?? "nil")|\(effortMethod)|\(profile.cacheKey)"
-            let load: CachedLoad
-            if let hit = cache.loads[window.sleepId], hit.key == loadKey, !hrWitness.contains(where: { $0.hasSuffix("=unread") }) {
-                load = hit
-            } else {
-                var hrByTimestamp: [Int: HRSample] = [:]
+            do {
+                var hrWitness: [String] = []
                 if hrEndInclusive >= window.onset {
                     for owner in owners {
-                        let rows = (try? await store.hrSamples(
-                            deviceId: owner, from: window.onset, to: hrEndInclusive, limit: 200_000)) ?? []
-                        for row in rows where hrByTimestamp[row.ts] == nil { hrByTimestamp[row.ts] = row }
+                        let fp = try await store.hrSeriesFingerprint(deviceId: owner, from: window.onset, to: hrEndInclusive)
+                        hrWitness.append(owner + "=" + fp)
                     }
                 }
-                let cycleHR = hrByTimestamp.values.sorted { $0.ts < $1.ts }
-                load = CachedLoad(
-                    key: loadKey,
-                    strain: StrainScorer.strain(cycleHR, maxHR: effectiveMaxHR, restingHR: restingHR,
-                                                method: effortMethod, sex: profile.sex),
-                    calories: cycleHR.isEmpty ? nil : Calories.estimateDayCalories(
-                        cycleHR, profile: profile, hrmax: effectiveMaxHR, restingHR: restingHR))
-                cache.loads[window.sleepId] = load
+                // The active end advances with the clock. Effort and calories depend on the
+                // samples admitted by that bound, so keep the bound in the reads, not the key.
+                let loadKey = "\(window.onset)-\(active ? 0 : window.endExclusive)|\(hrWitness.joined(separator: ","))"
+                    + "|rhr=\(restingHR)|max=\(effectiveMaxHR.map { "\($0)" } ?? "nil")|\(effortMethod)|\(profile.cacheKey)"
+                let load: CachedLoad
+                if let hit = cache.loads[window.sleepId], hit.key == loadKey {
+                    load = hit
+                } else {
+                    var hrByTimestamp: [Int: HRSample] = [:]
+                    if hrEndInclusive >= window.onset {
+                        for owner in owners {
+                            let rows = try await store.hrSamples(
+                                deviceId: owner, from: window.onset, to: hrEndInclusive, limit: 200_000)
+                            for row in rows where hrByTimestamp[row.ts] == nil { hrByTimestamp[row.ts] = row }
+                        }
+                    }
+                    let cycleHR = hrByTimestamp.values.sorted { $0.ts < $1.ts }
+                    load = CachedLoad(
+                        key: loadKey,
+                        strain: StrainScorer.strain(cycleHR, maxHR: effectiveMaxHR, restingHR: restingHR,
+                                                    method: effortMethod, sex: profile.sex),
+                        calories: cycleHR.isEmpty ? nil : Calories.estimateDayCalories(
+                            cycleHR, profile: profile, hrmax: effectiveMaxHR, restingHR: restingHR))
+                    cache.loads[window.sleepId] = load
+                }
+                if let strain = load.strain { strains[day] = strain }
+                if let kcal = load.calories { calories[day] = kcal }
+            } catch {
+                // A failed source read cannot justify caching an incomplete load. Keep step and
+                // workout processing independent so they can still finish for this window.
+                trace?("stepsCycle wakeDay=\(day) status=error error=heartRateRead")
             }
-            if let strain = load.strain { strains[day] = strain }
-            if let kcal = load.calories { calories[day] = kcal }
             let persistedWorkoutKeys = workouts
                 .filter { $0.startTs >= window.onset && $0.startTs < window.endExclusive }
                 .map { "\($0.startTs):\($0.endTs)" }
@@ -264,8 +281,10 @@ import WhoopStore
             }
             let segments = PhysiologicalSteps.ownerSegmentsFromCoverage(
                 window, coverage: coverage, fallbackOwner: fallback)
-            guard !segments.isEmpty else { continue }
-            let active = window.endExclusive == now
+            guard let firstSegment = segments.first else { continue }
+            let predecessor = try await store.stepSampleBefore(
+                deviceId: firstSegment.owner, before: firstSegment.onset)
+            let edges = PhysiologicalSteps.counterEdges(predecessor: predecessor, coverage: coverage)
             let identity = segments.enumerated().map { index, segment in
                 "\(segment.owner):\(segment.onset)-\(active && index == segments.count - 1 ? 0 : segment.endExclusive)"
             }.joined(separator: ",")
@@ -285,7 +304,7 @@ import WhoopStore
             let dayWitness = witnesses.keys.filter { $0 >= firstDay && $0 <= lastDay }.sorted()
                 .map { "\($0)=\(witnesses[$0] ?? "")" }.joined(separator: "|")
             let key = "\(identity)|\(window.sleepId)|\(window.onset)|\(active ? 0 : window.endExclusive)"
-                + "|stepRevision=\(revisions.joined(separator: "|"))|sleepContext=\(contextSignature)"
+                + "|stepRevision=\(revisions.joined(separator: "|"))|edges=\(edges)|sleepContext=\(contextSignature)"
                 + "|days=\(dayWitness)"
             var cached = cache.cycles[window.sleepId]
             if cached?.key != key {
@@ -297,8 +316,7 @@ import WhoopStore
                     let accumulator = SleepAwareStepCounter.Accumulator(
                         sleepSessions: sleepContexts, hasActivityClasses: hasClasses)
                     var segmentSamples = 0
-                    if index == 0, let predecessor = try await store.stepSampleBefore(
-                        deviceId: segment.owner, before: segment.onset) {
+                    if index == 0, let predecessor {
                         accumulator.acceptPage([predecessor]); samples += 1; segmentSamples += 1
                     }
                     var cursor = segment.onset - 1

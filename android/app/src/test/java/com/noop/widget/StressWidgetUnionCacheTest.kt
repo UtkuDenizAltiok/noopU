@@ -45,7 +45,7 @@ class StressWidgetUnionCacheTest {
                         val to = args[2] as Long
                         val samples = rows[id].orEmpty().filter { it.ts in from..to }
                         when (method.name) {
-                            "stressSourceFingerprint" -> "${samples.size}:${samples.maxOfOrNull { it.ts } ?: 0L}:" +
+                            "stressSourceFingerprint" -> "${samples.size}:${samples.maxOfOrNull { it.ts } ?: 0L}:0:0:" +
                                 (extra[id] ?: "0:0:0:0")
                             else -> { rowReads += id; samples }
                         }

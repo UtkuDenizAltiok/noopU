@@ -3,6 +3,7 @@ package com.noop.analytics
 import com.noop.data.MetricSeriesRow
 import com.noop.data.SleepSession
 import com.noop.data.WhoopRepository
+import java.lang.ref.WeakReference
 import kotlin.math.roundToLong
 
 /**
@@ -31,6 +32,7 @@ internal object PhysiologicalStepCycleEngine {
 
     /** Process-local and serialized by IntelligenceEngine's analyze gate. */
     private val cache = HashMap<String, CachedCycleSteps>()
+    private var source = WeakReference<WhoopRepository>(null)
 
     /** A cycle's Effort and calories, with the key of the inputs they were computed from. */
     private data class CachedLoad(val key: String, val strain: Double?, val calories: Double?)
@@ -69,6 +71,12 @@ internal object PhysiologicalStepCycleEngine {
     ): Result {
         if (dayCycleMode == DayCycleMode.MIDNIGHT) {
             return Result(emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), null, emptyList())
+        }
+        // A reopened database can have the same ids, counts and timestamps but different values.
+        if (source.get() !== repo) {
+            cache.clear()
+            loadCache.clear()
+            source = WeakReference(repo)
         }
         val editedRowsByDay = editedRows.groupBy {
             AnalyticsEngine.dayString(it.endTs, tzOffsetSeconds)
@@ -217,8 +225,10 @@ internal object PhysiologicalStepCycleEngine {
                 ?: StrainScorer.defaultRestingHR
             val effectiveMaxHr = maxHROverride
                 ?: profile.age.takeIf { it > 0 }?.let { StrainScorer.tanakaHRmax(it.toDouble()) }
+            // An open window moves with the clock. Only included samples affect its load.
+            val active = window.endExclusive == nowSeconds
             val loadKey = loadCacheKey(
-                window.onset, window.endExclusive,
+                window.onset, if (active) 0L else window.endExclusive,
                 repo.hrUnionFingerprint(fallbackOwner, window.onset, window.endExclusive - 1L),
                 restingHr, effectiveMaxHr, effortMethod, profile,
             )
@@ -271,11 +281,15 @@ internal object PhysiologicalStepCycleEngine {
             }
             val segments = PhysiologicalSteps.ownerSegmentsFromCoverage(window, coverage, fallbackOwner)
             if (segments.isEmpty()) continue
-            val active = window.endExclusive == nowSeconds
             val ownerIdentity = segments.mapIndexed { index, segment ->
                 val identityEnd = if (active && index == segments.lastIndex) 0L else segment.endExclusive
                 "${segment.owner}:${segment.onset}-$identityEnd"
             }.joinToString(",")
+            // A predecessor can land on an earlier UTC day. A sample already stored beyond "now"
+            // can enter the open window without an insertion. Reuse the exact predecessor we key.
+            val firstSegment = segments.first()
+            val predecessor = repo.stepSampleBefore(firstSegment.owner, firstSegment.onset)
+            val edges = PhysiologicalSteps.counterEdges(predecessor, coverage)
             val stepRevision = segments.joinToString("|") { segment ->
                 "${segment.owner}=" + repo.stepDataRevisionSignature(
                     segment.owner, segment.onset, segment.endExclusive,
@@ -297,7 +311,7 @@ internal object PhysiologicalStepCycleEngine {
                 sleepId = window.sleepId,
                 onset = window.onset,
                 end = if (active) 0L else window.endExclusive,
-                stepRevision = stepRevision,
+                stepRevision = "$stepRevision|edges=$edges",
                 sleepContextSignature = contextSignature,
                 contributingDayKeys = witnesses,
             )
@@ -314,7 +328,7 @@ internal object PhysiologicalStepCycleEngine {
                     val accumulator = SleepAwareStepCounter.Accumulator(allDetectedSleep, hasClasses)
                     var segmentSamples = 0
                     if (PhysiologicalSteps.shouldReadCounterPredecessor(segmentIndex)) {
-                        repo.stepSampleBefore(segment.owner, segment.onset)?.let {
+                        predecessor?.let {
                             accumulator.acceptPage(listOf(it))
                             samples++
                             segmentSamples++

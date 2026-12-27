@@ -1279,30 +1279,18 @@ class WhoopRepository(
      * to cover (#908, a re-added strap banking under its own fresh id). So this walks the same ids rather
      * than the bare [activeDeviceId].
      *
-     * Cost is one COUNT plus one MAX per id via [hrFingerprintWindow], index range walks that materialise
-     * no rows, against the full per-day row fetches a caller would otherwise repeat. Compared only to
-     * itself, so the format carries no contract beyond equality. One caller does persist a value
-     * ([com.noop.widget.StressWidgetRefresh.storedFingerprint], whose worker has no process memory
-     * between wakes), and a stored value only ever compares equal to one written in the same format, so
-     * changing the format costs one extra scoring pass and can never produce a false hit. The Swift
-     * `Repository.hrFingerprintUnion` is a twin in ROLE only, encoding the same facts differently; there
-     * is no byte-identity contract between them and no oracle asserting one.
-     *
-     * The single union witness for every caller (#2566): the cycle load cache in
-     * [com.noop.analytics.PhysiologicalStepCycleEngine], the daytime stress lens memo in
-     * [com.noop.ui.selectedDaytimeStressMode], and all three stress gates standing in front of a union
-     * read (#2710) — [com.noop.widget.StressWidgetProducer]'s memo, the Stress screen's periodic
-     * re-read, and [com.noop.widget.StressWidgetRefresh.storedFingerprint]'s stored value. Two of these
-     * that were free to disagree is what #2566 removed, so route a new caller here rather than adding
-     * another.
+     * One indexed statement per id checks measured and fallback optical HR independently. A late
+     * measured pulse can replace an estimate without changing the number of visible seconds. Count
+     * and last timestamp in each underlying stream also detect older fills. The cycle load cache
+     * and personal Stress lens need both. The live Stress curve additionally watches RR and motion
+     * through [stressInputFingerprint]. Swift twin: Repository.hrFingerprintUnion.
      */
     suspend fun hrUnionFingerprint(activeDeviceId: String, from: Long, to: Long): String {
         // An explicit loop rather than joinToString: the per-id read suspends and that builder's lambda
         // is not a suspend function.
         val parts = ArrayList<String>()
         for (id in rawWhoopSourceIds(activeDeviceId)) {
-            val (count, maxTs) = hrFingerprintWindow(id, from, to)
-            parts += "$id=$count:$maxTs"
+            parts += "$id=" + dao.hrSeriesFingerprint(id, from, to)
         }
         return parts.joinToString(",")
     }

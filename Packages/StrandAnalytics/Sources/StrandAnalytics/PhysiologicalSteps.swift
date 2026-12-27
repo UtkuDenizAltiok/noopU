@@ -39,6 +39,15 @@ public enum PhysiologicalSteps {
             self.owner = owner; self.onset = onset; self.endExclusive = endExclusive; self.priority = priority
         }
     }
+    /// A previous sample may arrive on a different UTC day. A stored sample can enter an
+    /// advancing window without another write. Ignore wall-clock movement between samples.
+    /// Kotlin twin: `PhysiologicalSteps.counterEdges`.
+    public static func counterEdges(predecessor: StepSample?, coverage: [OwnerCoverage]) -> String {
+        let before = predecessor.map { "\($0.ts):\($0.counter)" } ?? "-"
+        let through = coverage.map(\.endExclusive).max().map(String.init) ?? "-"
+        return before + "/" + through
+    }
+
     private static let minMainSleepSeconds = 3 * 3_600
 
     /// Kotlin twin: `PhysiologicalSteps.classifyForCycle`.

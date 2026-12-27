@@ -103,13 +103,14 @@ extension WhoopStore {
     /// fresh appends. COALESCE so an empty window is `(0, 0)`, never nil.
     public func hrFingerprint(deviceId: String, from: Int, to: Int) async throws -> (count: Int, maxTs: Int) {
         try syncRead { db in
-            // COUNT(*) and COALESCE(MAX(ts),0) are both NON-NULL, and the aggregate query always returns
-            // exactly one row, so fetchOne is non-nil and the columns read straight into Int. The guard is
-            // belt-and-suspenders.
+            // A separate MAX can seek straight to the end of the range. The count must
+            // still walk the range so that a late fill behind the newest sample is visible.
             guard let row = try Row.fetchOne(db, sql: """
-                SELECT COUNT(*) AS c, COALESCE(MAX(ts), 0) AS m FROM hrSample
-                WHERE deviceId = ? AND ts >= ? AND ts <= ?
-                """, arguments: [deviceId, from, to]) else { return (0, 0) }
+                SELECT (SELECT COUNT(*) FROM hrSample
+                        WHERE deviceId = :id AND ts BETWEEN :lo AND :hi) AS c,
+                       (SELECT COALESCE(MAX(ts), 0) FROM hrSample
+                        WHERE deviceId = :id AND ts BETWEEN :lo AND :hi) AS m
+                """, arguments: ["id": deviceId, "lo": from, "hi": to]) else { return (0, 0) }
             let c: Int = row["c"]
             let m: Int = row["m"]
             return (c, m)
@@ -191,14 +192,27 @@ extension WhoopStore {
     // history fills a gap without advancing any stream's final timestamp.
     static let stressHrCountSQL = "SELECT (SELECT COUNT(*) FROM hrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
     static let stressHrLastSQL = "(SELECT COALESCE(MAX(ts), 0) FROM hrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
+    static let opticalHrCountSQL = "(SELECT COUNT(*) FROM ppgHrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
+    static let opticalHrLastSQL = "(SELECT COALESCE(MAX(ts), 0) FROM ppgHrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to)"
+    static let hrSeriesSQL = stressHrCountSQL + stressHrLastSQL + opticalHrCountSQL + opticalHrLastSQL
     static let stressRrCountSQL = "(SELECT COUNT(*) FROM rrInterval WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
     static let stressRrLastSQL = "(SELECT COALESCE(MAX(ts), 0) FROM rrInterval WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
     static let stressMotionCountSQL = "(SELECT COUNT(*) FROM gravitySample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
     static let stressMotionLastSQL = "(SELECT COALESCE(MAX(ts), 0) FROM gravitySample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to)"
 
+    /// Every source read by hrSamples. A measured beat replacing an estimate keeps the
+    /// visible row count constant, so inspect the two raw streams independently.
+    /// Kotlin twin: `WhoopDao.hrSeriesFingerprint`.
+    public func hrSeriesFingerprint(deviceId: String, from: Int, to: Int) async throws -> String {
+        try syncRead { db in
+            try String.fetchOne(db, sql: Self.hrSeriesSQL,
+                                arguments: ["deviceId": deviceId, "from": from, "to": to]) ?? ""
+        }
+    }
+
     /// Kotlin twin: `WhoopDao.stressSourceFingerprint`.
     static func stressSourceFingerprint(_ db: Database, deviceId: String, from: Int, to: Int) throws -> String {
-        let sql = stressHrCountSQL + stressHrLastSQL + stressRrCountSQL + stressRrLastSQL
+        let sql = hrSeriesSQL + " || ':' || " + stressRrCountSQL + stressRrLastSQL
             + stressMotionCountSQL + stressMotionLastSQL
         return try String.fetchOne(db, sql: sql,
                                    arguments: ["deviceId": deviceId, "from": from, "to": to]) ?? ""
@@ -813,10 +827,13 @@ extension WhoopStore {
     public func stepTimestampCoverage(deviceId: String, from: Int, to: Int) async throws
         -> (first: Int?, last: Int?) {
         try syncRead { db in
+            // Two index seeks in a single snapshot. A combined MIN and MAX walks the full day.
             let row = try Row.fetchOne(db, sql: """
-                SELECT MIN(ts) AS firstTs, MAX(ts) AS lastTs FROM stepSample
-                WHERE deviceId = ? AND ts >= ? AND ts < ?
-                """, arguments: [deviceId, from, to])
+                SELECT (SELECT ts FROM stepSample WHERE deviceId = :id AND ts >= :lo AND ts < :hi
+                        ORDER BY ts ASC LIMIT 1) AS firstTs,
+                       (SELECT ts FROM stepSample WHERE deviceId = :id AND ts >= :lo AND ts < :hi
+                        ORDER BY ts DESC LIMIT 1) AS lastTs
+                """, arguments: ["id": deviceId, "lo": from, "hi": to])
             return (row?["firstTs"], row?["lastTs"])
         }
     }

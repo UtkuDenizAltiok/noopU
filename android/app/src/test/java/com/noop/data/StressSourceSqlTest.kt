@@ -7,11 +7,10 @@ import org.junit.Test
 
 class StressSourceSqlTest {
     @Test fun lateRowsBehindTheNewestPulseMatchSwiftAndUseIndexRanges() {
-        val sql = STRESS_HR_COUNT_SQL + STRESS_HR_LAST_SQL + STRESS_RR_COUNT_SQL +
-            STRESS_RR_LAST_SQL + STRESS_MOTION_COUNT_SQL + STRESS_MOTION_LAST_SQL
+        val sql = STRESS_SOURCE_SQL
         DriverManager.getConnection("jdbc:sqlite::memory:").use { db ->
             db.createStatement().use { s ->
-                for (name in listOf("hrSample", "rrInterval", "gravitySample")) {
+                for (name in listOf("hrSample", "ppgHrSample", "rrInterval", "gravitySample")) {
                     s.execute("CREATE TABLE $name(deviceId TEXT NOT NULL, ts INTEGER NOT NULL, value INTEGER)")
                     s.execute("CREATE INDEX ${name}Range ON $name(deviceId, ts)")
                 }
@@ -29,20 +28,26 @@ class StressSourceSqlTest {
                     }
                 }
                 val start = key()
-                assertEquals("dev1=2:200:2:100:0:0,alias=0:0:0:0:0:0", start)
+                assertEquals("dev1=2:200:0:0:2:100:0:0,alias=0:0:0:0:0:0:0:0", start)
                 s.execute("INSERT INTO gravitySample VALUES('dev1',251,1)")
                 s.execute("INSERT INTO rrInterval VALUES('other',110,700)")
                 assertEquals(start, key())
                 s.execute("INSERT INTO gravitySample VALUES('alias',250,1)")
                 s.execute("INSERT INTO rrInterval VALUES('alias',220,760)")
-                assertEquals("dev1=2:200:2:100:0:0,alias=0:0:1:220:1:250", key())
+                assertEquals("dev1=2:200:0:0:2:100:0:0,alias=0:0:0:0:1:220:1:250", key())
                 s.execute("INSERT INTO gravitySample VALUES('alias',130,1)")
                 s.execute("INSERT INTO rrInterval VALUES('alias',170,740)")
-                assertEquals("dev1=2:200:2:100:0:0,alias=0:0:2:220:2:250", key())
+                assertEquals("dev1=2:200:0:0:2:100:0:0,alias=0:0:0:0:2:220:2:250", key())
+                s.execute("INSERT INTO ppgHrSample VALUES('alias',250,78),('alias',251,80)")
+                assertEquals("dev1=2:200:0:0:2:100:0:0,alias=0:0:1:250:2:220:2:250", key())
+                s.execute("INSERT INTO ppgHrSample VALUES('alias',100,75)")
+                assertEquals("dev1=2:200:0:0:2:100:0:0,alias=0:0:2:250:2:220:2:250", key())
+                s.execute("INSERT INTO hrSample VALUES('alias',100,70)")
+                assertEquals("dev1=2:200:0:0:2:100:0:0,alias=1:100:2:250:2:220:2:250", key())
                 val plan = s.executeQuery("EXPLAIN QUERY PLAN $sql").use { rows ->
                     buildList { while (rows.next()) add(rows.getString(4)) }
                 }
-                for (name in listOf("hrSample", "rrInterval", "gravitySample")) {
+                for (name in listOf("hrSample", "ppgHrSample", "rrInterval", "gravitySample")) {
                     assertFalse(plan.toString(), plan.any { it.contains("SCAN $name") })
                     assertEquals(plan.toString(), 2, plan.count { it.contains("SEARCH $name") })
                 }

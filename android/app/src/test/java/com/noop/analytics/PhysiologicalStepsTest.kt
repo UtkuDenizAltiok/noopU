@@ -1,5 +1,6 @@
 package com.noop.analytics
 
+import com.noop.data.StepSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -7,6 +8,17 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 
 class PhysiologicalStepsTest {
+    @Test fun counterEdgesFollowThePreviousSampleAndTheLastIncludedSecond() {
+        val prior = StepSample("original", 86_399L, 65535)
+        val a = PhysiologicalSteps.OwnerCoverage("original", 86_400L, 87_000L, 1)
+        val b = PhysiologicalSteps.OwnerCoverage("replacement", 88_000L, 88_123L, 0)
+        assertEquals("-/-", PhysiologicalSteps.counterEdges(null, emptyList()))
+        assertEquals("-/87000", PhysiologicalSteps.counterEdges(null, listOf(a)))
+        assertEquals("86399:65535/87000", PhysiologicalSteps.counterEdges(prior, listOf(a)))
+        assertEquals("86399:65535/88123", PhysiologicalSteps.counterEdges(prior, listOf(b, a)))
+        assertEquals("86399:65535/88124", PhysiologicalSteps.counterEdges(prior, listOf(a, b.copy(endExclusive = 88124L))))
+    }
+
 
     /** Standalone Swift oracle, 25,920 decisions across offsets and edited onsets. */
     @Test fun everyMinuteOfTheDayWithAndWithoutAHabit() {
