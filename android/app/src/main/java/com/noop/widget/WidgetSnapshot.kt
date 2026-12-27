@@ -220,14 +220,13 @@ object WidgetSnapshotStore {
      *
      * Empty means "no idea", which admits the pass rather than skipping it.
      */
-    fun lastStressFingerprint(context: Context): String =
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .getString(KEY_STRESS_FINGERPRINT, "").orEmpty()
-
-    /** Record the fingerprint a scoring pass consumed, for [lastStressFingerprint]. */
-    fun noteStressFingerprint(context: Context, fingerprint: String) {
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .edit().putString(KEY_STRESS_FINGERPRINT, fingerprint).apply()
+    fun lastStressFingerprint(context: Context, source: String): String {
+        val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        // The fingerprint already begins with the active ID. Only trust it if
+        // that source still owns the saved curve (including an A-B-A switch).
+        return if (source == prefs.getString(STRESS_SOURCE, null) && prefs.contains(KEY_STRESS)) {
+            prefs.getString(KEY_STRESS_FINGERPRINT, "").orEmpty()
+        } else ""
     }
 
     /** Record a scoring attempt's stamp for [lastStressScoredAtMs]. */
@@ -251,14 +250,23 @@ object WidgetSnapshotStore {
      * not display it, so advancing it here would move a timestamp on three widgets whose data this call
      * did not refresh.
      */
-    suspend fun pushStressOnly(context: Context, series: List<StressPoint>, epochDay: Long, source: String) {
-        if (source != selected(context)) return
+    suspend fun pushStressOnly(
+        context: Context, series: List<StressPoint>, epochDay: Long, source: String,
+        atMs: Long, fingerprint: String?,
+    ) {
         val app = context.applicationContext
-        app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-            .putString(KEY_STRESS, StressTrace.encode(series))
-            .putLong(KEY_STRESS_DAY, epochDay)
-            .putString(STRESS_SOURCE, source)
-            .apply()
+        synchronized(this) {
+            if (source != selected(app)) return
+            // A restart must never see the new identity beside an older curve.
+            app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+                .putString(KEY_STRESS, StressTrace.encode(series))
+                .putLong(KEY_STRESS_DAY, epochDay)
+                .putString(STRESS_SOURCE, source)
+                .putString(SCORE_OWNER, source)
+                .putLong(KEY_STRESS_SCORED_AT, atMs)
+                .putString(KEY_STRESS_FINGERPRINT, fingerprint)
+                .apply()
+        }
         val ids = runCatching {
             GlanceAppWidgetManager(app).getGlanceIds(StressGlanceWidget::class.java)
         }.getOrDefault(emptyList())
@@ -294,7 +302,12 @@ object WidgetSnapshotStore {
         }
         // Only a scorer owns this curve. A pulse-only write leaves it alone.
         if (snap.stressDay != null) {
-            e.putString(KEY_STRESS, StressTrace.encode(snap.stressSeries))
+            val encoded = StressTrace.encode(snap.stressSeries)
+            if (prefs.getString(STRESS_SOURCE, null) != snap.source ||
+                prefs.getLong(KEY_STRESS_DAY, Long.MIN_VALUE) != snap.stressDay ||
+                prefs.getString(KEY_STRESS, null) != encoded
+            ) e.remove(KEY_STRESS_FINGERPRINT)
+            e.putString(KEY_STRESS, encoded)
                 .putLong(KEY_STRESS_DAY, snap.stressDay)
                 .putString(STRESS_SOURCE, snap.source)
         }

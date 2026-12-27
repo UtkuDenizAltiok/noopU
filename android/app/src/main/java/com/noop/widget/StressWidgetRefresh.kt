@@ -88,7 +88,7 @@ object StressWidgetRefresh {
         val nowSeconds = nowMs / 1000L
         val window = stressLocalDayWindowContaining(nowSeconds, zone)
         return repo.stressInputFingerprint(deviceId, window.fromEpochSecond, nowSeconds) +
-            "|source=$deviceId|day=${window.day.toEpochDay()}"
+            "|day=${window.day.toEpochDay()}"
     }
 
     /**
@@ -156,7 +156,7 @@ class StressWidgetRefreshWorker(
                 app.repository, deviceId, nowMs, ZoneId.systemDefault(),
             )
         }.getOrNull()
-        if (fingerprint != null && fingerprint == WidgetSnapshotStore.lastStressFingerprint(applicationContext)) {
+        if (fingerprint != null && fingerprint == WidgetSnapshotStore.lastStressFingerprint(applicationContext, deviceId)) {
             // Nothing new to score. The stamp still moves, so the next wake measures from this check
             // rather than from the last full pass.
             WidgetSnapshotStore.noteStressScored(applicationContext, nowMs, deviceId)
@@ -165,11 +165,9 @@ class StressWidgetRefreshWorker(
         val curve = StressWidgetProducer.todayCurve(app.repository, deviceId)
             ?: return Result.success()
         if (deviceId != WidgetSnapshotStore.activeSource(app)) return Result.success()
-        WidgetSnapshotStore.noteStressScored(applicationContext, nowMs, deviceId)
-        if (fingerprint != null) WidgetSnapshotStore.noteStressFingerprint(applicationContext, fingerprint)
         // An EMPTY curve is still published: it is a real answer about today, and the day rollover
         // relies on it to drop yesterday's line rather than leave it standing.
-        WidgetSnapshotStore.pushStressOnly(applicationContext, curve.points, curve.epochDay, deviceId)
+        WidgetSnapshotStore.pushStressOnly(applicationContext, curve.points, curve.epochDay, deviceId, nowMs, fingerprint)
         return Result.success()
     }
 }
