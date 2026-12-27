@@ -1811,7 +1811,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         val pausedMs = w.pausedDurationMs + (w.pausedAtMs?.let { endMs - it } ?: 0L)
         val activeDurationMs = (endMs - w.startMs - pausedMs).coerceAtLeast(0L)
-        val avg = if (samples.isNotEmpty()) samples.sumOf { it.bpm } / samples.size else null
+        val avg = if (samples.isNotEmpty()) (samples.sumOf { it.bpm.toDouble() } / samples.size).roundToInt() else null
         // `w.peakHr` can exceed every sample: a repeated second's higher reading is folded into it, not recorded.
         val peak = if (samples.isNotEmpty()) maxOf(samples.maxOf { it.bpm }, w.peakHr) else null
         // #983: score the SAVED workout with the wearer's measured resting HR, not the hardcoded
@@ -1894,7 +1894,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // with no rescore and no snapshot. Twin of iOS `ActiveWorkout.recordSample`.
         val ts = System.currentTimeMillis() / 1000
         if (w.samples.lastOrNull()?.ts == ts) {
-            if (bpm > w.peakHr) _activeWorkout.value = w.copy(peakHr = bpm)
+            if (bpm > w.peakHr) {
+                val updated = w.copy(peakHr = bpm)
+                _activeWorkout.value = updated
+                persistNonGpsWorkout(updated)
+            }
             return
         }
         val s = w.samples + HrSample(deviceId = deviceId, ts = ts, bpm = bpm)
@@ -1903,7 +1907,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             method = NoopPrefs.effortMethod(appContext), sex = profileStore.sex) ?: 0.0
         val updated = w.copy(
             // Grown by comparison, not recomputed from `s`, so a peak folded in from a repeated second is kept.
-            samples = s, avgHr = s.sumOf { it.bpm } / s.size, peakHr = maxOf(w.peakHr, bpm), liveStrain = strain,
+            samples = s, avgHr = (s.sumOf { it.bpm.toDouble() } / s.size).roundToInt(), peakHr = maxOf(w.peakHr, bpm), liveStrain = strain,
         )
         _activeWorkout.value = updated
         // Re-snapshot the durable non-GPS session so a process kill keeps the latest accumulated HR (#529).

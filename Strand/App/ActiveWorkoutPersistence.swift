@@ -32,21 +32,92 @@ enum ActiveWorkoutPersistence {
         var pausedDurationSec: Int? = nil
     }
 
-    /// The single `UserDefaults` key (JSON-encoded `Snapshot`). Namespaced like `moments`/`sleepMarks`.
+    /// The single `UserDefaults` key (single session checkpoint). Namespaced like `moments`/`sleepMarks`.
     static let defaultsKey = "noop.activeWorkout"
 
-    /// Encode a snapshot to JSON `Data`. Returns nil only if encoding somehow fails (never expected for
-    /// this all-value shape) so the caller can no-op rather than write garbage.
-    static func encode(_ snapshot: Snapshot) -> Data? {
-        try? JSONEncoder().encode(snapshot)
+    /// A single atomic preferences value. The compact checkpoint keeps the
+    /// existing JSON header. Old all-JSON snapshots still open after upgrades.
+    private static let marker = Data("NWA2".utf8)
+
+    /// The pulse payload is identical on iOS, Mac and Android. UInt32 count
+    /// followed by one byte for the ordinary consecutive second. Zero escapes
+    /// to an absolute UInt64 timestamp and UInt16 bpm (all big endian).
+    /// Gaps, pauses, repeats and >254 bpm are represented exactly.
+    static func packedPulses(_ samples: [HRSample]) -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: 4)
+        bytes.reserveCapacity(samples.count + 14)
+        var last = 0, count = 0
+        for sample in samples where sample.ts > 0 && (1...300).contains(sample.bpm) {
+            if last > 0, sample.ts - 1 == last, sample.bpm < 255 {
+                bytes.append(UInt8(sample.bpm))
+            } else {
+                bytes.append(0)
+                for shift in stride(from: 56, through: 0, by: -8) {
+                    bytes.append(UInt8(truncatingIfNeeded: sample.ts >> shift))
+                }
+                bytes.append(UInt8(sample.bpm >> 8))
+                bytes.append(UInt8(truncatingIfNeeded: sample.bpm))
+            }
+            last = sample.ts
+            count += 1
+        }
+        for i in 0..<4 { bytes[i] = UInt8(truncatingIfNeeded: count >> (24 - 8 * i)) }
+        return bytes
     }
 
-    /// Decode a snapshot from JSON `Data`, bound-checking the untrusted persisted values. Returns nil for
-    /// nil/garbage/empty input or an implausible start time, so a corrupt write is treated as "no
-    /// in-flight session" rather than reviving a broken card.
+    static func unpackedPulses(_ bytes: [UInt8]) -> [HRSample]? {
+        guard bytes.count >= 4 else { return nil }
+        let count = bytes.prefix(4).reduce(0) { ($0 << 8) | Int($1) }
+        guard count <= bytes.count - 4 else { return nil }
+        var rows = [HRSample]()
+        rows.reserveCapacity(count)
+        var i = 4, last = 0
+        while i < bytes.count {
+            let code = Int(bytes[i])
+            i += 1
+            let bpm: Int
+            if code == 0 {
+                guard bytes.count - i >= 10 else { return nil }
+                last = bytes[i..<(i + 8)].reduce(0) { ($0 << 8) | Int($1) }
+                bpm = Int(bytes[i + 8]) << 8 | Int(bytes[i + 9])
+                i += 10
+                guard last > 0, (1...300).contains(bpm) else { return nil }
+            } else {
+                guard code < 255, last > 0, last < Int.max else { return nil }
+                last += 1
+                bpm = code
+            }
+            rows.append(HRSample(ts: last, bpm: bpm))
+        }
+        return rows.count == count ? rows : nil
+    }
+
+    static func encode(_ snapshot: Snapshot) -> Data? {
+        var header = snapshot
+        header.samples = []
+        guard let json = try? JSONEncoder().encode(header) else { return nil }
+        var data = marker
+        data.append(json)
+        data.append(10)
+        data.append(contentsOf: packedPulses(snapshot.samples))
+        return data
+    }
+
     static func decode(_ data: Data?) -> Snapshot? {
-        guard let data, !data.isEmpty,
-              let raw = try? JSONDecoder().decode(Snapshot.self, from: data) else { return nil }
+        guard let data, !data.isEmpty else { return nil }
+        let raw: Snapshot
+        if data.starts(with: marker) {
+            guard let newline = data.firstIndex(of: 10),
+                  let header = try? JSONDecoder().decode(Snapshot.self, from: data[data.startIndex + marker.count..<newline]),
+                  header.samples.isEmpty,
+                  let samples = unpackedPulses(Array(data[(newline + 1)...])) else { return nil }
+            var restored = header
+            restored.samples = samples
+            raw = restored
+        } else {
+            guard let legacy = try? JSONDecoder().decode(Snapshot.self, from: data) else { return nil }
+            raw = legacy
+        }
         guard raw.startSec > 0 else { return nil }
         // Drop any out-of-range persisted HR samples (a real bpm + a positive ts only) — never trust the
         // blob to be clean. Parity with the Android decoder's 1...300 bpm / ts > 0 gate.

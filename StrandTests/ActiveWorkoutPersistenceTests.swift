@@ -134,3 +134,49 @@ final class ActiveWorkoutPersistenceTests: XCTestCase {
         )
     }
 }
+
+extension ActiveWorkoutPersistenceTests {
+    func testLongWorkoutCheckpointIsCompactAndRestoresEveryReadingAndPause() throws {
+        let hr = (0..<10_800).map { sample(1_700_000_000 + $0, 95 + $0 % 80) }
+        let original = snapshot(sport: "Indoor run\n🏃", samples: hr, pausedAtSec: 1_700_010_800, pausedDurationSec: 43)
+        let stored = try XCTUnwrap(ActiveWorkoutPersistence.encode(original))
+        XCTAssertLessThan(stored.count, hr.count + 512)
+        XCTAssertEqual(ActiveWorkoutPersistence.decode(stored), original)
+        XCTAssertNil(ActiveWorkoutPersistence.decode(stored.dropLast()))
+        XCTAssertEqual(ActiveWorkoutPersistence.decode(try JSONEncoder().encode(original)), original)
+    }
+
+    func testCheckpointPreservesTimeGapsSameSecondAndWidePulse() throws {
+        let hr = [sample(1, 1), sample(2, 254), sample(3, 255), sample(3, 88),
+                  sample(251, 300), sample(90, 70), sample(.max, 90), sample(9, 140)]
+        let original = snapshot(samples: hr)
+        let stored = try XCTUnwrap(ActiveWorkoutPersistence.encode(original))
+        XCTAssertEqual(ActiveWorkoutPersistence.decode(stored), original)
+    }
+}
+
+extension ActiveWorkoutPersistenceTests {
+    func testPulseBytesMatchOptimizedReplayAcross4096Workouts() {
+        var digest: UInt64 = 14_695_981_039_346_656_037
+        for seed in 0..<4_096 {
+            var ts = 1_700_000_000 + 331 * seed
+            var rows: [HRSample] = []
+            for i in 0..<(seed % 119) {
+                ts += (seed + 7 * i) % 31 == 0 ? 1_337 : 1
+                rows.append(HRSample(ts: ts, bpm: (seed + 17 * i) % 300 + 1))
+            }
+            let bytes = ActiveWorkoutPersistence.packedPulses(rows)
+            XCTAssertEqual(ActiveWorkoutPersistence.unpackedPulses(bytes), rows)
+            for byte in bytes { digest = (digest ^ UInt64(byte)) &* 1_099_511_628_211 }
+        }
+        XCTAssertEqual(digest, 15_485_951_238_121_968_500)
+        let vector = ActiveWorkoutPersistence.packedPulses([sample(1, 122), sample(2, 112), sample(31, 300)])
+        XCTAssertEqual(vector, [0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 122, 112, 0, 0, 0, 0, 0, 0, 0, 0, 31, 1, 44])
+        for i in 0..<vector.count {
+            XCTAssertNil(ActiveWorkoutPersistence.unpackedPulses(Array(vector.prefix(i))))
+        }
+        XCTAssertNil(ActiveWorkoutPersistence.unpackedPulses([255, 255, 255, 255]))
+        XCTAssertNil(ActiveWorkoutPersistence.unpackedPulses([0, 0, 0, 1, 120]))
+        XCTAssertNil(ActiveWorkoutPersistence.unpackedPulses(vector + [255]))
+    }
+}

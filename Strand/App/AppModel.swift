@@ -1095,7 +1095,7 @@ final class AppModel: ObservableObject {
             return
         }
         let avg = samples.isEmpty ? nil
-            : Int((Double(samples.map(\.bpm).reduce(0, +)) / Double(samples.count)).rounded())
+            : Int((Double(samples.reduce(0) { $0 + $1.bpm }) / Double(samples.count)).rounded())
         let peak = w.savedPeak
         // #983: score the SAVED workout with the wearer's measured resting HR, not the hardcoded
         // default of 60. %HRR is (bpm - resting) / (max - resting), so the default moves every zone
@@ -1160,11 +1160,14 @@ final class AppModel: ObservableObject {
         // snapshot (the next second's sample carries the peak into the snapshot).
         let peakBefore = w.peakHr
         guard w.recordSample(HRSample(ts: Int(Date().timeIntervalSince1970), bpm: hr)) else {
-            if w.peakHr != peakBefore { activeWorkout = w }
+            if w.peakHr != peakBefore {
+                activeWorkout = w
+                persistActiveWorkout()
+            }
             return
         }
         w.peakHr = max(w.peakHr, hr)
-        w.avgHr = Int((Double(w.samples.map(\.bpm).reduce(0, +)) / Double(w.samples.count)).rounded())
+        w.avgHr = Int((Double(w.samples.reduce(0) { $0 + $1.bpm }) / Double(w.samples.count)).rounded())
         w.liveStrain = StrainScorer.strain(w.samples, maxHR: Double(profile.hrMax),
                                               method: PuffinExperiment.effortMethod, sex: profile.sex) ?? 0
         activeWorkout = w

@@ -3,6 +3,7 @@ package com.noop.ui
 import android.content.Context
 import android.content.SharedPreferences
 import com.noop.data.HrSample
+import java.util.Base64
 
 /**
  * Durable persistence for an in-flight MANUALLY-STARTED workout that is NOT GPS-tracked (#529).
@@ -50,11 +51,8 @@ class ActiveWorkoutStore(private val prefs: SharedPreferences) {
  * Pure (Context-free) codec for the durable non-GPS active-workout snapshot. Kept separate from the
  * SharedPreferences wrapper so the persist/rehydrate round-trip can be unit-tested on the JVM.
  *
- * Serialization is a deliberately small, forward-tolerant line format — NOT a schema-versioned blob —
- * because the snapshot is ephemeral (it only ever survives one process death) and is rewritten in full
- * on every sample. A header line carries start/sport/derived stats; subsequent lines are `ts,bpm` HR
- * samples. Anything malformed decodes to null (treated as "no in-flight session"), so a corrupt or
- * partial write can never crash the rehydrate or revive a bogus card.
+ * The v2 snapshot stores a compact pulse stream in one preferences entry.
+ * A v1 workout active at upgrade still resumes with its original fields.
  */
 object ActiveWorkoutPersistence {
 
@@ -73,13 +71,62 @@ object ActiveWorkoutPersistence {
         val pausedDurationMs: Long = 0L,
     )
 
+    /** Same pulse bytes as Swift. A count precedes consecutive one-second
+     * values. Zero escapes to a full timestamp and bpm, both big endian. */
+    internal fun packedPulses(samples: List<HrSample>): ByteArray {
+        var bytes = ByteArray(samples.size + 14)
+        var count = 0
+        var offset = 4
+        var last = 0L
+        for (sample in samples) {
+            if (sample.ts <= 0L || sample.bpm !in 1..300) continue
+            if (bytes.size - offset < 11) bytes = bytes.copyOf(bytes.size * 2)
+            if (last > 0L && sample.ts - 1 == last && sample.bpm < 255) {
+                bytes[offset++] = sample.bpm.toByte()
+            } else {
+                bytes[offset++] = 0
+                for (shift in 56 downTo 0 step 8) bytes[offset++] = (sample.ts ushr shift).toByte()
+                bytes[offset++] = (sample.bpm ushr 8).toByte()
+                bytes[offset++] = sample.bpm.toByte()
+            }
+            last = sample.ts
+            count++
+        }
+        for (i in 0 until 4) bytes[i] = (count ushr (24 - 8 * i)).toByte()
+        return bytes.copyOf(offset)
+    }
+
+    internal fun unpackedPulses(bytes: ByteArray, deviceId: String): List<HrSample>? {
+        if (bytes.size < 4) return null
+        var count = 0
+        for (i in 0 until 4) count = (count shl 8) or (bytes[i].toInt() and 255)
+        if (count !in 0..(bytes.size - 4)) return null
+        val rows = ArrayList<HrSample>(count)
+        var offset = 4
+        var last = 0L
+        while (offset < bytes.size) {
+            val code = bytes[offset++].toInt() and 255
+            val bpm: Int
+            if (code == 0) {
+                if (bytes.size - offset < 10) return null
+                last = 0L
+                repeat(8) { last = (last shl 8) or (bytes[offset++].toLong() and 255L) }
+                bpm = ((bytes[offset++].toInt() and 255) shl 8) or (bytes[offset++].toInt() and 255)
+                if (last <= 0L || bpm !in 1..300) return null
+            } else {
+                if (code >= 255 || last <= 0L || last == Long.MAX_VALUE) return null
+                last++
+                bpm = code
+            }
+            rows.add(HrSample(deviceId, last, bpm))
+        }
+        return rows.takeIf { it.size == count }
+    }
+
     /** Encode a snapshot to the compact line format. */
     fun encode(s: Snapshot): String {
         val sb = StringBuilder()
-        // Header: version | startMs | avgHr | peakHr | liveStrain | sportName | deviceId
-        // sportName/deviceId go LAST so a name containing the delimiter can't shift the numeric fields
-        // (deviceId is a stable token; sportName is the only free-ish text and is the final field).
-        sb.append("v1").append(FIELD)
+        sb.append("v2").append(FIELD)
             .append(s.startMs).append(FIELD)
             .append(s.avgHr).append(FIELD)
             .append(s.peakHr).append(FIELD)
@@ -88,9 +135,7 @@ object ActiveWorkoutPersistence {
             .append(sanitize(s.deviceId)).append(FIELD)
             .append(s.pausedAtMs ?: 0L).append(FIELD)
             .append(s.pausedDurationMs)
-        for (hr in s.samples) {
-            sb.append(LINE).append(hr.ts).append(',').append(hr.bpm)
-        }
+        sb.append(LINE).append(Base64.getEncoder().encodeToString(packedPulses(s.samples)))
         return sb.toString()
     }
 
@@ -101,7 +146,7 @@ object ActiveWorkoutPersistence {
         val lines = raw.split(LINE)
         val header = lines.firstOrNull()?.split(FIELD) ?: return null
         // version | startMs | avgHr | peakHr | liveStrain | sportName | deviceId
-        if (header.size < 7 || header[0] != "v1") return null
+        if (header.size < 7 || (header[0] != "v1" && header[0] != "v2")) return null
         val startMs = header[1].toLongOrNull() ?: return null
         if (startMs <= 0L) return null
         val avgHr = header[2].toIntOrNull() ?: return null
@@ -110,16 +155,23 @@ object ActiveWorkoutPersistence {
         val sportName = header[5]
         val deviceId = header[6]
         if (deviceId.isBlank()) return null
-        val samples = ArrayList<HrSample>(lines.size - 1)
-        for (i in 1 until lines.size) {
-            val parts = lines[i].split(',')
-            if (parts.size != 2) continue   // tolerate a torn final line — skip it, don't fail
-            val ts = parts[0].toLongOrNull() ?: continue
-            val bpm = parts[1].toIntOrNull() ?: continue
-            // Bound-check untrusted persisted values: a plausible epoch-seconds ts and a real bpm only.
-            if (ts <= 0L) continue
-            if (bpm !in 1..300) continue
-            samples.add(HrSample(deviceId = deviceId, ts = ts, bpm = bpm))
+        val samples = if (header[0] == "v2") {
+            if (header.size != 9 || lines.size != 2) return null
+            val bytes = try { Base64.getDecoder().decode(lines[1]) } catch (_: IllegalArgumentException) { return null }
+            unpackedPulses(bytes, deviceId) ?: return null
+        } else {
+            val samples = ArrayList<HrSample>(lines.size - 1)
+            for (i in 1 until lines.size) {
+                val parts = lines[i].split(',')
+                if (parts.size != 2) continue   // tolerate a torn final line — skip it, don't fail
+                val ts = parts[0].toLongOrNull() ?: continue
+                val bpm = parts[1].toIntOrNull() ?: continue
+                // Bound-check untrusted persisted values: a plausible epoch-seconds ts and a real bpm only.
+                if (ts <= 0L) continue
+                if (bpm !in 1..300) continue
+                samples.add(HrSample(deviceId = deviceId, ts = ts, bpm = bpm))
+            }
+            samples
         }
         return Snapshot(
             startMs = startMs,

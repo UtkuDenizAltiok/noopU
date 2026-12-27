@@ -14,6 +14,42 @@ import org.junit.Test
  * case without standing up SharedPreferences. Bound-checks the untrusted persisted values too.
  */
 class ActiveWorkoutPersistenceTest {
+    @Test
+    fun compactWorkoutResumesEverySecondAndPreservesPauseAndGaps() {
+        val hr = (0 until 10_800).map { sample(1_700_000_000L + it, 95 + it % 80) }
+        val original = snapshot(samples = hr, pausedAtMs = 1_700_010_800_000L, pausedDurationMs = 43_000)
+        val stored = ActiveWorkoutPersistence.encode(original)
+        assertTrue(stored.length < hr.size * 4 / 3 + 512)
+        assertEquals(original, ActiveWorkoutPersistence.decode(stored))
+        assertNull(ActiveWorkoutPersistence.decode(stored.dropLast(4)))
+        val unusual = snapshot(samples = listOf(sample(1, 1), sample(2, 254), sample(3, 255), sample(3, 88),
+            sample(251, 300), sample(90, 70), sample(Long.MAX_VALUE, 90), sample(9, 140)))
+        assertEquals(unusual, ActiveWorkoutPersistence.decode(ActiveWorkoutPersistence.encode(unusual)))
+    }
+
+    @Test
+    fun pulseBytesMatchOptimizedSwiftAcross4096Workouts() {
+        var digest = 14_695_981_039_346_656_037uL
+        repeat(4096) { seed ->
+            var ts = 1_700_000_000L + 331 * seed
+            val rows = (0 until seed % 119).map { i ->
+                ts += if ((seed + 7 * i) % 31 == 0) 1337 else 1
+                sample(ts, (seed + 17 * i) % 300 + 1)
+            }
+            val bytes = ActiveWorkoutPersistence.packedPulses(rows)
+            assertEquals(rows, ActiveWorkoutPersistence.unpackedPulses(bytes, "my-whoop"))
+            for (byte in bytes) digest = (digest xor byte.toUByte().toULong()) * 1_099_511_628_211uL
+        }
+        assertEquals(15_485_951_238_121_968_500uL, digest)
+        val vector = ActiveWorkoutPersistence.packedPulses(listOf(sample(1, 122), sample(2, 112), sample(31, 300)))
+        assertEquals(listOf(0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 122, 112, 0, 0, 0, 0, 0, 0, 0, 0, 31, 1, 44),
+            vector.map { it.toInt() and 255 })
+        for (i in vector.indices) assertNull(ActiveWorkoutPersistence.unpackedPulses(vector.copyOf(i), "my-whoop"))
+        assertNull(ActiveWorkoutPersistence.unpackedPulses(byteArrayOf(-1, -1, -1, -1), "my-whoop"))
+        assertNull(ActiveWorkoutPersistence.unpackedPulses(byteArrayOf(0, 0, 0, 1, 120), "my-whoop"))
+        assertNull(ActiveWorkoutPersistence.unpackedPulses(vector + (-1).toByte(), "my-whoop"))
+    }
+
 
     // The on-disk framing delimiters (ASCII unit / record separators), so the hand-rolled raw strings
     // below build the exact bytes the encoder writes.
