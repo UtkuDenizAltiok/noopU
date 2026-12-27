@@ -4,19 +4,21 @@ Updated **27 Dec 2026**. Current facts and unfinished work only; finished work i
 
 ## Now
 
-**Release in verification, 27 Dec.** [`5b87740d0`](https://github.com/UtkuDenizAltiok/noop/commit/5b87740d0)
-is saved on `codex/overnight-evidence`, eleven commits above the published base `35ed5c3b0`.
-It stages iPhone 447, universal Mac 203 and Android 562. The existing five downloads and a
-verified backup are available while checks run. See [the evidence](audits/overnight-evidence-2026-12-27.md)
-for the gap, timing and first launch checks, peer review and an open readiness issue.
+- [ ] [Candidate 086ade7bd](https://github.com/UtkuDenizAltiok/noop/commit/086ade7bd) on
+  `codex/dated-readiness` for iPhone 448, universal Mac 204 and Android 563. Local Release
+  package, widget, calendar replay, Mac sync and guidance tests passed. [Readiness CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52156309781)
+  passed including the 4,096-case comparison. Full verification and [candidate CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52157478109)
+  are running. See [the review](audits/dated-readiness-2026-12-27.md) for the Loop0 source
+  comparison and the sync status changes.
+- [ ] Check Today and its expanded explanation with `NOOP_DAY_GUIDE=1` on a disposable device.
+  Confirm all checks before publication. No release workflow requested yet for 448.
 
-The local release build and the guarded cross-platform inventory refresh passed. 17 method
-pairs were declared and two Android-only Room subscription entries reviewed. No baseline
-change. [Android CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52144862253) passed on
-`fc52799e7`. Check the [final Android run](https://github.com/UtkuDenizAltiok/noop/actions/runs/52146855209)
-and the complete local verification against `5b87740d0`. The local feed uses the provisional
-package size. Publish through the shared GitHub workflow after all checks, then reconcile the
-feed against the actual GitHub IPA. No change to radio timings, firmware or pairing.
+**Verified 27 Dec.** The [shared release](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest)
+now contains iPhone 447, Mac 203 and both Android 562 packages from `5b87740d0`.
+The tag, main and release target agree at `58c4c2222`. The public feed and all five files passed.
+The hosted Swift package run 52148652177 needed retries for jobs cancelled before starting.
+The [dated readiness work](audits/dated-readiness-2026-12-27.md) is in progress on `codex/dated-readiness`. The full public set is retained
+under `quality-447/hosted`.
 
 **Product priority, reaffirmed 14 Dec.** [Simple mode](features/simple-mode.md) should answer the
 wearer's question in plain words first. Today gives one clear suggestion for the day, explains why and
@@ -30,19 +32,13 @@ each requested session. No scheduled work, reminders or deadline for a new file.
 developer ZIP after a few nights. Keep personal files and their findings private. Use the
 [public release procedure](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone) for everyone.
 
-**[Shared testing release](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest), 25 Dec.**
-The verified [GitHub build](https://github.com/UtkuDenizAltiok/noop/actions/runs/51849007329) contains
-iPhone 446, universal Mac 202, Android 561 in regular and debug variants and the Lift Log template.
-Install over the existing iPhone app in AltStore with the same Apple ID. Keep the widget. Open NOOP
-once after installing. Older versions need the direct link. These builds now check this release page
-using the platform's own build number. Windows runs developer tests only.
+Install over the existing iPhone app in AltStore with the same Apple ID. Keep the widget.
+Open NOOP once after installing. Windows runs developer tests only.
 
-All four app downloads were rebuilt from `483d21b78`. The AltStore entry, main, public tag and
-release target are at `35ed5c3b0`. The follow-up change updated just the byte counts in the feed.
-The five public downloads and the public AltStore feed matched the verified files. The temporary
-simulator and reproducible compiler output were removed.
+See [the latest review](audits/overnight-evidence-2026-12-27.md) for overnight readings,
+workout timing, startup, widgets and the open readiness question.
 
-The [latest review](audits/sync-and-battery-2026-12-25.md) reviews connection and history handling
+The [sync review](audits/sync-and-battery-2026-12-25.md) reviews connection and history handling
 alongside seven other projects. The app now uses the newest valid battery readings, refreshes Stress on
 late movement or beats, and keeps dashboard readings with the active band. On Apple devices, a burst
 of transfers shares a refresh. A saved timestamp no longer starts a new scoring job. A check-in
@@ -80,17 +76,9 @@ a single empty transfer.
 
 ### Open work, in order
 
-1. **Readiness by date and plain-language guidance.** Unshipped follow-up. In the Swift and
-   Kotlin `ReadinessEngine` functions an explicit date selects a row but training load takes
-   the last available values from the whole collection. A [Swift reproduction](audits/overnight-evidence-2026-12-27.md#reproduction-before-the-readiness-change)
-   already shows four cases, including Balanced changing to Strained after later dates were
-   appended. Add matching failures to the Swift and Kotlin tests before editing the engines.
-   Include calendar gaps, repeated days, missing or stale overnight evidence, valid zeros
-   and a complete control series. See
-   [the review](audits/overnight-evidence-2026-12-27.md#next-measurement-question).
-   Preserve clean comparisons. Never turn an unobserved day into rest. Review the risk
-   wording. In Simple mode, give the reason from the actual readings supporting today's
-   suggestion, with details one tap away. Avoid precision from rough self-reports.
+1. **Readiness by date and plain-language guidance.** Unshipped. [Tests and evidence](audits/dated-readiness-2026-12-27.md).
+   The Apple and Android failures were reproduced before changing the engines. The optimized replay
+   now passes. Check the 4,096-case digest on Android and inspect Simple Today before release.
 2. **Sync, steps and sleep feedback**
    - [Build 446](audits/sync-and-battery-2026-12-25.md) separates a saved transfer time from a new
      completion. Today, Sleep and optional check-ins now include the dashboard refresh after transfer.
@@ -147,12 +135,7 @@ a single empty transfer.
 
 ## Next safe action
 
-From `app/` run `bash dist/tools/checkpoint.sh status --net`. Reconcile any in-flight verification
-with the release steps in [Workflow](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone).
-Check `~/Library/Caches/noop-handbook/quality-447/verify-complete.log` and
-the individual logs in `~/Library/Caches/noop-handbook/verify/5b87740d0/`. The `quality-447`
-directory also holds the previous verified files via `prior` and a staged local IPA.
-After a successful check, use one disposable iPhone simulator for the synthetic walk in Workflow.
-Keep the final distribution on GitHub. Confirm every step,
-including the final five public files, before reporting a new release. Then begin the dated
-readiness regression above. Give an offered developer export or phone issue priority.
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. Check Swift run 52148652177
+and the latest Android run on `codex/dated-readiness`. Review local logs in
+`~/Library/Caches/noop-handbook/quality-448`. Finish validation and publication under Workflow.
+Keep build 447 available through verification.

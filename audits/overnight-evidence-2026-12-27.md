@@ -148,3 +148,9 @@ bash dist/tools/readiness-days/run.sh --require-corrected
 On the existing engine the same January 28 input moved from Balanced (ratio 1.000) to Strained (2.286) merely by appending seven subsequent days. The separate training model correctly ended on the selected date in both runs. A 21-day January block followed by seven March days still yielded 1.000. Dropping January 26 from the control likewise yielded 1.000 despite only two consecutive days at the end. Removing both overnight heart measurements on the selected day yielded Balanced from strain alone. A reversed, uninterrupted control preserved the result.
 
 This is a synthetic reproduction on Swift. The Kotlin source has the same unbounded collection of strain rows. A mirrored failing test in Android CI is still needed. The existing `ReadinessTrainingLoadTests.testExplicitTodayIgnoresFutureTrainingRows` checks the separate training model, so extend coverage to `paired.readiness` as well. Check the carried date in the Coupled views and `MorningReadout.readiness`.
+
+### Simple mode walkthrough on the release candidate
+
+After full verification of `5b87740d0`, a fresh iPhone 17e simulator on iOS 27 ran with synthetic data and a morning clock. Inspected the introduction, Today, Sleep, Trends and the optional check-in. The overnight duration and need matched on Today and Sleep. The form offered an uncertain answer and a half-hour tolerance. The temporary simulator was removed.
+
+One follow-up is visible without a band. In the fixture the Today card put “You're in a good spot for training” under “A normal training day.” Both lines describe the suggestion. Use the second line for the strongest supported reason from that same day. Check that the reason and action agree with the score being displayed, including when a prior Charge is dated, readings are absent, a sync is running or the indicators disagree. Leave the numbers in the existing detail view.

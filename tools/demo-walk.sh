@@ -51,6 +51,10 @@ launch -checkIn.enabled NO
 shoot welcome
 launch -noop.simpleWelcomeSeen YES -checkIn.enabled NO
 shoot today
+if [ "${NOOP_DAY_GUIDE:-0}" = 1 ]; then
+  launch -noop.simpleWelcomeSeen YES -checkIn.enabled NO --demo-day-guide
+  shoot day-guide
+fi
 for screen in sleep trends; do
   launch -noop.simpleWelcomeSeen YES -checkIn.enabled NO --demo-screen "$screen"
   shoot "$screen"

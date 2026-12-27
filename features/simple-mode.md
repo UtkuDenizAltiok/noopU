@@ -5,6 +5,19 @@ wake rescoring, naps, the sleep regularity index, workout minutes from heart rat
 [State](../STATE.md). The sections below are the design record and how each step was built; "Ground rules and how to
 work" holds the practical recipes.
 
+## A reason for Your day, iPhone 448
+
+Use the same selected day, band and completed refresh for the Charge, the suggestion and the
+readings behind it. Give one supported reason, or two when several signals point to a recovery day.
+A low Charge takes priority over an encouraging training message. Hold back a conflicting range.
+The information button on **Your day** opens the guide with the actual readings, including the
+length of the load comparison. Keep the current sync message and the optional tiredness answer
+ahead of the regular suggestion. A rough estimate is never a measurement.
+
+For a reproducible guide check, run `NOOP_DAY_GUIDE=1 bash dist/tools/demo-walk.sh iPhone-17e light`
+after verification. The debug launch option requires demo data. See the
+[calendar and sync replays](../audits/dated-readiness-2026-12-27.md).
+
 ## Workout minutes and undated glances, iPhone 447
 
 The weekly minutes card counts supported time across all pages of the recording. The 150-minute

@@ -1,5 +1,15 @@
 # History
 
+- **27 Dec — overnight evidence, workout timing and live readings.**
+  [The review](audits/overnight-evidence-2026-12-27.md) covers timed beat gaps, pauses,
+  recovery after interruption, widget dates, active bands and startup. Full local verification,
+  five simulated screens and [Android CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52148652246)
+  passed. [The shared build](https://github.com/UtkuDenizAltiok/noop/actions/runs/52148652013)
+  delivered iPhone 447 with its widget, universal Mac 203 and both Android 562 packages from
+  `5b87740d0`. The Lift Log template stayed unchanged. Verified downloads against all three
+  workflow artifacts and the tracked template, including release notes and public feed after the
+  size correction at `58c4c2222`. Removed 7,191,232 KiB of compiler products. No live band test.
+
 - **25 Dec — sync completion, battery estimates and late sensor readings.**
   [The review](audits/sync-and-battery-2026-12-25.md) compares seven projects and includes runnable
   database checks. A synthetic recharge exposed a tail of 69 hours and 20 minutes missing from the
