@@ -183,15 +183,12 @@ struct WorkoutsView: View {
     }
 
     var body: some View {
-        // Compute the windowed (unscoped) rows ONCE per body evaluation and thread them into both the
-        // session list below AND the HR-recovery trend `.task(id:)` further down this modifier chain.
-        // SwiftUI re-runs `body` on hover/animation/1Hz HR ticks; `sessions(for:)` was independently
-        // re-derived by `windowRows` here AND by `recoveryTrendRows` (via `recoveryTrendInputKey`, read on
-        // every body pass as the `.task(id:)` argument) — the same unscoped filter run twice per pass.
-        let resolved = effectiveRange
+        // Resolve once, including the active filter. The list and the HR-recovery trend use
+        // the same calendar and sessions, before the optional Current/Archived split.
+        let dates = WorkoutCalendar()
+        let (resolved, unscopedRows) = selection(using: dates)
         let effortInput = weekEffortTaskKey
-        let unscopedRows = sessions(for: resolved)
-        let trendRows = recoveryTrendRows(from: unscopedRows)
+        let trendRows = recoveryTrendRows(from: unscopedRows, using: dates)
         return ScreenScaffold(title: "Workouts", subtitle: "All your workouts in one place, recorded by your strap or imported.",
                        onRefresh: { await repo.refresh() },
                        // PERF: the column ends in the full "All Sessions" log (the breakdown grid, the
@@ -256,7 +253,7 @@ struct WorkoutsView: View {
                     if let z = zonesSummary {
                         zonesSection(z, totalSessions: windowRows.count)
                     }
-                    recoveryTrendSection
+                    recoveryTrendSection(range: resolved)
                     sessionsSection(rows: windowRows)
                 }
             }
@@ -275,6 +272,10 @@ struct WorkoutsView: View {
             if !wasLoaded {
                 range = defaultRange(for: r)
                 seededInitialRange = true
+                // An empty or old log can start on All. There is then no range change to
+                // trigger the second page, yet the first 400 days may omit earlier workouts.
+                if range == .all { await expandWindowIfNeeded(for: .all) }
+                guard !Task.isCancelled else { return }
             }
             // 13-week active-calorie heatmap: pull ~100 days of daily metrics and map day → active kcal.
             // Loaded AFTER `loaded`/range are set so the secondary heatmap never delays the list's first
@@ -297,10 +298,9 @@ struct WorkoutsView: View {
         }
         // #797: when the user picks a range wider than the bounded first-paint window (typically "All"),
         // page the full history in. A pick that fits the loaded window is a no-op. Also covers the
-        // auto-widen: if the selected window is sparse and `effectiveRange` falls back to `.all`, the
-        // full read is needed to show the older sessions.
-        .onChange(of: range) { newRange in
-            Task { await expandWindowIfNeeded(for: newRange == .all ? .all : effectiveRange) }
+        // auto-widen after applying a filter, even when the range control itself did not move.
+        .onChange(of: resolved) { newRange in
+            Task { await expandWindowIfNeeded(for: newRange) }
         }
         // Multi-select is a full-view tool: the simple layout has no Select pill and no Done button. Leave
         // selection when the simple layout returns ("Back to the simple view"), or the rows would keep their
@@ -373,23 +373,17 @@ struct WorkoutsView: View {
 
     /// Re-read every source after a mutation so the screen reflects the new state immediately.
     /// Keeps the user's current range — only the initial load picks a default — and the auto-widen
-    /// (`effectiveRange`) still covers a now-empty window.
+    /// still covers a now-empty window.
     private func reload() async {
         allRows = await repo.workoutRows(days: loadedWindowDays ?? 4000)
     }
 
     // MARK: - Heart-rate recovery trend (#516)
 
-    /// Apply the screen's 90-day cap to the already-`sessions(for:)`-filtered `unscopedRows` `body`
-    /// computes once. PERF: this used to re-derive `sessions(for: effectiveRange)` from scratch (the SAME
-    /// unscoped filter `body`'s `windowRows` already ran), so a body pass — routinely once per second on
-    /// a ~1 Hz HR tick before the `WorkoutStartControl` isolation above — filtered `allRows` twice.
-    /// Reusing the caller's rows removes the second pass; taking them as a parameter (rather than a
-    /// computed property reading `effectiveRange` again) is what makes the reuse possible.
-    private func recoveryTrendRows(from unscopedRows: [WorkoutRow]) -> [WorkoutRow] {
-        guard let last = latestTs else { return [] }
-        let cutoff = last - 90 * 86_400
-        return unscopedRows.filter { $0.startTs >= cutoff }.sorted { $0.startTs < $1.startTs }
+    /// Use the same local dates as the list. Cap dense recovery reads to 90 calendar days.
+    private func recoveryTrendRows(from unscopedRows: [WorkoutRow], using dates: WorkoutCalendar) -> [WorkoutRow] {
+        guard let window = dates.window(days: 90) else { return [] }
+        return unscopedRows.filter { window.contains($0.startTs) }.sorted { $0.startTs < $1.startTs }
     }
 
     /// Stable task identity: changing the range/filter/rows or HRmax cancels and rebuilds the trend.
@@ -397,7 +391,7 @@ struct WorkoutsView: View {
         "\(repo.refreshSeq)|\(profile.hrMax)|" + rows.map { "\($0.startTs):\($0.endTs)" }.joined(separator: ",")
     }
 
-    private var recoveryTrendCaption: String {
+    private func recoveryTrendCaption(for effectiveRange: Range) -> String {
         if let days = effectiveRange.days, days <= 90 { return effectiveRange.caption }
         return String(localized: "last 90 days")
     }
@@ -446,10 +440,10 @@ struct WorkoutsView: View {
         recoveryTrend = built
     }
 
-    @ViewBuilder private var recoveryTrendSection: some View {
+    @ViewBuilder private func recoveryTrendSection(range: Range) -> some View {
         if !recoveryTrend.isEmpty {
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-                SectionHeader("Recovery Trend", overline: "Heart-rate recovery · \(recoveryTrendCaption)",
+                SectionHeader("Recovery Trend", overline: "Heart-rate recovery · \(recoveryTrendCaption(for: range))",
                               trailing: recoveryTrend.count == 1
                                 ? String(localized: "1 workout")
                                 : String(localized: "\(recoveryTrend.count) workouts"))
@@ -722,12 +716,7 @@ struct WorkoutsView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// The latest session start (anchors every window — windows are relative to the
-    /// most recent session, not "now", so an old log still resolves).
-    private var latestTs: Int? { allRows.map(\.startTs).max() }
-
-    /// The active filter (#64), composed once. Sport / source / search all apply AFTER the window cut,
-    /// so the effort hero, tiles, breakdown, zones and list all read one filtered set.
+    /// Sport, source and search select eligible sessions before the range widens.
     private var filter: WorkoutFilter {
         // Simple mode has no filter controls, so it applies none: a filter left over from the full view
         // would otherwise narrow the list with nothing on screen saying so.
@@ -735,9 +724,6 @@ struct WorkoutsView: View {
             : WorkoutFilter(sport: sportFilter, sourceClass: sourceFilter, search: searchText)
     }
 
-    /// Sessions inside a given range, RELATIVE TO THE LATEST session, then passed through the active
-    /// filter. `.all` = all. The window anchor (`latestTs`) is the newest of ALL loaded rows so the
-    /// window doesn't shift when a filter narrows the set.
     /// Which slice of the history the list is showing.
     ///
     /// A VIEW split, never a delete. Archived rows stay in the database untouched and are one tap away,
@@ -780,24 +766,13 @@ struct WorkoutsView: View {
         return rows.filter { scope == .current ? newest.contains(key($0)) : !newest.contains(key($0)) }
     }
 
-    private func sessions(for r: Range) -> [WorkoutRow] {
-        let windowed: [WorkoutRow]
-        if let days = r.days, simpleMode {
-            // Simple mode counts calendar days ending today, the window its "Last 7 days" card uses
-            // (`SimpleWorkoutRules.window`), so the card and the list can never count different workouts.
-            guard let window = SimpleWorkoutRules.window(days: days, now: Date(), calendar: .current) else { return [] }
-            windowed = allRows.filter { window.contains($0.startTs) }
-        } else if let days = r.days {
-            guard let last = latestTs else { return [] }
-            let cutoff = last - days * 86_400
-            windowed = allRows.filter { $0.startTs >= cutoff }
-        } else {
-            windowed = allRows
-        }
-        // Deliberately NOT scoped. This feeds the HR-recovery trend (a 90-day analysis) and the
-        // auto-widen probe as well as the list, and cutting those to the ten most recent sessions would
-        // quietly change what they measure. The Current/Archived split is applied to the LIST rows only.
-        return filter.apply(windowed)
+    /// Widen only an empty period. The range caption and both charts use this exact result.
+    private func selection(using dates: WorkoutCalendar) -> (Range, [WorkoutRow]) {
+        guard !allRows.isEmpty else { return (range, []) }
+        let options = range.widening(simple: simpleMode)
+        let result = dates.select(filter.apply(allRows), choices: options.compactMap(\.days), start: \.startTs)
+        let selected = options.first { $0.days == result.days } ?? .all
+        return (selected, result.rows)
     }
 
     /// The set of displayed-sport names present across ALL loaded rows, for the sport-filter menu.
@@ -806,15 +781,6 @@ struct WorkoutsView: View {
         var counts: [String: Int] = [:]
         for r in allRows { counts[WorkoutSource.displaySport(r.sport), default: 0] += 1 }
         return counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key)
-    }
-
-    /// The range actually shown: the SELECTED range when it holds ≥1 session, else
-    /// the smallest LARGER range that does — so switching ranges stays visibly
-    /// distinct and only an empty window widens.
-    private var effectiveRange: Range {
-        guard !allRows.isEmpty else { return range }
-        for r in range.widening(simple: simpleMode) where !sessions(for: r).isEmpty { return r }
-        return .all
     }
 
     /// "N sessions · <range>" near the control, flagging an auto-widen. Appends "· filtered" (#64) when a
@@ -848,20 +814,9 @@ struct WorkoutsView: View {
 
     /// Pick the tightest range that still holds ≥2 sessions; otherwise show All.
     private func defaultRange(for source: [WorkoutRow]) -> Range {
-        guard let last = source.map(\.startTs).max() else { return .all }
-        if simpleMode {
-            for r in Range.allCases {
-                guard let days = r.days,
-                      let window = SimpleWorkoutRules.window(days: days, now: Date(), calendar: .current) else { continue }
-                if source.filter({ window.contains($0.startTs) }).count >= 2 { return r }
-            }
-            return .all
-        }
-        for r in Range.fullViewCases where r.days != nil {
-            let cutoff = last - (r.days ?? 0) * 86_400
-            if source.filter({ $0.startTs >= cutoff }).count >= 2 { return r }
-        }
-        return .all
+        let options = simpleMode ? Range.allCases : Range.fullViewCases
+        let result = WorkoutCalendar().select(source, choices: options.compactMap(\.days), needsTwo: true, start: \.startTs)
+        return options.first { $0.days == result.days } ?? .all
     }
 
     // MARK: - Effort hero (typical effort on a flat Reset card)
@@ -974,7 +929,7 @@ struct WorkoutsView: View {
             simpleHeroStats(rows: rows, effectiveRange: effectiveRange, modal: modal)
         } else {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Effort this \(effectiveRange.heroWord)")
+            Text(verbatim: String(localized: "Effort") + " · " + effectiveRange.caption)
                 .font(StrandFont.headline)
                 .foregroundStyle(StrandPalette.textPrimary)
             HStack(spacing: NoopMetrics.gap) {
@@ -1999,19 +1954,8 @@ struct WorkoutsView: View {
             case .month:   return String(localized: "last 30 days")
             case .quarter: return String(localized: "last 90 days")
             case .half:    return SimpleTrendRules.windowPhrase(days: 180)
-            case .year:    return String(localized: "last year")
+            case .year:    return String(localized: "last 365 days")
             case .all:     return String(localized: "all time")
-            }
-        }
-        /// A short noun for the effort hero's "Effort this …" headline.
-        var heroWord: String {
-            switch self {
-            case .week:    return String(localized: "week")
-            case .month:   return String(localized: "month")
-            case .quarter: return String(localized: "quarter")
-            case .half:    return String(localized: "6 months")
-            case .year:    return String(localized: "year")
-            case .all:     return String(localized: "log")
             }
         }
         /// Trailing-window length in days, or nil for "all".

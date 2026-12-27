@@ -2913,4 +2913,6 @@
     <string name="week_no_previous">Aucune mesure de la semaine précédente à comparer.</string>
     <string name="week_needs_both">Il faut trois jours terminés avec Charge et Effort pour comparer.</string>
     <string name="week_compared_days">Sur %1$d jours terminés avec les deux scores, l’effort était dans la plage de la charge du jour %2$d fois, au-dessus %3$d fois et en dessous %4$d fois.</string>
+    <string name="workouts_last_365_days">365 derniers jours</string>
+    <string name="workouts_all_time">tout l’historique</string>
 </resources>

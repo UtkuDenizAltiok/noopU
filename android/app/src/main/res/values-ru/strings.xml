@@ -2810,4 +2810,6 @@
     <string name="week_no_previous">Нет показателей за предыдущую неделю для сравнения.</string>
     <string name="week_needs_both">Для сравнения нужны три полных дня с показателями «Заряд» и «Усилие».</string>
     <string name="week_compared_days">За %1$d полных дней с обоими показателями «Усилие» было в пределах диапазона по «Заряду» дня в %2$d случаях, выше в %3$d и ниже в %4$d.</string>
+    <string name="workouts_last_365_days">последние 365 дней</string>
+    <string name="workouts_all_time">за всё время</string>
 </resources>

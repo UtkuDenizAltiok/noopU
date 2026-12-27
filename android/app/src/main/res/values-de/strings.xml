@@ -2928,4 +2928,6 @@
     <string name="week_no_previous">Aus der Vorwoche gibt es keine Messwerte zum Vergleich.</string>
     <string name="week_needs_both">Für den Vergleich brauchst du drei abgeschlossene Tage mit Energie und Belastung.</string>
     <string name="week_compared_days">An %1$d abgeschlossenen Tagen mit beiden Werten lag die Belastung %2$d-mal im Bereich der jeweiligen Energie, %3$d-mal darüber und %4$d-mal darunter.</string>
+    <string name="workouts_last_365_days">letzte 365 Tage</string>
+    <string name="workouts_all_time">gesamter Zeitraum</string>
 </resources>

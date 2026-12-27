@@ -2944,4 +2944,6 @@
     <string name="week_no_previous">There are no readings from the previous week to compare.</string>
     <string name="week_needs_both">A comparison needs three finished days with both Charge and Effort.</string>
     <string name="week_compared_days">On %1$d finished days with both scores, Effort was within the range for that day’s Charge on %2$d, above it on %3$d and below it on %4$d.</string>
+    <string name="workouts_last_365_days">last 365 days</string>
+    <string name="workouts_all_time">all time</string>
 </resources>

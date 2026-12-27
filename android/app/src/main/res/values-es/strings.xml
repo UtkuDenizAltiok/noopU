@@ -2914,4 +2914,6 @@
     <string name="week_no_previous">No hay mediciones de la semana anterior para comparar.</string>
     <string name="week_needs_both">Se necesitan tres días completos con Carga y Esfuerzo para comparar.</string>
     <string name="week_compared_days">De %1$d días completos con ambos valores, el Esfuerzo estuvo dentro del intervalo de la Carga del día en %2$d, por encima en %3$d y por debajo en %4$d.</string>
+    <string name="workouts_last_365_days">últimos 365 días</string>
+    <string name="workouts_all_time">todo el historial</string>
 </resources>

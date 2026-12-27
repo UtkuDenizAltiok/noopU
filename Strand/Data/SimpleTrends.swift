@@ -333,10 +333,7 @@ enum SimpleWorkoutRules {
     /// "the last 7 days" counts the same workouts in both places (the full view's ranges count back from the
     /// newest workout instead, which made the two disagree).
     static func window(days: Int, now: Date, calendar: Calendar) -> Range<Int>? {
-        let today = calendar.startOfDay(for: now)
-        guard days > 0, let start = calendar.date(byAdding: .day, value: -(days - 1), to: today),
-              let end = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
-        return Int(start.timeIntervalSince1970)..<Int(end.timeIntervalSince1970)
+        WorkoutCalendar(now: now, calendar: calendar).window(days: days)
     }
 
     /// One workout's minutes at moderate and at vigorous effort, counted from its own heart-rate readings.

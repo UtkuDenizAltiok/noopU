@@ -2930,4 +2930,6 @@
     <string name="week_no_previous">Brak pomiarów z poprzedniego tygodnia do porównania.</string>
     <string name="week_needs_both">Do porównania potrzebne są trzy zakończone dni z wynikami Energia i Wysiłek.</string>
     <string name="week_compared_days">Porównano %1$d pełnych dni z oboma wynikami. Wysiłek mieścił się w zakresie dla dziennej Energii przez %2$d dni, przekraczał go przez %3$d, a przez %4$d był niższy.</string>
+    <string name="workouts_last_365_days">ostatnie 365 dni</string>
+    <string name="workouts_all_time">cała historia</string>
 </resources>

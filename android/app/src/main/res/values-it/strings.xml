@@ -2882,4 +2882,6 @@
     <string name="week_no_previous">Nessuna misura della settimana precedente da confrontare.</string>
     <string name="week_needs_both">Servono tre giorni conclusi con Carica e Sforzo per il confronto.</string>
     <string name="week_compared_days">Su %1$d giorni conclusi con entrambi i valori, lo Sforzo era nella fascia della Carica del giorno %2$d volte, sopra %3$d volte e sotto %4$d volte.</string>
+    <string name="workouts_last_365_days">ultimi 365 giorni</string>
+    <string name="workouts_all_time">tutto lo storico</string>
 </resources>

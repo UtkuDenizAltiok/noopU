@@ -155,8 +155,8 @@ import kotlin.math.roundToInt
  * manual), Apple Health / Health Connect, and the on-device DETECTED bouts under "my-whoop-noop" —
  * merged newest first, with dismissed detected bouts filtered out (#107). Each row carries a source
  * badge (Whoop / Apple / HC / Detected / Manual) and an overflow menu to edit, re-label, dismiss or
- * delete. The windowing is anchored to the LATEST session (not "now"), so an old log still resolves;
- * an empty window auto-widens to the next larger range, exactly like the macOS screen.
+ * delete. Windows end today in the local calendar.
+ * When a period has no matching sessions, show the next larger populated period and name it.
  */
 @Composable
 fun WorkoutsScreen(vm: AppViewModel) {
@@ -218,13 +218,18 @@ fun WorkoutsScreen(vm: AppViewModel) {
         }
     }
 
-    // #516: use the same active filter/range as the workout page, capped to 90 days. The cap keeps a deep
-    // imported history from launching hundreds of raw-HR reads; 7D/30D/90D are the promised trend views.
-    val recoveryRange = run {
-        val resolved = effectiveRange(allRows, range, filter)
-        if (resolved.days == null || resolved.days > 90) WorkoutRange.Quarter else resolved
+    // Keep the session list and recovery trend on one local calendar, including after travel.
+    val zone = ZoneId.systemDefault()
+    val today = java.time.LocalDate.now(zone)
+    val dates = remember(today, zone) { WorkoutCalendar(zone, today) }
+    val (resolved, windowRows) = remember(allRows, range, filter, dates) {
+        selectWorkouts(dates, allRows, range, filter)
     }
-    val recoveryRows = filter.apply(sessions(allRows, recoveryRange)).sortedBy { it.startTs }
+    val recoveryRange = if (resolved.days == null || resolved.days > 90) WorkoutRange.Quarter else resolved
+    val recoveryRows = remember(windowRows, dates) {
+        val bounds = dates.window(90)
+        windowRows.filter { bounds != null && it.startTs in bounds }.sortedBy { it.startTs }
+    }
     val recoveryInputKey = buildString {
         append(recoveryRange.name)
         recoveryRows.forEach { append('|').append(it.startTs).append(':').append(it.endTs) }
@@ -243,7 +248,7 @@ fun WorkoutsScreen(vm: AppViewModel) {
     }
     LaunchedEffect(allRows) {
         if (!didPickDefaultRange && allRows.isNotEmpty()) {
-            range = defaultRange(allRows)
+            range = selectWorkouts(dates, allRows, WorkoutRange.Week, needsTwo = true).first
             didPickDefaultRange = true
         }
     }
@@ -285,10 +290,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
             EmptyWorkouts()
             }
         } else {
-            // Resolve the effective range + windowed rows + per-sport groups once. #64: the pure
-            // WorkoutFilter narrows the window AFTER the range cut, so every section reads one filtered set.
-            val resolved = effectiveRange(allRows, range, filter)
-            val windowRows = filter.apply(sessions(allRows, resolved))
             val groups = sportGroups(windowRows)
             val fellBack = resolved != range
 
@@ -319,7 +320,7 @@ fun WorkoutsScreen(vm: AppViewModel) {
             item { BreakdownSection(groups = groups, rows = windowRows) }
             item { ZonesSection(windowRows) }
             if (recoveryTrend.isNotEmpty()) {
-                item { RecoveryTrendSection(recoveryTrend, recoveryRange.localizedCaption()) }
+                item { RecoveryTrendSection(recoveryTrend, recoveryRange.caption) }
             }
             item {
             SessionsSection(
@@ -768,7 +769,7 @@ private fun EffortHero(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    uiString(R.string.l10n_workouts_screen_effort_this_effectiverange_heroword_0bd5e794, effectiveRange.heroWord),
+                    uiString(R.string.trends_effort) + " · " + effectiveRange.caption,
                     style = NoopType.headline,
                     color = Palette.textPrimary,
                 )
@@ -808,7 +809,7 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, v) -> v.max() }
     }
-    val today = remember { java.time.LocalDate.now().toString() }
+    val today = java.time.LocalDate.now().toString()
     val grid = remember(values, today) { ActivityHeatmap.build(values, today) }
     if (grid.isEmpty) return
 
@@ -2412,20 +2413,20 @@ private fun FullDivider(alpha: Float = 1f) {
 
 // MARK: - Range model
 
-private enum class WorkoutRange(val label: String, val caption: String, val days: Int?, val heroWord: String) {
-    Week("7D", "last 7 days", 7, "week"),
-    Month("30D", "last 30 days", 30, "month"),
-    Quarter("90D", "last 90 days", 90, "quarter"),
-    Year("1Y", "last year", 365, "year"),
-    All("All", "all time", null, "log"),
-}
+private enum class WorkoutRange(val label: String, val days: Int?) {
+    Week("7D", 7),
+    Month("30D", 30),
+    Quarter("90D", 90),
+    Year("1Y", 365),
+    All("All", null);
 
-/** The HRR card must not interpolate the range enum's legacy English-only caption into localized copy. */
-private fun WorkoutRange.localizedCaption(): String = when (this) {
-    WorkoutRange.Week -> uiString(R.string.l10n_workouts_screen_hrr_last_7_days_516)
-    WorkoutRange.Month -> uiString(R.string.l10n_workouts_screen_hrr_last_30_days_516)
-    WorkoutRange.Quarter, WorkoutRange.Year, WorkoutRange.All ->
-        uiString(R.string.l10n_workouts_screen_hrr_last_90_days_516)
+    val caption: String get() = when (this) {
+        Week -> uiString(R.string.l10n_workouts_screen_hrr_last_7_days_516)
+        Month -> uiString(R.string.l10n_workouts_screen_hrr_last_30_days_516)
+        Quarter -> uiString(R.string.l10n_workouts_screen_hrr_last_90_days_516)
+        Year -> uiString(R.string.workouts_last_365_days)
+        All -> uiString(R.string.workouts_all_time)
+    }
 }
 
 /** This range plus every larger range, ascending — the auto-expand search order. */
@@ -2435,33 +2436,19 @@ private fun WorkoutRange.widening(): List<WorkoutRange> {
     return if (i < 0) listOf(WorkoutRange.All) else order.subList(i, order.size)
 }
 
-/** Sessions inside a range, RELATIVE TO THE LATEST session. `All` = everything. */
-private fun sessions(all: List<WorkoutRow>, r: WorkoutRange): List<WorkoutRow> {
-    val days = r.days ?: return all
-    val last = all.maxOfOrNull { it.startTs } ?: return emptyList()
-    val cutoff = last - days * 86_400L
-    return all.filter { it.startTs >= cutoff }
-}
-
-/** The range actually shown: the selected range if it holds ≥1 session (after the active #64 filter),
- *  else the smallest larger range that does — so only an empty window widens. */
-private fun effectiveRange(all: List<WorkoutRow>, selected: WorkoutRange, filter: WorkoutFilter = WorkoutFilter()): WorkoutRange {
-    if (all.isEmpty()) return selected
-    for (r in selected.widening()) {
-        if (filter.apply(sessions(all, r)).isNotEmpty()) return r
-    }
-    return WorkoutRange.All
-}
-
-/** Pick the tightest range that still holds ≥2 sessions; otherwise show All. */
-private fun defaultRange(source: List<WorkoutRow>): WorkoutRange {
-    val last = source.maxOfOrNull { it.startTs } ?: return WorkoutRange.All
-    for (r in WorkoutRange.entries) {
-        val days = r.days ?: continue
-        val cutoff = last - days * 86_400L
-        if (source.count { it.startTs >= cutoff } >= 2) return r
-    }
-    return WorkoutRange.All
+/** Make the period follow the chosen filter without moving its end date. */
+private fun selectWorkouts(
+    dates: WorkoutCalendar,
+    all: List<WorkoutRow>,
+    selected: WorkoutRange,
+    filter: WorkoutFilter = WorkoutFilter(),
+    needsTwo: Boolean = false,
+): Pair<WorkoutRange, List<WorkoutRow>> {
+    if (all.isEmpty()) return selected to emptyList()
+    val choices = selected.widening()
+    val (days, rows) = dates.select(filter.apply(all), choices.mapNotNull { it.days }, needsTwo) { it.startTs }
+    val resolved = choices.firstOrNull { it.days == days } ?: WorkoutRange.All
+    return resolved to rows
 }
 
 // MARK: - Aggregation
