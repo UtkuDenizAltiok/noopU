@@ -19,15 +19,15 @@
   },
   "authority": {
     "files": {"count": 515, "sha256": "9638907ef6a9fe3ec81218e69abc33cc7802feeb2311035b74a8cac415f467df"},
-    "functions": {"count": 4638, "sha256": "dfda91f1229f719dcc06e367cc0c58b5a09f1b304ebc9c92f183ccc8158f4f11"},
+    "functions": {"count": 4645, "sha256": "bb000929b173aeec99b36b44f6213c710c5690e9f3fcaf4e5978d14018ee15a4"},
     "properties": {"count": 497, "sha256": "ce192d3899491dc70f823292b86c6ed7918be075b22de387776d3bfa01987d97"},
-    "constants": {"count": 2085, "sha256": "f8c2421a2330160b861923390fd1b4e2c87d958e7dd241b8790f814344b661d8"},
-    "file_pairs": {"count": 89, "sha256": "a839bda03bcba5a46758c26bda3f70ced93d3bc0b8afd1462ed0a4f1db96fc59"},
-    "function_pairs": {"count": 280, "sha256": "759cc1a0853e1621add93aee86382fffe83bd64c5a0e7cb3d835437ec9775e91"},
+    "constants": {"count": 2089, "sha256": "f3437c0acfcb4426a4f14c955483903d830456568f0b6955aa16e4f4d38e0490"},
+    "file_pairs": {"count": 90, "sha256": "8f7a9cee0af1714759755ec0d75d6e6de172290568e968b48a6ed0685ac4c99c"},
+    "function_pairs": {"count": 285, "sha256": "55bbc3051bc260abab15777183b629f7af69cfe530bd32307b14751096fd8446"},
     "property_pairs": {"count": 168, "sha256": "612b3e4c9ef0da9d71b0c73e94f19ebca90308e7b1024db0e14c702d161327c7"},
-    "constant_pairs": {"count": 746, "sha256": "63d328dee63bc75a365579d09c0bda712aca32b566e83017a1a6c3fad1a60a4d"},
+    "constant_pairs": {"count": 748, "sha256": "5022810076b7db4724a3ff36d1dd6d4c3b3322bdd3e36419383348af937c8d1b"},
     "unpaired_files": {"count": 363, "sha256": "8e1fff5dc3271516f5e4934597a7ee9746d7ad7399974776a0508d1e01d33b35"},
-    "unpaired_functions": {"count": 4092, "sha256": "a09a0883677ffb288da7906fa80e0c5a4ce2ceccdaad9ecac7b77aed6f3ca3d8"},
+    "unpaired_functions": {"count": 4090, "sha256": "0b47f1e89cd05dc176ce7162d3d409c05a41a565758c54e5ae87af8d993e26f3"},
     "unpaired_properties": {"count": 161, "sha256": "9d0c371ba059c2dc54974634b60f0fccf5c041b368dac75e88f9b2c747fcf80e"},
     "unpaired_constants": {"count": 593, "sha256": "29ae49712022356035aa0ee76b8a31202bad974df17ced58fc4982f09320d86a"}
   }
