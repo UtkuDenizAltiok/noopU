@@ -1193,15 +1193,24 @@ final class Repository: ObservableObject {
     /// recording strap banked rather than the day-level active ∪ canonical. Order is precedence.
     func hrSamples(deviceIds: [String], from: Int, to: Int, limit: Int = 8000) async -> [HRSample] {
         guard let store = await ensureStore(), !deviceIds.isEmpty else { return [] }
-        guard deviceIds.count > 1 else {
-            return (try? await store.hrSamples(deviceId: deviceIds[0], from: from, to: to,
-                                               limit: limit)) ?? []
+        return (try? await Self.hrPage(store, ids: deviceIds, from: from, to: to, limit: limit,
+                                       allowPartial: true)) ?? []
+    }
+
+    /// Merge away from the UI. A failed page invalidates a counted duration.
+    /// Ordinary chart reads can still show the available owners.
+    private nonisolated static func hrPage(_ store: WhoopStore, ids: [String], from: Int, to: Int,
+                                            limit: Int, allowPartial: Bool) async throws -> [HRSample] {
+        if ids.count == 1 {
+            return try await store.hrSamples(deviceId: ids[0], from: from, to: to, limit: limit)
         }
         var byTs: [Int: HRSample] = [:]
-        for id in deviceIds {
-            for s in (try? await store.hrSamples(deviceId: id, from: from, to: to,
-                                                 limit: limit)) ?? [] where byTs[s.ts] == nil {
-                byTs[s.ts] = s
+        for id in ids {
+            do {
+                let rows = try await store.hrSamples(deviceId: id, from: from, to: to, limit: limit)
+                for s in rows where byTs[s.ts] == nil { byTs[s.ts] = s }
+            } catch {
+                if !allowPartial { throw error }
             }
         }
         return byTs.values.sorted { $0.ts < $1.ts }
@@ -3393,6 +3402,16 @@ final class Repository: ObservableObject {
         return await hrBuckets(deviceIds: ids, from: from, to: to, bucketSeconds: bucket)
     }
 
+    private func workoutTime(from: Int, until: Int, source: String, zones: HRZoneSet) async -> TimeInZone? {
+        guard from < until else { return nil }
+        let ids = Self.workoutHrDeviceIds(source: source, activeStrapId: deviceId,
+                                          importedIds: importedReadIds)
+        guard let store = await ensureStore() else { return nil }
+        return await HRZones.workoutTimeInZone(from: from, until: until, zoneSet: zones) { start, end, limit in
+            try? await Self.hrPage(store, ids: ids, from: start, to: end, limit: limit, allowPartial: false)
+        }
+    }
+
     /// Raw HR samples binned into per-zone MINUTES for a workout window, using the age-derived
     /// (Tanaka) %HRmax zones , the same display zone model `WorkoutsView` already uses for imported
     /// zone percentages, but computed here from the strap's own samples so a session WITHOUT imported
@@ -3404,12 +3423,7 @@ final class Repository: ObservableObject {
     /// never recorded it. `source` defaults to "" (⇒ the imported branch, the union) so a caller
     /// without a row keeps today's behaviour.
     func workoutZoneMinutes(from: Int, to: Int, zoneSet: HRZoneSet, source: String = "") async -> [Double]? {
-        guard to > from else { return nil }
-        let ids = Self.workoutHrDeviceIds(source: source, activeStrapId: deviceId,
-                                          importedIds: importedReadIds)
-        let samples = await hrSamples(deviceIds: ids, from: from, to: to)
-        guard !samples.isEmpty else { return nil }
-        let tiz = HRZones.timeInZone(samples, zoneSet: zoneSet)
+        guard let tiz = await workoutTime(from: from, until: to, source: source, zones: zoneSet) else { return nil }
         let minutes = tiz.seconds.map { $0 / 60.0 }
         return minutes.contains(where: { $0 > 0 }) ? minutes : nil
     }
@@ -3418,10 +3432,10 @@ final class Repository: ObservableObject {
     /// from the same heart-rate rows the workout's chart, zone split and Avg HR read (#856), or nil when the
     /// window carries no heart rate (the card then judges the workout by its average).
     func workoutEffortMinutes(_ row: WorkoutRow, maxHR: Double) async -> SimpleWorkoutRules.EffortMinutes? {
-        guard row.endTs > row.startTs else { return nil }
-        let ids = Self.workoutHrDeviceIds(source: row.source, activeStrapId: deviceId, importedIds: importedReadIds)
-        let samples = await hrSamples(deviceIds: ids, from: row.startTs, to: row.endTs)
-        return SimpleWorkoutRules.effortMinutes(samples: samples, maxHR: maxHR)
+        guard let bands = SimpleWorkoutRules.effortBands(maxHR: maxHR),
+              let time = await workoutTime(from: row.startTs, until: row.endTs, source: row.source, zones: bands)
+        else { return nil }
+        return SimpleWorkoutRules.effortMinutes(time: time)
     }
 
     /// The counted minutes of every workout the guideline card's week holds (`SimpleWorkoutRules.window(days: 7)`),

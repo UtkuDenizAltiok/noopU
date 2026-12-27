@@ -168,59 +168,105 @@ public enum HRZones {
         return values
     }
 
-    /// Compute time-in-zone (seconds) from a time-ordered HR stream.
-    ///
-    /// Each sample is credited with the duration until the next sample (the
-    /// "hold until next reading" convention). The final sample is credited with
-    /// the median inter-sample interval (so a constant-rate stream is fully
-    /// accounted for). Samples are sorted defensively by ts.
-    ///
-    /// - Parameters:
-    ///   - hr: time-ordered (or unordered) `[HRSample]`.
-    ///   - zoneSet: the zone definitions to bucket against.
-    public static func timeInZone(_ hr: [HRSample], zoneSet: HRZoneSet) -> TimeInZone {
-        let sorted = hr.sorted { $0.ts < $1.ts }
-        var zoneSeconds = [Double](repeating: 0, count: 5)
-        var below: Double = 0
-
-        guard !sorted.isEmpty else {
-            return TimeInZone(seconds: zoneSeconds, belowZone1: 0)
+    /// One reading owns at most its observed interval, clipped to [from, until).
+    /// A steady run of 30 s history can sit next to 1 Hz live data. A single
+    /// global cadence would either lose that history or fill gaps in the live run.
+    public static func timeInZone(_ hr: [HRSample], zoneSet: HRZoneSet,
+                                  from: Int? = nil, until: Int? = nil) -> TimeInZone {
+        var clock = ZoneClock(zoneSet: zoneSet, until: until)
+        let ordered = zip(hr, hr.dropFirst()).contains { $0.ts > $1.ts }
+            ? hr.sorted { $0.ts < $1.ts } : hr
+        for sample in ordered where sample.ts >= (from ?? .min) {
+            if let until, sample.ts >= until { break }
+            clock.append(sample)
         }
-
-        // Tail sample gets the median inter-sample gap so the series is fully counted.
-        let tailDuration = medianInterval(sorted)
-
-        for i in 0..<sorted.count {
-            let dur: Double
-            if i < sorted.count - 1 {
-                let gap = Double(sorted[i + 1].ts - sorted[i].ts)
-                // Guard against zero/negative or pathological gaps; cap at the median
-                // so a single huge wall-clock gap doesn't blow up one bucket.
-                dur = (gap > 0) ? min(gap, tailDuration) : tailDuration
-            } else {
-                dur = tailDuration
-            }
-            let z = zoneSet.zoneNumber(forBPM: Double(sorted[i].bpm))
-            if z >= 1 {
-                zoneSeconds[z - 1] += dur
-            } else {
-                below += dur
-            }
-        }
-        return TimeInZone(seconds: zoneSeconds, belowZone1: below)
+        return clock.finish()
     }
 
-    /// Median spacing between consecutive timestamps, restricted to plausible
-    /// (0, 300 s] gaps. Falls back to 1.0 s when no plausible gap exists.
-    static func medianInterval(_ sorted: [HRSample]) -> Double {
-        guard sorted.count >= 2 else { return 1.0 }
-        var gaps: [Double] = []
-        for i in 1..<sorted.count {
-            let g = Double(sorted[i].ts - sorted[i - 1].ts)
-            if g > 0 && g < 300 { gaps.append(g) }
+    /// Read ascending pages from the store, which uses an inclusive upper
+    /// endpoint. Keep the two pending readings across pages so neither a long
+    /// workout nor a change of sampling interval depends on the page size.
+    public static func workoutTimeInZone(
+        from: Int, until: Int, zoneSet: HRZoneSet,
+        read: (_ first: Int, _ last: Int, _ limit: Int) async -> [HRSample]?
+    ) async -> TimeInZone? {
+        guard from < until else { return nil }
+        var clock = ZoneClock(zoneSet: zoneSet, until: until)
+        let limit = 8_192
+        var cursor = from
+        while cursor < until {
+            guard !Task.isCancelled, let page = await read(cursor, until - 1, limit),
+                  !Task.isCancelled else { return nil }
+            // A union of several devices may yield more rows than the limit.
+            // Only this prefix is guaranteed complete for all owners.
+            for sample in page.prefix(limit) where sample.ts >= cursor && sample.ts < until {
+                clock.append(sample)
+            }
+            guard page.count >= limit else { break }
+            let last = page[limit - 1].ts
+            guard last >= cursor, last < until else { return nil }
+            cursor = last + 1
         }
-        guard !gaps.isEmpty else { return 1.0 }
-        gaps.sort()
-        return max(gaps[gaps.count / 2], 1.0)
+        let time = clock.finish()
+        return time.total > 0 ? time : nil
+    }
+
+    /// Infer a cadence only when two adjacent gaps agree (10% clock
+    /// tolerance, 60 s maximum). A lone gap cannot establish a hold.
+    /// Durations are whole seconds and no interval is counted twice.
+    private struct ZoneClock {
+        let zoneSet: HRZoneSet
+        let until: Int?
+        var seconds = [Double](repeating: 0, count: 5)
+        var below = 0.0
+        var current: HRSample?
+        var next: HRSample?
+        var older = 0
+        var previous = 0
+
+        mutating func append(_ sample: HRSample) {
+            if let last = next ?? current, sample.ts <= last.ts { return }
+            if let current, let next {
+                credit(current, to: next.ts, after: sample.ts)
+                self.current = next
+            }
+            if current == nil { current = sample } else { next = sample }
+        }
+
+        mutating func finish() -> TimeInZone {
+            if let current { credit(current, to: next?.ts, after: nil) }
+            if let next { credit(next, to: nil, after: nil) }
+            return TimeInZone(seconds: seconds, belowZone1: below)
+        }
+
+        /// A wide interval, including one overflowing from an invalid import,
+        /// cannot corroborate a cadence. 61 is a sentinel larger than every hold.
+        func gap(_ a: Int, _ b: Int?) -> Int {
+            guard let b, b > a else { return 61 }
+            let (delta, overflow) = b.subtractingReportingOverflow(a)
+            return overflow ? 61 : min(delta, 61)
+        }
+
+        func agree(_ a: Int, _ b: Int) -> Bool {
+            a > 0 && b > 0 && a <= 60 && b <= 60 && abs(a - b) <= min(a, b) / 10
+        }
+
+        mutating func credit(_ sample: HRSample, to: Int?, after: Int?) {
+            let step = gap(sample.ts, to)
+            let following = to.map { gap($0, after) } ?? 61
+            let hold: Int
+            if agree(step, previous) || agree(step, following) {
+                hold = step
+            } else {
+                hold = agree(previous, older) ? previous : 1
+            }
+            older = previous
+            previous = step
+            guard sample.bpm > 0 else { return }
+            let duration = Double(min(step, hold, gap(sample.ts, until)))
+            let zone = zoneSet.zoneNumber(forBPM: Double(sample.bpm))
+            if (1...5).contains(zone) { seconds[zone - 1] += duration }
+            else { below += duration }
+        }
     }
 }

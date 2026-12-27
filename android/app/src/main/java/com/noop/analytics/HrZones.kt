@@ -1,7 +1,9 @@
 package com.noop.analytics
 
 import com.noop.data.HrSample
-import kotlin.math.min
+import kotlin.math.abs
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /*
  * HrZones.kt — HR-max + 5 heart-rate zones and time-in-zone from an HR stream.
@@ -161,62 +163,108 @@ object HrZones {
         return values
     }
 
-    /**
-     * Compute time-in-zone (seconds) from a time-ordered HR stream.
-     *
-     * Each sample is credited with the duration until the next sample (the
-     * "hold until next reading" convention). The final sample is credited with
-     * the median inter-sample interval (so a constant-rate stream is fully
-     * accounted for). Samples are sorted defensively by ts.
-     *
-     * @param hr time-ordered (or unordered) HR samples.
-     * @param zoneSet the zone definitions to bucket against.
-     */
-    fun timeInZone(hr: List<HrSample>, zoneSet: HrZoneSet): TimeInZone {
-        val sorted = hr.sortedBy { it.ts }
-        val zoneSeconds = DoubleArray(5)
-        var below = 0.0
-
-        if (sorted.isEmpty()) {
-            return TimeInZone(seconds = zoneSeconds.toList(), belowZone1 = 0.0)
+    /** A single hold per second, clipped to the half-open workout clock.
+     * A local cadence handles 1 Hz live and 30 s history in the same stream. */
+    fun timeInZone(
+        hr: List<HrSample>,
+        zoneSet: HrZoneSet,
+        from: Long? = null,
+        until: Long? = null,
+    ): TimeInZone {
+        val clock = ZoneClock(zoneSet, until)
+        var last = Long.MIN_VALUE
+        val ordered = if (hr.any { s ->
+                val backwards = s.ts < last
+                last = s.ts
+                backwards
+            }) hr.sortedBy { it.ts } else hr
+        for (sample in ordered) {
+            if (from != null && sample.ts < from) continue
+            if (until != null && sample.ts >= until) break
+            clock.append(sample)
         }
-
-        // Tail sample gets the median inter-sample gap so the series is fully counted.
-        val tailDuration = medianInterval(sorted)
-
-        for (i in sorted.indices) {
-            val dur: Double = if (i < sorted.size - 1) {
-                val gap = (sorted[i + 1].ts - sorted[i].ts).toDouble()
-                // Guard against zero/negative or pathological gaps; cap at the median
-                // so a single huge wall-clock gap doesn't blow up one bucket.
-                if (gap > 0) min(gap, tailDuration) else tailDuration
-            } else {
-                tailDuration
-            }
-            val z = zoneSet.zoneNumber(sorted[i].bpm.toDouble())
-            if (z >= 1) {
-                zoneSeconds[z - 1] += dur
-            } else {
-                below += dur
-            }
-        }
-        return TimeInZone(seconds = zoneSeconds.toList(), belowZone1 = below)
+        return clock.finish()
     }
 
-    /**
-     * Median spacing between consecutive timestamps, restricted to plausible
-     * (0, 300 s) gaps. Falls back to 1.0 s when no plausible gap exists.
-     */
-    internal fun medianInterval(sorted: List<HrSample>): Double {
-        if (sorted.size < 2) return 1.0
-        val gaps = ArrayList<Double>()
-        for (i in 1 until sorted.size) {
-            val g = (sorted[i].ts - sorted[i - 1].ts).toDouble()
-            if (g > 0 && g < 300) gaps.add(g)
+    /** The DAO range is inclusive. Carry the clock across pages, including
+     * the two pending readings needed to confirm a cadence change. */
+    suspend fun workoutTimeInZone(
+        from: Long,
+        until: Long,
+        zoneSet: HrZoneSet,
+        read: suspend (first: Long, last: Long, limit: Int) -> List<HrSample>?,
+    ): TimeInZone? {
+        if (from >= until) return null
+        val clock = ZoneClock(zoneSet, until)
+        val limit = 8_192
+        var cursor = from
+        while (cursor < until) {
+            currentCoroutineContext().ensureActive()
+            val page = read(cursor, until - 1, limit) ?: return null
+            currentCoroutineContext().ensureActive()
+            // Only this prefix is guaranteed complete for every owner.
+            for (i in 0 until minOf(page.size, limit)) {
+                val sample = page[i]
+                if (sample.ts >= cursor && sample.ts < until) clock.append(sample)
+            }
+            if (page.size < limit) break
+            val last = page[limit - 1].ts
+            if (last < cursor || last >= until) return null
+            cursor = last + 1
         }
-        if (gaps.isEmpty()) return 1.0
-        gaps.sort()
-        return maxOf(gaps[gaps.size / 2], 1.0)
+        return clock.finish().takeIf { it.total > 0.0 }
+    }
+
+    /** Same two-gap confirmation, 10% tolerance and 60 s ceiling as Swift. */
+    private class ZoneClock(private val zoneSet: HrZoneSet, private val until: Long?) {
+        private val seconds = DoubleArray(5)
+        private var below = 0.0
+        private var current: HrSample? = null
+        private var next: HrSample? = null
+        private var older = 0
+        private var previous = 0
+
+        fun append(sample: HrSample) {
+            val head = current
+            val second = next
+            val last = second ?: head
+            if (last != null && sample.ts <= last.ts) return
+            if (head != null && second != null) {
+                credit(head, second.ts, sample.ts)
+                current = second
+            }
+            if (current == null) current = sample else next = sample
+        }
+
+        fun finish(): TimeInZone {
+            current?.let { credit(it, next?.ts, null) }
+            next?.let { credit(it, null, null) }
+            return TimeInZone(seconds.toList(), below)
+        }
+
+        private fun gap(a: Long, b: Long?): Int {
+            if (b == null || b <= a) return 61
+            val d = b - a
+            return if (d in 1L..60L) d.toInt() else 61
+        }
+
+        private fun agree(a: Int, b: Int) = a in 1..60 && b in 1..60 && abs(a - b) <= minOf(a, b) / 10
+
+        private fun credit(sample: HrSample, to: Long?, after: Long?) {
+            val step = gap(sample.ts, to)
+            val following = to?.let { gap(it, after) } ?: 61
+            val hold = when {
+                agree(step, previous) || agree(step, following) -> step
+                agree(previous, older) -> previous
+                else -> 1
+            }
+            older = previous
+            previous = step
+            if (sample.bpm <= 0) return
+            val duration = minOf(step, hold, gap(sample.ts, until)).toDouble()
+            val zone = zoneSet.zoneNumber(sample.bpm.toDouble())
+            if (zone in 1..5) seconds[zone - 1] += duration else below += duration
+        }
     }
 }
 

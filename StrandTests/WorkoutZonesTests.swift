@@ -1,5 +1,7 @@
 import XCTest
 import WhoopStore
+import WhoopProtocol
+import StrandAnalytics
 @testable import Strand
 
 /// Pins the Workouts HR-zone card's parsing/aggregation to the real stored shapes:
@@ -7,6 +9,29 @@ import WhoopStore
 /// {"zone1".."zone5"} for the same data — both must parse so a cache moved between
 /// platforms still renders. Mirrors the Android WorkoutZonesTest case-for-case.
 final class WorkoutZonesTests: XCTestCase {
+
+    @MainActor
+    func testLongWorkoutKeepsItsStartAndExcludesTheNextWorkout() async throws {
+        let store = try await WhoopStore.inMemory()
+        let id = "my-whoop"
+        try await store.upsertDevice(id: id, mac: nil, name: nil)
+        let repo = Repository(deviceId: id)
+        repo.setStoreForTesting(store)
+        let t = 1_780_000_000
+        let rows = (0...10_800).map { HRSample(ts: t + $0, bpm: $0 < 3600 || $0 == 10_800 ? 184 : 130) }
+        try await store.insert(Streams(hr: rows), deviceId: id)
+        let zoneSet = HRZones.zones(maxHR: 200)
+        let detail = await repo.workoutZoneMinutes(from: t, to: t + 10_800, zoneSet: zoneSet)
+        XCTAssertEqual(detail, [0, 120, 0, 0, 60])
+        let row = WorkoutRow(startTs: t, endTs: t + 10_800, sport: "Running", source: "whoop",
+                             durationS: 10_800, energyKcal: nil, avgHr: nil, maxHr: nil, strain: nil,
+                             distanceM: nil, zonesJSON: nil, notes: nil, steps: nil)
+        let counted = await repo.workoutEffortMinutes(row, maxHR: 200)
+        XCTAssertEqual(counted?.vigorous, 60)
+        XCTAssertEqual(counted?.moderate, 120)
+        let lastMinute = await repo.workoutZoneMinutes(from: t + 10_740, to: t + 10_800, zoneSet: zoneSet)
+        XCTAssertEqual(lastMinute, [0, 1, 0, 0, 0])
+    }
 
     func testParsesMacKeyShape() {
         XCTAssertEqual(WorkoutZones.percents(#"{"z1":12.5,"z5":4.5}"#), [12.5, 0, 0, 0, 4.5])

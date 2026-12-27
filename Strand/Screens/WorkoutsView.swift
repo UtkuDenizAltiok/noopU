@@ -126,6 +126,7 @@ struct WorkoutsView: View {
     @State private var recoveryTrend: [WorkoutRecoveryTrendPoint] = []
     /// S7: the last seven days' workouts' minutes at moderate and vigorous effort, counted from their own heart
     /// rate for Simple mode's guideline card (`SimpleWorkoutRules.effortMinutes`). Empty in the full view.
+    @State private var weekEffortFor: WeekEffortInput?
     @State private var weekEffort: [String: SimpleWorkoutRules.EffortMinutes] = [:]
 
     // MARK: - Filters + selection (#64)
@@ -188,6 +189,7 @@ struct WorkoutsView: View {
         // re-derived by `windowRows` here AND by `recoveryTrendRows` (via `recoveryTrendInputKey`, read on
         // every body pass as the `.task(id:)` argument) — the same unscoped filter run twice per pass.
         let resolved = effectiveRange
+        let effortInput = weekEffortTaskKey
         let unscopedRows = sessions(for: resolved)
         let trendRows = recoveryTrendRows(from: unscopedRows)
         return ScreenScaffold(title: "Workouts", subtitle: "All your workouts in one place, recorded by your strap or imported.",
@@ -234,7 +236,7 @@ struct WorkoutsView: View {
                     SimpleWorkoutWeekCard(
                         week: SimpleWorkoutRules.week(rows: allRows, now: Date(), calendar: .current,
                                                       maxHR: profile.effortHRmax, effort: weekEffort),
-                        maxHR: profile.effortHRmax, age: profile.age)
+                        maxHR: profile.effortHRmax, age: profile.age, counting: effortInput != weekEffortFor)
                     rangeBar(rows: windowRows, effectiveRange: resolved, showsFilters: false)
                     if let postLogNote { postLogBanner(postLogNote) }
                     effortHero(rows: windowRows, effectiveRange: resolved, groups: groups)
@@ -262,10 +264,11 @@ struct WorkoutsView: View {
             // out is one tap away here. Absent in the full view.
             if simpleModeStored { SimpleModeShowAllRow(showingAll: $showAll) }
         }
-        .task(id: "\(repo.refreshSeq)-\(simpleMode)") {
+        .task(id: "\(repo.deviceId)-\(repo.refreshSeq)-\(simpleMode)") {
             guard !usesPreviewRows else { return }
             // #797: read only the currently-loaded window (bounded on first paint), not the whole history.
             let r = await repo.workoutRows(days: loadedWindowDays ?? 4000)
+            guard !Task.isCancelled else { return }
             allRows = r
             let wasLoaded = loaded
             loaded = true
@@ -281,6 +284,7 @@ struct WorkoutsView: View {
             let toDay = todayDayString()
             let fromDate = Calendar.current.date(byAdding: .day, value: -100, to: Date()) ?? Date()
             let metrics = await repo.dailyMetrics(fromDay: Self.dayFormatter.string(from: fromDate), toDay: toDay)
+            guard !Task.isCancelled else { return }
             dailyKcal = Dictionary(metrics.compactMap { m in m.activeKcalEst.map { (m.day, $0) } },
                                    uniquingKeysWith: max)
         }
@@ -306,9 +310,9 @@ struct WorkoutsView: View {
             // Six months is offered in Simple mode only; the full view's nearest wider range takes over.
             if !simple && range == .half { range = .year }
         }
-        .task(id: weekEffortTaskKey) {
+        .task(id: effortInput) {
             // Only Simple mode's guideline card reads these; the full view pays nothing.
-            await loadWeekEffort()
+            await loadWeekEffort(effortInput)
         }
         .task(id: simpleMode ? "simple" : recoveryTrendInputKey(rows: trendRows)) {
             // Simple mode does not show the recovery trend, so it skips the per-session heart-rate reads too.
@@ -398,21 +402,33 @@ struct WorkoutsView: View {
         return String(localized: "last 90 days")
     }
 
-    /// The week's workouts the guideline card counts, with the maximum they are counted against, as the task's
-    /// identity: it reloads when a workout in the last seven days or the maximum changes, never in the full view.
-    private var weekEffortTaskKey: String {
-        guard simpleMode, let maxHR = profile.effortHRmax, maxHR > 0,
-              let window = SimpleWorkoutRules.window(days: 7, now: Date(), calendar: .current) else { return "" }
-        return allRows.filter { window.contains($0.startTs) }.map(SimpleWorkoutRules.effortKey)
-            .joined(separator: ",") + "@\(Int(maxHR.rounded()))"
+    /// Backfill and source changes can replace the entire heart-rate trace
+    /// without changing workout dates. Recount on those changes as well.
+    private struct WeekEffortInput: Equatable {
+        let owners: [String]
+        let refresh: Int
+        let maxHR: Double
+        let workouts: [String]
     }
 
-    /// Reads each of the week's workouts' heart rate once and counts its minutes at moderate and vigorous effort.
-    private func loadWeekEffort() async {
-        guard simpleMode else { weekEffort = [:]; return }
+    private var weekEffortTaskKey: WeekEffortInput? {
+        guard simpleMode, profile.age >= SimpleWorkoutRules.guidelineMinAge,
+              let maxHR = profile.effortHRmax, maxHR.isFinite, maxHR > 0,
+              let window = SimpleWorkoutRules.window(days: 7, now: Date(), calendar: .current) else { return nil }
+        let keys = allRows.filter { window.contains($0.startTs) }.map(SimpleWorkoutRules.effortKey)
+        guard !keys.isEmpty else { return nil }
+        return WeekEffortInput(owners: [repo.deviceId] + repo.importedReadIds, refresh: repo.refreshSeq,
+                               maxHR: maxHR, workouts: keys)
+    }
+
+    private func loadWeekEffort(_ input: WeekEffortInput?) async {
+        guard !Task.isCancelled else { return }
+        guard let input else { weekEffortFor = nil; weekEffort = [:]; return }
         let counted = await repo.weekEffortMinutes(rows: allRows, now: Date(), calendar: .current,
-                                                   maxHR: profile.effortHRmax)
-        if !Task.isCancelled { weekEffort = counted }
+                                                   maxHR: input.maxHR)
+        guard !Task.isCancelled, input == weekEffortTaskKey else { return }
+        weekEffort = counted
+        weekEffortFor = input
     }
 
     private func loadRecoveryTrend(rows: [WorkoutRow]) async {

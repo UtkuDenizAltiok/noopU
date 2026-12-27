@@ -210,6 +210,7 @@ struct SimpleWorkoutWeekCard: View {
     /// The maximum heart rate the workouts are judged against (`ProfileStore.effortHRmax`); nil without an age.
     let maxHR: Double?
     let age: Int
+    let counting: Bool
 
     var body: some View {
         NoopCard(tint: StrandPalette.effortColor) {
@@ -227,7 +228,8 @@ struct SimpleWorkoutWeekCard: View {
                 }
                 if age >= SimpleWorkoutRules.guidelineMinAge {
                     Divider().overlay(StrandPalette.hairline)
-                    guideline
+                    if counting { ProgressView().controlSize(.small) }
+                    else { guideline }
                 }
             }
         }
@@ -242,8 +244,8 @@ struct SimpleWorkoutWeekCard: View {
                 .foregroundStyle(StrandPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             if let maxHR, maxHR > 0 {
-                let reached = SimpleWorkoutRules.roundedMinutes(week.guidelineMinutes)
-                let met = reached >= SimpleWorkoutRules.guidelineMinutes
+                let reached = week.displayedMinutes
+                let met = week.goalReached
                 HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.space2) {
                     Image(systemName: met ? "checkmark.circle.fill" : "circle.dashed")
                         .font(StrandFont.footnote.weight(.semibold))

@@ -344,6 +344,19 @@ enum SimpleWorkoutRules {
 
         /// The guideline's own sum: each vigorous minute counts as two moderate ones.
         var guidelineMinutes: Double { moderateMinutes + 2 * vigorousMinutes }
+
+        /// Assess the actual total. A five-minute display step must never
+        /// tick the 150-minute box early. Allow only floating-point noise.
+        var goalReached: Bool {
+            guidelineMinutes.isFinite && guidelineMinutes + 1e-9 >= Double(SimpleWorkoutRules.guidelineMinutes)
+        }
+        var displayedMinutes: Int {
+            let rounded = SimpleWorkoutRules.roundedMinutes(guidelineMinutes)
+            if !goalReached, rounded >= SimpleWorkoutRules.guidelineMinutes {
+                return min(SimpleWorkoutRules.guidelineMinutes - 1, Int(guidelineMinutes + 1e-9))
+            }
+            return rounded
+        }
     }
 
     /// The calendar window of `days` days ending with today, as start times: from the start of the day `days − 1`
@@ -368,15 +381,23 @@ enum SimpleWorkoutRules {
     /// split uses, so an interval session's hard minutes count even when its average is low (S7). nil without
     /// readings or a maximum.
     static func effortMinutes(samples: [HRSample], maxHR: Double) -> EffortMinutes? {
-        guard maxHR > 0, !samples.isEmpty else { return nil }
+        guard let bands = effortBands(maxHR: maxHR) else { return nil }
+        let time = HRZones.timeInZone(samples, zoneSet: bands)
+        return time.total > 0 ? effortMinutes(time: time) : nil
+    }
+
+    static func effortBands(maxHR: Double) -> HRZoneSet? {
+        guard maxHR.isFinite, maxHR > 0, maxHR < Double(Int.max) else { return nil }
         let bpm = thresholdBPM(maxHR: maxHR)
-        let bands = HRZoneSet(zones: [
+        return HRZoneSet(zones: [
             HRZone(number: 1, lower: Double(bpm.moderate), upper: Double(bpm.vigorous),
                    lowerPct: moderateFraction * 100, upperPct: vigorousFraction * 100),
             HRZone(number: 5, lower: Double(bpm.vigorous), upper: maxHR,
                    lowerPct: vigorousFraction * 100, upperPct: 100),
         ], maxHR: maxHR, source: "who-effort")
-        let time = HRZones.timeInZone(samples, zoneSet: bands)
+    }
+
+    static func effortMinutes(time: TimeInZone) -> EffortMinutes {
         return EffortMinutes(moderate: time.seconds(inZone: 1) / 60, vigorous: time.seconds(inZone: 5) / 60)
     }
 
@@ -442,7 +463,7 @@ enum SimpleWorkoutRules {
 
     /// Minutes as the summary says them: to the nearest 5, since the effort behind them is an estimate.
     static func roundedMinutes(_ minutes: Double) -> Int {
-        guard minutes.isFinite, minutes > 0 else { return 0 }
+        guard minutes.isFinite, minutes > 0, minutes < Double(Int.max) / 2 else { return 0 }
         return Int((minutes / 5).rounded()) * 5
     }
 

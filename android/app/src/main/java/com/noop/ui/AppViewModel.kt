@@ -2239,10 +2239,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // #856: the same resolved ids the chart and Avg HR use. Binning a different strap's samples
         // than the curve plots would put three different answers on one card.
         val ids = WhoopRepository.workoutHrDeviceIds(source, rowDeviceId, deviceId)
-        val samples = runCatching { repository.hrSamplesFor(ids, from, to) }.getOrDefault(emptyList())
-        if (samples.isEmpty()) return null
         val zoneSet = profileStore.hrZoneSet
-        val tiz = com.noop.analytics.HrZones.timeInZone(samples, zoneSet)
+        val tiz = withContext(Dispatchers.Default) {
+            com.noop.analytics.HrZones.workoutTimeInZone(from, to, zoneSet) { first, last, limit ->
+                try {
+                    repository.hrSamplesFor(ids, first, last, limit)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        } ?: return null
         val minutes = tiz.seconds.map { it / 60.0 }
         return if (minutes.any { it > 0.0 }) minutes else null
     }

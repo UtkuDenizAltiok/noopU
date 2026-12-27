@@ -372,3 +372,20 @@ final class SimpleTrendsV6Tests: XCTestCase {
         XCTAssertEqual(SimpleWorkoutRules.guidelineMinAge, 18)
     }
 }
+
+extension SimpleTrendsV6Tests {
+    func testFiveMinuteRoundingCannotMeetTheAdultGuidelineEarly() {
+        func week(_ moderate: Double, _ vigorous: Double = 0) -> SimpleWorkoutRules.Week {
+            .init(count: 1, totalSeconds: 9000, previousCount: 0, moderateMinutes: moderate,
+                  vigorousMinutes: vigorous, withoutHeartRate: 0, strengthDays: 0)
+        }
+        XCTAssertFalse(week(147.5).goalReached)
+        XCTAssertEqual(week(147.5).displayedMinutes, 147)
+        XCTAssertFalse(week(149 + 59.0 / 60).goalReached)
+        XCTAssertEqual(week(149 + 59.0 / 60).displayedMinutes, 149)
+        XCTAssertFalse(week(0, 74 + 59.0 / 60).goalReached)
+        XCTAssertTrue(week(0, 75).goalReached)
+        XCTAssertTrue(week(150.0.nextDown).goalReached)
+        XCTAssertEqual(week(150).displayedMinutes, 150)
+    }
+}
