@@ -581,7 +581,7 @@ private struct RecoveryContributorsSection: View {
     @EnvironmentObject var repo: Repository
 
     var body: some View {
-        let today = BodyVitalSigns.logicalDayKey(Date())
+        let today = BodyVitalSigns.readingDayKey(Date(), days: repo.days)
         if let row = ChargeBreakdownWiring.nightReadings(repo.days, through: today) {
             NightReadingsCard(row: row, offerBreakdown: true)
         }
@@ -602,7 +602,7 @@ struct NightReadingsCard: View {
     }
 
     var body: some View {
-        let today = BodyVitalSigns.logicalDayKey(Date())
+        let today = BodyVitalSigns.readingDayKey(Date(), days: repo.days)
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Your readings", overline: "Sleep",
                           trailing: TodayView.lastChargeDateFmt(row.day, relativeTo: today))
@@ -1343,9 +1343,12 @@ private struct VitalsSection: View {
     @State private var hrvOverCountByDay: [String: Double] = [:]   // #1118
 
     var body: some View {
+        let now = Date()
+        let sources = repo.vitalMetricRows
         let readings = BodyVitalSigns.readings(
-            sourceRows: repo.vitalMetricRows,
+            sourceRows: sources,
             temperatureUnit: temperatureUnit,
+            now: now,
             spo2CandidateByDay: spo2CandidateByDay,
             hrvOverCountByDay: hrvOverCountByDay,
             skinTempPreferred: SkinTempDisplay.Kind(rawValue: skinTempDisplayRaw) ?? .absolute   // #1846
@@ -1354,7 +1357,10 @@ private struct VitalsSection: View {
         // like the stack's other sections. The full view: the tile grid, unchanged.
         VStack(alignment: .leading, spacing: simple ? NoopMetrics.sectionGap : NoopMetrics.gap) {
             if simple {
-                let rows = SimpleHealthRules.rows(readings, todayKey: BodyVitalSigns.logicalDayKey(Date()))
+                let today = BodyVitalSigns.readingDayKey(now) { key in
+                    sources.contains { $0.metric.day == key && $0.metric.totalSleepMin != nil }
+                }
+                let rows = SimpleHealthRules.rows(readings, todayKey: today)
                 SimpleHealthVerdict(rows: rows)
                 SimpleVitalRowsCard(readings: readings, rows: rows, fahrenheit: temperatureUnit == .fahrenheit)
             } else {

@@ -423,15 +423,13 @@ extension SleepModel {
     static func metric(days: [DailyMetric], now: Date = Date(),
                        _ transform: (DailyMetric) -> Double?) -> Metric {
         // One logical day anchors the whole pass even at the 04:00 boundary.
-        let todayKey = BodyVitalSigns.logicalDayKey(now)
+        let todayKey = BodyVitalSigns.readingDayKey(now, days: days)
         let points = days.compactMap { d -> (day: String, value: Double)? in
             guard Baselines.isReadingDay(d.day, through: todayKey),
                   let v = transform(d), v.isFinite else { return nil }
             return (d.day, v)
         }
         let series = points.map(\.value)
-        // `BodyVitalSigns.logicalDayKey` rather than `Repository.logicalDayKey`: same 04:00 boundary,
-        // but self-contained, so this stays pure and independent of the @MainActor Repository.
         let fresh = Baselines.freshestCarried(points, todayKey: todayKey)
         // #1946: track the day the carried value came from so the tile can stamp it. nil when there is
         // no carried value, or when the carried value IS today's own (no stamp needed for today's read).

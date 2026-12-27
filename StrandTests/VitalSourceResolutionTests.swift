@@ -155,6 +155,20 @@ final class VitalSourceResolutionTests: XCTestCase {
         XCTAssertEqual(BodyVitalSigns.latestDayLabel(readings), BodyVitalReading.dayLabel("2026-06-12"))
     }
 
+    func testBeforeFourOnlyARealNewNightAdvancesLatestReadings() {
+        let now = localNoon(day: "2026-06-13").addingTimeInterval(-10 * 3600)
+        for banked in [false, true] {
+            let days = [daily(day: "2026-06-12", totalSleepMin: 410, respRateBpm: 14.1),
+                        daily(day: "2026-06-13", totalSleepMin: banked ? 380 : nil, respRateBpm: 15.5)]
+            let all = BodyVitalSigns.readings(
+                sourceRows: days.map { SourcedDailyMetric(metric: $0, source: .noopComputed) },
+                temperatureUnit: .celsius, now: now)
+            let expected = banked ? 15.5 : 14.1
+            XCTAssertEqual(all.first { $0.key == "resp" }?.value, expected)
+            XCTAssertEqual(SleepModel.metric(days: days, now: now) { $0.respRateBpm }.latest, expected)
+        }
+    }
+
     func testLatestVitalStopsAtTheRequestedDay() throws {
         let days = [daily(day: "2026-02-27", respRateBpm: 14.1),
                     daily(day: "2026-02-29", respRateBpm: 30),

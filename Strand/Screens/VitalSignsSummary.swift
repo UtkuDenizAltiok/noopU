@@ -152,7 +152,9 @@ enum BodyVitalSigns {
                          // #1846: the Settings lead-with choice, so this tile agrees with Today and the
                          // detail screen. A setting that reaches two of three surfaces is worse than none.
                          skinTempPreferred: SkinTempDisplay.Kind = .absolute) -> [BodyVitalReading] {
-        let logicalDay = logicalDayKey(now)
+        let logicalDay = readingDayKey(now) { key in
+            sourceRows.contains { $0.metric.day == key && $0.metric.totalSleepMin != nil }
+        }
         // One upper date bound for values, ranges and trails. The carry helper below
         // checks the lower edge only, so clock errors must be removed here.
         let eligible = sourceRows.filter { Baselines.isReadingDay($0.metric.day, through: logicalDay) }
@@ -517,10 +519,19 @@ enum BodyVitalSigns {
         readings.compactMap(\.day).max().map(BodyVitalReading.dayLabel)
     }
 
-    /// The LOGICAL local day for `now` (rolls at 04:00 local). Self-contained so this helper stays pure
-    /// and independent of the @MainActor Repository — same boundary, mirrored here for the readings build.
-    static func logicalDayKey(_ now: Date, rolloverHour: Int = 4) -> String {
-        localDayFormatter.string(from: now.addingTimeInterval(-Double(rolloverHour) * 3_600))
+    static func logicalDayKey(_ now: Date, rolloverHour: Int = DisplayDayClock.hour) -> String {
+        localDayFormatter.string(from: DisplayDayClock.date(now, rolloverHour: rolloverHour))
+    }
+
+    /// Use the same early-night exception as Today. Avoid searching the history after 04:00.
+    static func readingDayKey(_ now: Date, hasSleep: (String) -> Bool) -> String {
+        let logical = logicalDayKey(now)
+        let local = localDayFormatter.string(from: now)
+        return local != logical && hasSleep(local) ? local : logical
+    }
+
+    static func readingDayKey(_ now: Date, days: [DailyMetric]) -> String {
+        readingDayKey(now) { key in days.contains { $0.day == key && $0.totalSleepMin != nil } }
     }
 
     private static let localDayFormatter: DateFormatter = {

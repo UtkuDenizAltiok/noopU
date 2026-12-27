@@ -255,6 +255,7 @@ internal fun vitalsFor(
     // #1846: the Settings lead-with choice. Travels like tempUnit so the Health tile agrees with Today
     // and the detail screen — a setting that reaches two of three surfaces is worse than none.
     skinTempPreferred: SkinTempDisplay.Kind = SkinTempDisplay.Kind.ABSOLUTE,
+    readingThrough: String = readingDayKey(days),
 ): List<Vital> {
     val todayKey = d?.day
     val oxygen = oxygenReading(d, spo2CandidateByDay, spo2ToggleOn)
@@ -424,7 +425,7 @@ internal fun vitalsFor(
             // #2335: say WHY the tile is blank when NOOP knows. The #1118 caveat below cannot answer
             // this: it decorates a value that IS shown, and the over-count verdict is the very thing
             // that blanks the value, so on the reported night there is no row for it to attach to.
-            missingCaption = if (hrvBlankedByOverCount(hrvOverCountByDay))
+            missingCaption = if (hrvBlankedByOverCount(hrvOverCountByDay, readingThrough))
                 uiString(R.string.l10n_health_screen_over_reports_r_r_so_no_9d050d53)
             else "No HRV value",
             value = d?.avgHrv, format = { it.roundToInt().toString() },
@@ -520,11 +521,11 @@ internal fun latestVitals(
     // and the detail screen — a setting that reaches two of three surfaces is worse than none.
     skinTempPreferred: SkinTempDisplay.Kind = SkinTempDisplay.Kind.ABSOLUTE,
 ): List<Vital> {
-    val through = logicalDayKeyNow()
+    val through = readingDayKey(days)
     val eligible = eligibleVitalRows(days, through)
     return latestVitalTiles(eligible, through, spo2CandidateByDay, spo2ToggleOn) { row ->
         vitalsFor(row, eligible, tempUnit, spo2CandidateByDay, spo2ToggleOn,
-            hrvOverCountByDay, skinTempPreferred).associateBy { it.key }
+            hrvOverCountByDay, skinTempPreferred, through).associateBy { it.key }
     }
 }
 

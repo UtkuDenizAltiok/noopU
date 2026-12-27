@@ -14,12 +14,9 @@ import java.time.ZonedDateTime
  * morning the dashboard would look up a brand-new calendar day that has no banked row yet and blank
  * out — even though the user is still in the same wear/sleep cycle as the previous evening (#144).
  *
- * The logical day rolls at [rolloverHour] (04:00 LOCAL) instead: it is the calendar date of
- * `now - rolloverHour hours`, so the small hours after midnight still resolve to the PRIOR calendar
- * date's row. This is a PRESENTATION-layer remap only — used purely to pick which stored row is
- * "Today" and to anchor the Today HR-trend window. Stored row keys are never rewritten (they stay
- * keyed on their own true calendar date), so the blast radius is deliberately tiny. An explicit
- * date label stays visible under the header so the remap is always honest.
+ * Select by the local wall clock, including in shorter and longer days. Elapsed hours
+ * can move this boundary by the size of an offset change. The result is only used for
+ * presentation. All stored rows keep their original dates.
  *
  * Pure + injectable so [LogicalDayTest] can pin the boundaries:
  *  - 23:59 → same calendar day (still the evening's logical day)
@@ -29,7 +26,19 @@ import java.time.ZonedDateTime
 internal fun logicalDay(
     now: ZonedDateTime,
     rolloverHour: Int = LOGICAL_DAY_ROLLOVER_HOUR,
-): LocalDate = now.minusHours(rolloverHour.toLong()).toLocalDate()
+): LocalDate = if (now.hour >= rolloverHour) now.toLocalDate()
+    else now.toLocalDate().atStartOfDay(now.zone).minusNanos(1).toLocalDate()
+
+/** Match resolveTodayRow when a finished sleep has already been recorded before 04:00. */
+internal fun readingDayKey(
+    days: List<DailyMetric>,
+    now: ZonedDateTime = ZonedDateTime.now(),
+): String {
+    val logical = logicalDay(now).toString()
+    val local = now.toLocalDate().toString()
+    return if (logical != local && days.lastOrNull { it.day == local && it.totalSleepMin != null } != null)
+        local else logical
+}
 
 /** Convenience overload for the live call sites: the logical day for the current instant in [zone]. */
 internal fun logicalDayNow(

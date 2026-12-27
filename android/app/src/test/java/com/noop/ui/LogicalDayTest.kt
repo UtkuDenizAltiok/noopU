@@ -4,6 +4,7 @@ import com.noop.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -34,6 +35,35 @@ class LogicalDayTest {
         assertNull(chargeForAdvice(row, date, true, true))
         assertNull(chargeForAdvice(row, "2026-03-25", true, false))
         assertNull(chargeForAdvice(row.copy(recovery = Double.NaN), date, true, false))
+    }
+
+    @Test
+    fun earlyReadingsNeedANewNight() {
+        val prior = DailyMetric(deviceId = "fixture", day = "2026-06-11", totalSleepMin = 410.0, respRateBpm = 14.1)
+        for (banked in listOf(false, true)) {
+            val today = prior.copy(day = "2026-06-12", totalSleepMin = if (banked) 380.0 else null, respRateBpm = 15.5)
+            val days = listOf(prior, today)
+            val through = readingDayKey(days, at(2, 0))
+            assertEquals(if (banked) today.day else prior.day, through)
+            assertEquals(if (banked) 15.5 else 14.1, metric(days, through) { it.respRateBpm }.latest!!, 0.0)
+        }
+    }
+
+    @Test
+    fun wallClockAcrossTwoYearsMatchesSwiftAndCalendarReference() {
+        var count = 0
+        var hash = 0L
+        for (name in listOf("UTC", "America/New_York", "America/Los_Angeles", "Europe/Berlin", "Asia/Kathmandu",
+            "Australia/Lord_Howe", "America/Santiago", "Pacific/Auckland")) {
+            val location = ZoneId.of(name)
+            for (ts in 1704067200L until 1767225600L step 900L) {
+                val date = logicalDay(Instant.ofEpochSecond(ts).atZone(location))
+                hash = hash * 31 + date.toEpochDay()
+                count++
+            }
+        }
+        assertEquals(561408, count)
+        assertEquals("f73dd7932a09d17b", hash.toULong().toString(16))
     }
 
     private val zone = ZoneId.of("UTC")

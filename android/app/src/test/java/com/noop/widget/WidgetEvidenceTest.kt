@@ -45,7 +45,25 @@ class WidgetEvidenceTest {
             }
         }
         assertEquals(10_080, count)
-        assertEquals("4224523454139991909", hash.toString())
+        assertEquals("1952011281482216581", hash.toString())
+    }
+
+    @Test
+    fun localFourExpiresTheEarlierDayAcrossOffsetChanges() {
+        for ((name, date) in listOf("Europe/Berlin" to "2026-03-29", "Europe/Berlin" to "2026-10-25",
+            "Australia/Lord_Howe" to "2026-04-05", "Australia/Lord_Howe" to "2026-10-04",
+            "America/Santiago" to "2026-09-06")) {
+            val zone = ZoneId.of(name)
+            val day = java.time.LocalDate.parse(date)
+            val previous = day.minusDays(1).toString()
+            val end = day.atTime(4, 0).atZone(zone).toInstant().toEpochMilli()
+            val before = WidgetReadings(end - 1, zone)
+            val after = WidgetReadings(end, zone)
+            assertTrue(name, before.acceptsScore(previous, end - 1))
+            assertFalse(name, after.acceptsScore(previous, end - 1))
+            assertTrue(name, before.acceptsScore(date, end - 1))
+            assertTrue(name, after.acceptsScore(date, end - 1))
+        }
     }
 
     @Test

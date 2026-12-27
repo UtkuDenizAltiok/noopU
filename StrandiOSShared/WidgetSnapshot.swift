@@ -271,8 +271,6 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// Match Repository.logicalDay exactly, even on a daylight-saving transition. A new banked
     /// night can select the civil day before the four-hour boundary. Only the publisher knows that
     /// exception, so a stored score must belong to one of these two keys.
-    private static let rollover: TimeInterval = 4 * 3_600
-
     private static func key(_ date: Date, calendar: Calendar) -> String {
         var gregorian = Calendar(identifier: .gregorian)
         gregorian.timeZone = calendar.timeZone
@@ -282,10 +280,10 @@ public struct WidgetSnapshot: Codable, Equatable {
 
     private func scoreExpiry(at date: Date, calendar: Calendar) -> Date? {
         guard let scoreDay, updated <= date else { return nil }
-        let anchor = scoreDay == Self.key(date, calendar: calendar) ? date : date.addingTimeInterval(-Self.rollover)
+        let anchor = scoreDay == Self.key(date, calendar: calendar) ? date : DisplayDayClock.date(date, calendar: calendar)
         guard scoreDay == Self.key(anchor, calendar: calendar),
-              let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: anchor)) else { return nil }
-        return tomorrow.addingTimeInterval(Self.rollover)
+              let tomorrow = calendar.dateInterval(of: .day, for: anchor)?.end else { return nil }
+        return DisplayDayClock.boundary(on: tomorrow, calendar: calendar)
     }
 
     /// Compact faces have no room to explain a carry. Leave old fields empty. The dated history
@@ -400,7 +398,7 @@ public struct WidgetSnapshot: Codable, Equatable {
         guard let previous else { return true }
         return previous.updated > now
             || !calendar.isDate(previous.updated, inSameDayAs: now)
-            || !calendar.isDate(previous.updated.addingTimeInterval(-rollover),
-                                inSameDayAs: now.addingTimeInterval(-rollover))
+            || !calendar.isDate(DisplayDayClock.date(previous.updated, calendar: calendar),
+                                inSameDayAs: DisplayDayClock.date(now, calendar: calendar))
     }
 }

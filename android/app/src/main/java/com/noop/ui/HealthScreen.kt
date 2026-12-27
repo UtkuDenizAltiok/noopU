@@ -124,7 +124,7 @@ fun HealthScreen(
     val chargeBaselines by vm.chargeBaselines.collectAsStateWithLifecycle()
     // Full merged daily history — feeds the personal-baseline banding of the vitals grid.
     val days by vm.recentDays.collectAsStateWithLifecycle()
-    val todayKey = logicalDayKeyNow()
+    val todayKey = readingDayKey(days)
     val latestNight = remember(days, todayKey) { nightReadings(days, todayKey) }
     // v5 skin-temp suite engine results (Cycle / Body clock / Illness heads-up), recomputed each
     // analytics pass and published by the ViewModel. Cycle awareness gates on its opt-in pref.

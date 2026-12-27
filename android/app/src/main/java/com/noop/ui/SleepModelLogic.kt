@@ -140,7 +140,7 @@ internal fun buildSleepModel(
     sessions: List<SleepSession> = emptyList(),
     // Today's logical-day key, the anchor for each tile's staleness bound (see [metric]). Injectable so
     // tests can pin the clock instead of depending on the day they happen to run.
-    todayKey: String = logicalDayKeyNow(),
+    todayKey: String = readingDayKey(days),
     // #1821: the reader's chosen clock. Defaults to 24h, which is what every one of these labels was
     // hardcoded to before the setting existed, so tests and any caller not yet updated keep their old
     // output rather than silently flipping.
@@ -331,7 +331,7 @@ internal fun fallbackSleepModel(
     imported: ImportedSleepSeries = ImportedSleepSeries(),
     napSleepMinByDay: Map<String, Double> = emptyMap(),
     sessions: List<SleepSession> = emptyList(),
-    todayKey: String = logicalDayKeyNow(),
+    todayKey: String = readingDayKey(days),
     is24h: Boolean = true,   // #1821, threaded to the hero's clock label
 ): SleepModel? {
     val anchorDay = days.lastOrNull {
@@ -403,7 +403,7 @@ internal suspend fun buildHostedSleepModel(
  */
 internal fun metric(
     days: List<DailyMetric>,
-    todayKey: String = logicalDayKeyNow(),
+    todayKey: String = readingDayKey(days),
     transform: (DailyMetric) -> Double?,
 ): Metric {
     val points = days.mapNotNull { d ->

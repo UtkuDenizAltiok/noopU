@@ -207,20 +207,39 @@ final class WidgetReadingTests: XCTestCase {
         XCTAssertTrue(WidgetSnapshot.renderedContentChanged(from: snap, to: sample(earlier)))
     }
 
+    /// Both clock changes move the elapsed duration, never the displayed 04:00.
+    @MainActor
     func testLogicalDayMatchesTodayAtBothClockChangesWithZeroEffort() throws {
-        var berlin = Calendar(identifier: .gregorian)
-        berlin.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
-        for (month, day, prior, hour) in [(3, 29, "2026-03-28", 5), (10, 25, "2026-10-24", 3)] {
-            let start = try XCTUnwrap(berlin.date(from: DateComponents(year: 2026, month: month, day: day)))
-            let end = start.addingTimeInterval(4 * 3600)
-            XCTAssertEqual(berlin.component(.hour, from: end), hour)
+        let cases = [("Europe/Berlin", 3, 29, "2026-03-28", 10_800),
+                     ("Europe/Berlin", 10, 25, "2026-10-24", 18_000),
+                     ("Australia/Lord_Howe", 4, 5, "2026-04-04", 16_200),
+                     ("Australia/Lord_Howe", 10, 4, "2026-10-03", 12_600),
+                     ("America/Santiago", 9, 6, "2026-09-05", 10_800)]
+        for (zone, month, day, prior, elapsed) in cases {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = try XCTUnwrap(TimeZone(identifier: zone))
+            let end = try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: month, day: day, hour: 4)))
+            let start = cal.startOfDay(for: end)
+            XCTAssertEqual(Int(end.timeIntervalSince(start)), elapsed, zone)
+            let justBefore = end.addingTimeInterval(-1)
+            let priorStart = cal.startOfDay(for: start.addingTimeInterval(-1))
+            XCTAssertEqual(Repository.logicalDayStart(justBefore, calendar: cal), priorStart, zone)
+            XCTAssertEqual(Repository.logicalDayStart(end, calendar: cal), start, zone)
             var snap = sample(start)
             snap.scoreDay = prior
             snap.effort = 0
-            XCTAssertEqual(snap.forDisplay(at: end.addingTimeInterval(-1), calendar: berlin).effort, 0)
-            XCTAssertNil(snap.forDisplay(at: end, calendar: berlin).effort)
-            XCTAssertTrue(snap.timelineDates(from: start, calendar: berlin).contains(end))
-            XCTAssertTrue(WidgetSnapshot.liveUpdateRequiresFullBuild(previous: snap, now: end, calendar: berlin))
+            XCTAssertEqual(snap.forDisplay(at: justBefore, calendar: cal).effort, 0, zone)
+            XCTAssertNil(snap.forDisplay(at: end, calendar: cal).effort, zone)
+            XCTAssertTrue(snap.timelineDates(from: start, calendar: cal).contains(end), zone)
+            XCTAssertFalse(WidgetSnapshot.liveUpdateRequiresFullBuild(previous: snap, now: justBefore, calendar: cal), zone)
+            XCTAssertTrue(WidgetSnapshot.liveUpdateRequiresFullBuild(previous: snap, now: end, calendar: cal), zone)
+            var priorNight = sample(start.addingTimeInterval(-7200))
+            priorNight.scoreDay = prior
+            XCTAssertTrue(priorNight.timelineDates(from: priorNight.updated, calendar: cal).contains(end), zone)
+            // A new local row already banked before 04:00 remains visible across the change.
+            snap.scoreDay = String(format: "2026-%02d-%02d", month, day)
+            XCTAssertEqual(snap.forDisplay(at: justBefore, calendar: cal).effort, 0, zone)
+            XCTAssertEqual(snap.forDisplay(at: end, calendar: cal).effort, 0, zone)
         }
     }
 
@@ -314,7 +333,7 @@ final class WidgetReadingTests: XCTestCase {
     func testOvernightEvidenceMatchesAndroidAcrossClocksAndMissingDays() {
         let (count, hash) = Self.overnightEvidenceTrace()
         XCTAssertEqual(count, 10_080)
-        XCTAssertEqual(hash, 4_224_523_454_139_991_909)
+        XCTAssertEqual(hash, 1_952_011_281_482_216_581)
     }
 
     func testUndatedWidgetUsesOnlySelectedDayAndRestFromThatDay() throws {
