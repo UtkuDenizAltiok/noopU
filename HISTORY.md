@@ -1,5 +1,18 @@
 # History
 
+- **27 Dec — dated Readiness, the reason for today's suggestion and sync status.**
+  [The review](audits/dated-readiness-2026-12-27.md) covers the earlier-day regression, actual
+  comparison lengths, Simple mode, Loop0 and the priority of current transfer problems. Swift
+  and Kotlin agreed on 4,096 histories. A separate Python check matched Swift on 7,680 cases.
+  Both temporary phones showed the reason, guide and compatible range after the steady-week fix.
+  Full local checks, [Android](https://github.com/UtkuDenizAltiok/noop/actions/runs/52163053330)
+  and [all 11 Swift jobs](https://github.com/UtkuDenizAltiok/noop/actions/runs/52163053385)
+  passed. Retried only capacity failures. The [combined release](https://github.com/UtkuDenizAltiok/noop/actions/runs/52163054255)
+  delivered iPhone 448, Mac 204 and both Android 563 builds from `8b1007ba8`. Verified all five
+  public downloads against the workflow artifacts and the unchanged workbook, including the
+  23,536,733-byte IPA and feed at `8b9b938c1`. Cleared 7,157,828 KiB of compiler output.
+  Rechecked the isolated older-step control without changing stored history. No hardware test.
+
 - **27 Dec — overnight evidence, workout timing and live readings.**
   [The review](audits/overnight-evidence-2026-12-27.md) covers timed beat gaps, pauses,
   recovery after interruption, widget dates, active bands and startup. Full local verification,

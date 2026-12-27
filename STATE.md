@@ -4,19 +4,18 @@ Updated **27 Dec 2026**. Current facts and unfinished work only; finished work i
 
 ## Now
 
-- [ ] [Revised candidate 8b1007ba8](https://github.com/UtkuDenizAltiok/noop/commit/8b1007ba8)
-  passed full verification, the Release app and widget, [Android CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52160757970)
-  and two six-screen simulator walks. Now on main. The [shared build](https://github.com/UtkuDenizAltiok/noop/actions/runs/52163054255)
-  was requested once. Do not duplicate it.
-  Inspect all hosted files and reconcile the AltStore sizes before announcing 448.
-  The previous set and metadata are available under `quality-448/prior` and `quality-448/prior.json`.
-
 **Verified 27 Dec.** The [shared release](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest)
-now contains iPhone 447, Mac 203 and both Android 562 packages from `5b87740d0`.
-The previous release was verified at `58c4c2222` before main advanced to the next candidate.
-All checks on the build passed, including the 11 hosted Swift jobs after capacity retries.
-The [dated readiness work](audits/dated-readiness-2026-12-27.md) is in progress on `codex/dated-readiness`. The full public set is retained
-under `quality-447/hosted`.
+contains iPhone 448 with its widget, universal Mac 204, Android 563 in both variants and the unchanged
+Lift Log template. The [GitHub build](https://github.com/UtkuDenizAltiok/noop/actions/runs/52163054255)
+rebuilt all four apps from `8b1007ba8`. All five public downloads, main, tag, release target and
+AltStore feed were verified at `8b9b938c1`. Only two feed sizes changed after packaging. The verified
+set is in the project cache under `quality-448/hosted`. Both temporary phones and the reproducible
+build products were removed. There is no pending publication.
+
+[Readiness, Simple Today and sync status](audits/dated-readiness-2026-12-27.md) includes the Loop0
+comparison and two independent checks of calendar handling. Preserve the difference between a missing
+day and a measured zero. A completion time does not establish continuous history. Keep the current
+radio timing. There was no live band test.
 
 **Product priority, reaffirmed 14 Dec.** [Simple mode](features/simple-mode.md) should answer the
 wearer's question in plain words first. Today gives one clear suggestion for the day, explains why and
@@ -33,8 +32,8 @@ developer ZIP after a few nights. Keep personal files and their findings private
 Install over the existing iPhone app in AltStore with the same Apple ID. Keep the widget.
 Open NOOP once after installing. Windows runs developer tests only.
 
-See [the latest review](audits/overnight-evidence-2026-12-27.md) for overnight readings,
-workout timing, startup, widgets and the open readiness question.
+See [the earlier review](audits/overnight-evidence-2026-12-27.md) for overnight readings,
+workout timing, startup, widgets and the original readiness reproduction.
 
 The [sync review](audits/sync-and-battery-2026-12-25.md) reviews connection and history handling
 alongside seven other projects. The app now uses the newest valid battery readings, refreshes Stress on
@@ -74,10 +73,9 @@ a single empty transfer.
 
 ### Open work, in order
 
-1. **Readiness by date and plain-language guidance.** Unshipped. [Tests and evidence](audits/dated-readiness-2026-12-27.md).
-   The Apple and Android failures were reproduced before changing the engines. The optimized replay
-   now passes. Check the 4,096-case digest on Android and inspect Simple Today before release.
-2. **Sync, steps and sleep feedback**
+1. **Sync, steps and sleep feedback**
+   - [Build 448](audits/dated-readiness-2026-12-27.md) gives current transfer problems priority
+     over a saved completion time. Test only with volunteered evidence for actual radio behavior.
    - [Build 446](audits/sync-and-battery-2026-12-25.md) separates a saved transfer time from a new
      completion. Today, Sleep and optional check-ins now include the dashboard refresh after transfer.
      The [synthetic restart](audits/overnight-evidence-2026-12-27.md#what-the-screen-can-say-after-a-disconnect)
@@ -91,19 +89,19 @@ a single empty transfer.
    - [Cycle boundaries](audits/measurement-continuity-2026-12-25.md) still differ from Sleep on
      wholly daytime blocks with no learned schedule. Protect explicit naps. Test overnight schedule
      changes and changes of time zone before weakening that distinction.
-3. **F11, one-decimal parity** (cosmetic): 97 Swift and 80 Kotlin sites print one-decimal figures; at a value just
+2. **F11, one-decimal parity** (cosmetic): 97 Swift and 80 Kotlin sites print one-decimal figures; at a value just
    under a half (0.15 is stored as 0.1499…) Swift's `%.1f` and Java's `String.format` can print different last
    digits. No score or stored value is affected; the iPhone shows the Swift side. Pair the shared figures, one
    rounding helper per platform with an oracle, Android first where only its text differs. The site list is
    regenerated with `grep -rn '%.1f'` over the app targets and `android/app/src/main`.
-4. **Full-view follow-up.** Repeat F1, F13, F2 and F5 on Android and check the remaining surfaces against
+3. **Full-view follow-up.** Repeat F1, F13, F2 and F5 on Android and check the remaining surfaces against
    the Apple [dated-reading changes](audits/morning-evidence-2026-12-25.md). F3 (Health's different
    contributor baseline), F6 (Stress chip truncation), F16 (wrist-alert settings), F18 (Live Sessions
    background ticking) and F21 (sleep trend average) remain to be checked. See
    [Simple mode](features/simple-mode.md) for the v5 findings.
-5. **The Android twin of Simple mode** and `noop.simpleMode` in the `.noopbak` whitelist on both platforms
+4. **The Android twin of Simple mode** and `noop.simpleMode` in the `.noopbak` whitelist on both platforms
    (Simple mode is iOS-only today). Large; plan it in steps like v6.
-6. **The handbook's old history (owner's choice).** The pages on GitHub are clean since 27 Nov, but the `handbook`
+5. **The handbook's old history (owner's choice).** The pages on GitHub are clean since 27 Nov, but the `handbook`
    branch's older commits still hold the personal details that were removed. The owner said yes, but the agent's
    safety check refuses rewriting public history. The local branch `handbook-clean` holds the same files as one
    clean commit (the full old history is in the private `backups/`). The owner can replace the branch himself in
@@ -111,7 +109,7 @@ a single empty transfer.
    origin handbook-clean:handbook && git reset --soft handbook-clean` (recreate `handbook-clean` from the current
    tree first if the handbook changed since: `git branch -f handbook-clean $(git commit-tree HEAD^{tree} -m "…")`).
    GitHub keeps unreachable old commits for a while; only GitHub support can purge them, on his request.
-7. **Needs evidence first:** S13 (a nocturnal norm for resting heart rate and RMSSD by age, Backlog); W2 (the
+6. **Needs evidence first:** S13 (a nocturnal norm for resting heart rate and RMSSD by age, Backlog); W2 (the
    heart rate warning's on/off at the limit, only if it annoys in real use); Vitality's regularity input.
 
 ## Where everything is
@@ -133,6 +131,13 @@ a single empty transfer.
 
 ## Next safe action
 
-From `app/` run `bash dist/tools/checkpoint.sh status --net`. Reconcile GitHub run 52163054255
-with main, tag, release target and assets. Check the other jobs and the logs in
-`~/Library/Caches/noop-handbook/quality-448`. Finish the public and AltStore checks under Workflow.
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. Give any offered phone issue or
+developer export priority. Otherwise extend the [isolated step replay](tools/step-window/main.swift)
+to cover a device replacement with a manual scale followed by a learned scale and a late history fill.
+Reproduce the [existing control](audits/morning-evidence-2026-12-25.md#why-a-step-recalibration-cannot-safely-rewrite-every-old-day)
+with `bash dist/tools/night-lab/run.sh --demo --count 6`, then
+`bash dist/tools/step-window/run.sh` and `bash dist/tools/step-window/run.sh --preview --require-consistent`.
+The 448 replay still has three discrepancies on complete synthetic days, zero in the isolated
+known-scale control. The same retained ticks can require different corrections. Establish each
+day's original source, window, scale and completeness before considering a repair. Preserve history
+when any of those facts is missing. No automatic rescaling or phone step substitution.
