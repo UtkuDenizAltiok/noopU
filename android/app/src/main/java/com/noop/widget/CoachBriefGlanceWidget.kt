@@ -2,7 +2,6 @@ package com.noop.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -25,7 +24,6 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.noop.R
 import com.noop.ui.MainActivity
 import java.text.DateFormat
@@ -54,10 +52,11 @@ class CoachBriefGlanceWidget : GlanceAppWidget() {
 @Composable
 private fun CoachBriefWidgetContent(briefText: String?, briefDateMs: Long, dark: Boolean) {
     val context = LocalContext.current
-    val surface = ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
-    val textPrimary = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-    val textSecondary = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
-    val accent = ColorProvider(if (dark) Color(0xFFE8B84B) else Color(0xFFB07D17))
+    val ink = WidgetInk.select(dark)
+    val surface = ink.surface
+    val textPrimary = ink.primary
+    val textSecondary = ink.secondary
+    val accent = ink.charge
 
     Column(
         modifier = GlanceModifier

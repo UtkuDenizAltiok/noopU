@@ -401,7 +401,12 @@ object UnitFormatter {
      * the toggle reaches all of them at once. The stored value is unchanged; only the display converts.
      */
     fun effortDisplay(value: Double, scale: EffortScale): String =
-        oneDecimal(effortValue(value, scale))
+        oneDecimal(roundedEffortTenth(effortValue(value, scale)))
+
+    /** The scale projection can put an exact half one ULP below the boundary (55 → 11.55).
+     * Restore that step before rounding the display. The stored score and scale stay unchanged. */
+    fun roundedEffortTenth(projected: Double): Double =
+        kotlin.math.floor(Math.nextUp(projected * 10.0) + 0.5) / 10.0
 
     /** The "out of" denominator label for the selected Effort scale — "100" or "21". */
     fun effortScaleMax(scale: EffortScale): String =

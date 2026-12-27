@@ -53,10 +53,10 @@ extension WidgetSnapshot {
         let effortScale = UnitPrefs.resolveEffortScale(
             UserDefaults.standard.string(forKey: UnitPrefs.effortScaleKey) ?? ""
         )
-        let strain = day?.strain
+        let strain = WidgetScore.valid(day?.strain)
         let effortDisplay: String? = strain.map { stored in
             if effortScale == .whoop {
-                return String(format: "%.1f", UnitFormatter.effortValue(stored, scale: .whoop))
+                return UnitFormatter.effortDisplay(stored, scale: .whoop)
             }
             return "\(Int(stored.rounded()))"
         }
@@ -83,15 +83,15 @@ extension WidgetSnapshot {
         let previous = reusable(load(), origin: identity, at: finished)
         let storedStress = stress == nil ? previous : nil
         var snap = WidgetSnapshot(
-            recovery: day?.recovery.map { Int($0.rounded()) },
+            recovery: WidgetScore.whole(day?.recovery),
             bpm: model.bpm ?? model.live.heartRate,
             batteryPct: activeBatteryPct(from: model),
             bonded: model.live.bonded,
             updated: finished,
             // Stored 0–100 axis for ring fill; display string carries the #313 scale.
-            effort: strain.map { Int($0.rounded()) },
-            rest: restScore.map { Int($0.rounded()) },
-            hrv: day?.avgHrv.map { Int($0.rounded()) },
+            effort: WidgetScore.whole(strain),
+            rest: WidgetScore.whole(restScore),
+            hrv: WidgetScore.positiveReading(day?.avgHrv),
             restingHr: day?.restingHr,
             effortDisplay: effortDisplay,
             effortWhoop: effortScale == .whoop,

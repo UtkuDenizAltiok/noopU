@@ -1,10 +1,8 @@
 package com.noop.widget
 import com.noop.ui.uiString
 
-import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -35,12 +33,11 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.noop.R
 import com.noop.ui.MainActivity
-import java.text.DateFormat
 import java.util.Date
 import com.noop.analytics.ClockFormat
 import com.noop.ui.ClockPrefs
 
-/** Compact home-screen widget: Rest, Charge and Effort icon cells plus live HR and strap battery. */
+/** Compact home-screen widget: Charge, Effort and Rest icon cells plus live HR and strap battery. */
 class NoopCompactGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -62,29 +59,12 @@ class NoopCompactGlanceWidget : GlanceAppWidget() {
     }
 }
 
-private fun compactWidgetSurface(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
-private fun compactWidgetTextPrimary(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun compactWidgetTextSecondary(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
-
-private fun compactBandColor(recovery: Int, dark: Boolean): ColorProvider = ColorProvider(
-    when {
-        recovery >= 67 -> if (dark) Color(0xFFE8B84B) else Color(0xFFB07D17)
-        recovery >= 34 -> if (dark) Color(0xFFD98A3D) else Color(0xFFC2792E)
-        else -> if (dark) Color(0xFFE0662F) else Color(0xFFC84E1E)
-    },
-)
-
-private fun compactEffortColor(dark: Boolean): ColorProvider =
-    ColorProvider(if (dark) Color(0xFF4FB6A8) else Color(0xFF2E7D74))
-
 @Composable
 private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
-    val surface = compactWidgetSurface(dark)
-    val textPrimary = compactWidgetTextPrimary(dark)
-    val textSecondary = compactWidgetTextSecondary(dark)
+    val ink = WidgetInk.select(dark)
+    val surface = ink.surface
+    val textPrimary = ink.primary
+    val textSecondary = ink.secondary
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -101,24 +81,28 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             verticalAlignment = Alignment.Bottom,
         ) {
             CompactScoreCell(
-                label = uiString(R.string.l10n_noop_compact_glance_widget_rest_cbaaa181),
-                iconRes = R.drawable.ic_widget_rest,
-                pct = snap.restPct,
-                color = snap.restPct?.let { compactBandColor(it, dark) } ?: textSecondary,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            CompactScoreCell(
                 label = uiString(R.string.l10n_noop_compact_glance_widget_charge_49a8cb83),
                 iconRes = R.drawable.ic_widget_charge,
-                pct = snap.recoveryPct,
-                color = snap.recoveryPct?.let { compactBandColor(it, dark) } ?: textSecondary,
+                value = snap.recoveryPct?.toString(),
+                color = ink.charge,
+                textSecondary = textSecondary,
                 modifier = GlanceModifier.defaultWeight(),
             )
             CompactScoreCell(
                 label = uiString(R.string.l10n_noop_compact_glance_widget_effort_660752e7),
                 iconRes = R.drawable.ic_widget_effort,
-                pct = snap.effortPct,
-                color = snap.effortPct?.let { compactEffortColor(dark) } ?: textSecondary,
+                value = snap.effortText,
+                max = snap.effortMax,
+                color = ink.effort,
+                textSecondary = textSecondary,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+            CompactScoreCell(
+                label = uiString(R.string.l10n_noop_compact_glance_widget_rest_cbaaa181),
+                iconRes = R.drawable.ic_widget_rest,
+                value = snap.restPct?.toString(),
+                color = ink.rest,
+                textSecondary = textSecondary,
                 modifier = GlanceModifier.defaultWeight(),
             )
         }
@@ -157,7 +141,7 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         Spacer(modifier = GlanceModifier.height(1.dp))
         Text(
             text = when {
-                snap.connected -> "Connected"
+                snap.connected -> uiString(R.string.recording_chip_title_connected)
                 snap.updatedAtMs > 0L ->
                     java.text.SimpleDateFormat(   // #1821: the reader's chosen clock
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
@@ -174,10 +158,14 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
 private fun CompactScoreCell(
     label: String,
     iconRes: Int,
-    pct: Int?,
+    value: String?,
     color: ColorProvider,
+    textSecondary: ColorProvider,
+    max: Int = 100,
     modifier: GlanceModifier = GlanceModifier,
 ) {
+    val spoken = value?.let { uiString(R.string.widget_score_out_of, it, max) } ?: uiString(R.string.today_no_data)
+    val scoreInk = if (value == null) textSecondary else color
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -186,11 +174,12 @@ private fun CompactScoreCell(
             provider = ImageProvider(iconRes),
             contentDescription = label,
             modifier = GlanceModifier.width(18.dp).height(18.dp),
-            colorFilter = ColorFilter.tint(color),
+            colorFilter = ColorFilter.tint(scoreInk),
         )
         Text(
-            text = pct?.let { "$it%" } ?: "—",
-            style = TextStyle(color = color, fontSize = 21.sp, fontWeight = FontWeight.Bold),
+            text = value ?: "—",
+            modifier = GlanceModifier.semantics { contentDescription = spoken },
+            style = TextStyle(color = scoreInk, fontSize = 21.sp, fontWeight = FontWeight.Bold),
         )
     }
 }

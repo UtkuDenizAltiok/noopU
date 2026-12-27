@@ -37,6 +37,12 @@ class ScoreCopyTests(unittest.TestCase):
             android = {} if lang == "zh-Hant" else {
                 entry.get("name"): entry.text for entry in ET.parse(RES / folder / "strings.xml").findall("string")
             }
+            if android:
+                for key in ("widget_description", "widget_compact_description"):
+                    positions = [android[key].index(unit(self.widget, word, lang)) for word in ("Charge", "Effort", "Rest")]
+                    self.assertEqual(positions, sorted(positions), (key, lang))
+                scale = unit(self.widget, "%@ out of %lld", lang).replace("%@", "%1$s").replace("%lld", "%2$d")
+                self.assertEqual(android["widget_score_out_of"], scale, lang)
             for key in ["Charge", "Effort", "Rest"]:
                 with self.subTest(locale=lang, score=key):
                     word = unit(self.apple, key, lang)

@@ -49,6 +49,11 @@ class NotifyDayStateCacheTest {
         assertEquals(14.0, first.todayRecovery)
         assertEquals(14, first.widgetRecovery)
         assertEquals(34, first.widgetEffort)
+        assertEquals(71, first.widgetEffortTenths21)
+        val fractional = days.dropLast(1) + days.last().copy(strain = 67.68)
+        val fresh = cache.resolve(fractional, "2026-07-14", "2026-07-14", false)
+        assertEquals(68, fresh.widgetEffort)
+        assertEquals(142, fresh.widgetEffortTenths21)
     }
 
     @Test

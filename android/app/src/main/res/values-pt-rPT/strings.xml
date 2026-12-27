@@ -2,9 +2,9 @@
 <resources>
 
     <!-- Portuguese (Portugal) localization. -->
-    <string name="widget_description">Descanso, Carga e Esforço de hoje, com frequência cardíaca em direto e bateria da bracelete num relance.</string>
+    <string name="widget_description">Carga, Esforço e Descanso de hoje, com frequência cardíaca em direto e bateria da pulseira.</string>
     <string name="widget_compact_name">noopU Compacto</string>
-    <string name="widget_compact_description">Widget compacto de Descanso, Carga e Esforço, com frequência cardíaca em direto e bateria da bracelete.</string>
+    <string name="widget_compact_description">Vista compacta de Carga, Esforço e Descanso, com frequência cardíaca em direto e bateria da pulseira.</string>
     <string name="widget_error">O widget noopU não pôde ser desenhado – será recuperado na próxima atualização.</string>
     <string name="nav_today">Hoje</string>
     <string name="nav_intelligence">Inteligência</string>
@@ -2893,4 +2893,5 @@
     <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Os passos e o Esforço podem ser atualizados quando chegam leituras anteriores de movimento ou frequência cardíaca.</string>
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Saúde e Sono ignoram leituras com datas futuras. As estimativas de oxigénio não verificadas ficam fora das comparações.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">O Stress pessoal é atualizado após uma importação do histórico. Durante o treino, o Esforço é atualizado sem recalcular a sessão inteira.</string>
+    <string name="widget_score_out_of">%1$s em %2$d</string>
 </resources>

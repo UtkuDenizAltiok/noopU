@@ -29,6 +29,27 @@ class CaptionContrastTests(unittest.TestCase):
             with self.subTest(theme=theme, background=name):
                 self.assertGreaterEqual(ratio(tokens[ink], tokens[name]), 4.5)
 
+    def test_android_score_widgets(self):
+        for name in ("NoopGlanceWidget", "NoopCompactGlanceWidget"):
+            source = (ANDROID / "widget" / (name + ".kt")).read_text()
+            with self.subTest(name=name):
+                self.assertEqual(re.findall(r'label = uiString\(R\.string\.l10n_noop_\w+_widget_(rest|charge|effort)_', source),
+                                 ["charge", "effort", "rest"])
+                self.assertIn("snap.effortText", source)
+                self.assertIn("snap.effortMax", source)
+                self.assertNotIn('"Connected"', source)
+                self.assertIn("widget_score_out_of", source)
+
+    def test_widget_light_and_dark_ink(self):
+        palette = (ANDROID / "widget/WidgetTheme.kt").read_text()
+        pairs = dict((name, (dark, light)) for name, dark, light in
+                     re.findall(r'val (\w+) = ColorProvider\(if \(dark\) Color\(0xFF(\w{6})\) else Color\(0xFF(\w{6})\)\)', palette))
+        for ink in ("primary", "secondary", "charge", "effort", "rest"):
+            for scheme in (0, 1):
+                with self.subTest(ink=ink, scheme=scheme):
+                    self.assertIn(ink, pairs)
+                    self.assertGreaterEqual(ratio(pairs[ink][scheme], pairs["surface"][scheme]), 4.5)
+
     def test_apple_reading_captions(self):
         source = (DESIGN / "NoopVisualStyle.swift").read_text()
         for mode in ["light", "dark"]:

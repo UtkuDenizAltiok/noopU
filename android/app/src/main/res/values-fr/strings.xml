@@ -1599,9 +1599,9 @@
     <string name="today_load_ratio">charge %1$s</string>
 
     <!-- #453 base-catalog locale completion -->
-    <string name="widget_description">Le repos, la charge et l\'effort d\'aujourd\'hui, avec la fréquence cardiaque et le bracelet en un coup d\'oeil.</string>
+    <string name="widget_description">Charge, Effort et Repos du jour, avec la fréquence cardiaque en direct et la batterie du bracelet.</string>
     <string name="widget_compact_name">Compact noopU</string>
-    <string name="widget_compact_description">Widget Compact Repos, Charge et Effort, avec fréquence cardiaque et batterie du bracelet.</string>
+    <string name="widget_compact_description">Vue compacte de Charge, Effort et Repos, avec la fréquence cardiaque en direct et la batterie du bracelet.</string>
     <string name="widget_error">Le widget noopU ne pouvait pas dessiner — il va récupérer sur la prochaine mise à jour.</string>
     <string name="nav_today">Aujourd\'hui</string>
     <string name="nav_intelligence">Intelligence</string>
@@ -2900,4 +2900,5 @@
     <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Les pas et l’Effort peuvent se mettre à jour si des mesures de mouvement ou de fréquence cardiaque arrivent en retard.</string>
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Santé et Sommeil ignorent les mesures datées dans le futur. Les estimations d’oxygène non vérifiées sont exclues des comparaisons.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Le Stress personnel s’actualise après l’import de l’historique. Pendant une séance, l’Effort se met à jour sans tout recalculer.</string>
+    <string name="widget_score_out_of">%1$s sur %2$d</string>
 </resources>

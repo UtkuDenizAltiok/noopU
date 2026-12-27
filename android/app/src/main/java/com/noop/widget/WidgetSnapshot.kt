@@ -50,7 +50,17 @@ data class WidgetSnapshot(
     val heartSampleAtMs: Long = 0L,
     // A registry key in app-private storage. Never displayed or sent to the launcher.
     val source: String = "",
-)
+    val effortTenths21: Int? = null,
+    val effortOn21: Boolean = false,
+) {
+    val effortMax: Int get() = if (effortOn21) 21 else 100
+    val effortText: String? get() {
+        if (!effortOn21) return effortPct?.takeIf { it in 0..100 }?.toString()
+        val tenth = effortTenths21 ?: return null
+        if (!WidgetScore.compatible(effortPct, tenth)) return null
+        return "${tenth / 10}.${tenth % 10}"
+    }
+}
 
 /**
  * Persists snapshots and tells Glance to recompose. Both producers funnel through [push]:
@@ -283,6 +293,7 @@ object WidgetSnapshotStore {
             .putInt("recovery", snap.recoveryPct ?: -1)
             .putInt("rest", snap.restPct ?: -1)
             .putInt("effort", snap.effortPct ?: -1)
+            .putInt("effortTenths21", snap.effortTenths21 ?: -1)
             .putInt("battery", snap.batteryPct ?: -1)
             .putBoolean("connected", snap.connected)
             .putLong("updatedAt", snap.updatedAtMs)
@@ -320,7 +331,15 @@ object WidgetSnapshotStore {
         if (source.isBlank()) return WidgetSnapshot()
         // One atomic preferences view for every value, including the two source tags.
         val p = app.getSharedPreferences(FILE, Context.MODE_PRIVATE).all
-        return visible(p, source, System.currentTimeMillis())
+        val use21 = com.noop.ui.UnitPrefs.effortScale(app) == com.noop.ui.EffortScale.WHOOP
+        return visible(p, source, System.currentTimeMillis(), effortOn21 = use21)
+    }
+
+    /** A setting change only redraws the two readers. It cannot refresh the stored observation clocks. */
+    suspend fun refreshScoreWidgets(context: Context) {
+        val app = context.applicationContext
+        runCatching { NoopGlanceWidget().updateAll(app) }
+        runCatching { NoopCompactGlanceWidget().updateAll(app) }
     }
 
     internal fun visible(
@@ -328,6 +347,7 @@ object WidgetSnapshotStore {
         source: String,
         now: Long,
         zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+        effortOn21: Boolean = false,
     ): WidgetSnapshot {
         if (source.isBlank()) return WidgetSnapshot()
         val clock = WidgetReadings(now, zone)
@@ -342,12 +362,16 @@ object WidgetSnapshotStore {
         val stressDay = (p[KEY_STRESS_DAY] as? Long)?.takeIf { source == p[STRESS_SOURCE] }
             ?.let { clock.stressDay(it) }
         val points = if (stressDay != null) StressTrace.decode(p[KEY_STRESS] as? String) else emptyList()
+        val whole = (p["effort"] as? Int)?.takeIf { day != null && it in 0..100 }
+        val tenth = (p["effortTenths21"] as? Int)?.takeIf { effortOn21 && WidgetScore.compatible(whole, it) }
         return WidgetSnapshot(
             source = source,
             scoreDay = day,
             recoveryPct = (p["recovery"] as? Int)?.takeIf { day != null && it in 0..100 },
             restPct = (p["rest"] as? Int)?.takeIf { day != null && it in 0..100 },
-            effortPct = (p["effort"] as? Int)?.takeIf { day != null && it in 0..100 },
+            effortPct = whole,
+            effortTenths21 = tenth,
+            effortOn21 = effortOn21,
             heartRate = hr,
             heartRateStale = stale,
             heartSampleAtMs = at,
@@ -425,7 +449,7 @@ internal object PushGate {
 
     private fun keyOf(snap: WidgetSnapshot): String =
         // Pulse-only pushes have no say about the last scored curve.
-        "${snap.source}|${snap.scoreDay}|${snap.recoveryPct}|${snap.restPct}|${snap.effortPct}|" +
+        "${snap.source}|${snap.scoreDay}|${snap.recoveryPct}|${snap.restPct}|${snap.effortPct}|${snap.effortTenths21}|" +
             "${snap.batteryPct?.div(5)}|${snap.connected}|${snap.heartRate != null}"
 
     @Synchronized

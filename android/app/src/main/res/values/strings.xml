@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">noopU</string>
-    <string name="widget_description">Today\'s Rest, Charge and Effort, with live heart rate and strap battery at a glance.</string>
+    <string name="widget_description">Today’s Charge, Effort and Rest, with live heart rate and strap battery.</string>
     <string name="widget_hr_name">noopU Heart Rate</string>
     <string name="widget_hr_description">Live heart rate with the last three hours as a trace.</string>
     <string name="widget_stress_name">noopU Stress</string>
     <string name="hosted_card_stress_title">Stress through the day</string>
     <string name="widget_stress_description">Today\'s stress as an hour-by-hour curve.</string>
     <string name="widget_compact_name">noopU Compact</string>
-    <string name="widget_compact_description">Compact Rest, Charge and Effort widget, with live heart rate and strap battery.</string>
+    <string name="widget_compact_description">Compact view of Charge, Effort and Rest, with live heart rate and strap battery.</string>
     <string name="widget_error">noopU widget couldn\'t draw — it will recover on the next update.</string>
 
     <!-- Navigation: bottom-bar tabs, the More page rows, and the top-bar screen titles. These are the
@@ -2931,4 +2931,5 @@
     <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Steps and Effort can now update when earlier movement or heart readings arrive late.</string>
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Health and Sleep skip future readings. Unverified oxygen estimates stay out of range checks.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Personal Stress refreshes after a history import. Live workouts update Effort without recalculating the whole session.</string>
+    <string name="widget_score_out_of">%1$s out of %2$d</string>
 </resources>

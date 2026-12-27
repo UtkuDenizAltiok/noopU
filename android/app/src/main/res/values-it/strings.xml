@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">Riposo, Carica e Sforzo di oggi, con frequenza cardiaca in diretta e batteria della fascia a colpo d\'occhio.</string>
+    <string name="widget_description">Carica, Sforzo e Riposo di oggi, con frequenza cardiaca in tempo reale e batteria del bracciale.</string>
     <string name="widget_hr_name">noopU Frequenza cardiaca</string>
     <string name="widget_hr_description">Frequenza cardiaca in diretta con il tracciato delle ultime tre ore.</string>
     <string name="widget_stress_name">noopU Stress</string>
     <string name="hosted_card_stress_title">Stress durante la giornata</string>
     <string name="widget_stress_description">Lo stress di oggi come curva ora per ora.</string>
     <string name="widget_compact_name">noopU Compatto</string>
-    <string name="widget_compact_description">Widget compatto di Riposo, Carica e Sforzo, con frequenza cardiaca in diretta e batteria della fascia.</string>
+    <string name="widget_compact_description">Vista compatta di Carica, Sforzo e Riposo, con frequenza cardiaca in tempo reale e batteria del bracciale.</string>
     <string name="widget_error">Il widget noopU non è riuscito a disegnarsi, si ripristinerà al prossimo aggiornamento.</string>
     <string name="nav_today">Oggi</string>
     <string name="nav_intelligence">Intelligenza</string>
@@ -2869,4 +2869,5 @@
     <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Passi e Sforzo si aggiornano anche quando i dati di movimento o frequenza cardiaca arrivano in ritardo.</string>
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Salute e Sonno ignorano i dati con date future. Le stime di ossigeno non verificate sono escluse dal confronto con gli intervalli.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Lo Stress personale si aggiorna dopo l’importazione dello storico. Durante un allenamento lo Sforzo si aggiorna senza ricalcolare l’intera sessione.</string>
+    <string name="widget_score_out_of">%1$s su %2$d</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.noop.ui
 
+import kotlin.math.roundToInt
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -340,8 +341,8 @@ private fun EffortGauge(liveStrain: Double, effortScale: EffortScale) {
         CountUpText(
             value = value,
             format = { v ->
-                if (effortScale == EffortScale.WHOOP) String.format(java.util.Locale.US, "%.1f", v)
-                else v.toInt().toString()
+                if (effortScale == EffortScale.WHOOP) String.format(java.util.Locale.US, "%.1f", UnitFormatter.roundedEffortTenth(v))
+                else v.roundToInt().toString()
             },
             style = NoopType.number(56f),
             color = Palette.textPrimary,

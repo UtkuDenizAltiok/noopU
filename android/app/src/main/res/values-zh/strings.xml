@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">今日的恢复、充能与负荷情况，以及实时心率和手环电量，一目了然。</string>
+    <string name="widget_description">今天的能量、消耗和休息，以及实时心率和手环电量。</string>
     <string name="widget_compact_name">noopU 迷你组件</string>
-    <string name="widget_compact_description">精简版的恢复、充能与负荷小组件，带实时心率与手环电量显示。</string>
+    <string name="widget_compact_description">紧凑显示能量、消耗和休息，以及实时心率和手环电量。</string>
     <string name="widget_error">noopU 组件渲染失败 — 将在下次刷新时恢复。</string>
     <string name="nav_today">今日</string>
     <string name="nav_intelligence">智能洞察</string>
@@ -2871,4 +2871,5 @@
     <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">较早的活动或心率读数延迟到达时，步数和消耗现在也会更新。</string>
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">“健康”和“睡眠”会跳过日期在未来的读数。未经验证的血氧估算值不参与范围比较。</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">导入历史记录后，个人压力曲线会刷新。训练时，消耗会实时更新，无需重新计算整次训练。</string>
+    <string name="widget_score_out_of">%1$s 分，满分 %2$d 分</string>
 </resources>

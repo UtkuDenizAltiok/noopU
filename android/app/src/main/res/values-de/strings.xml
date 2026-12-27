@@ -2,9 +2,9 @@
 <resources>
     <!-- German (de). App name stays untranslated (brand). Nav terms mirror the iOS German pass where
          one exists, so the two platforms read the same. -->
-    <string name="widget_description">Ruhe, Ladung und Anstrengung von heute, mit Live-Herzfrequenz und Band-Akku auf einen Blick.</string>
+    <string name="widget_description">Energie, Belastung und Erholung von heute mit Live-Herzfrequenz und Akkustand des Bands.</string>
     <string name="widget_compact_name">noopU Kompakt</string>
-    <string name="widget_compact_description">Kompaktes Widget für Ruhe, Ladung und Anstrengung, mit Live-Herzfrequenz und Band-Akku.</string>
+    <string name="widget_compact_description">Kompaktansicht von Energie, Belastung und Erholung mit Live-Herzfrequenz und Akkustand des Bands.</string>
     <string name="widget_error">Das noopU-Widget konnte nicht gezeichnet werden. Es erholt sich beim nächsten Update.</string>
 
     <string name="nav_today">Heute</string>
@@ -2915,4 +2915,5 @@
     <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Schritte und Belastung können jetzt auch nachträglich eintreffende Bewegungs- und Herzfrequenzdaten berücksichtigen.</string>
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Gesundheit und Schlaf überspringen Messwerte aus der Zukunft. Ungeprüfte Sauerstoffschätzungen bleiben beim Bereichsvergleich außen vor.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Der persönliche Stressverlauf wird nach einem Import aktualisiert. Beim Training wird die Belastung fortlaufend berechnet, ohne die ganze Einheit neu auszuwerten.</string>
+    <string name="widget_score_out_of">%1$s von %2$d</string>
 </resources>

@@ -1,6 +1,9 @@
 package com.noop.widget
 
+import com.noop.ui.EffortScale
+import com.noop.ui.UnitFormatter
 import com.noop.ui.logicalDay
+import kotlin.math.roundToInt
 import java.time.Instant
 import java.time.ZoneId
 
@@ -29,4 +32,19 @@ internal class WidgetReadings(
         val upper = now.toEpochSecond()
         return points.filter { it.ts in lower..upper }
     }
+}
+
+/** The widget only needs two display integers. Never convert from the rounded percentage. */
+internal object WidgetScore {
+    fun whole(value: Double?): Int? = value?.takeIf { it in 0.0..100.0 }?.roundToInt()
+
+    fun tenths21(value: Double?): Int? = value?.takeIf { it in 0.0..100.0 }?.let {
+        (UnitFormatter.roundedEffortTenth(UnitFormatter.effortValue(it, EffortScale.WHOOP)) * 10).roundToInt()
+    }
+
+    /** The two rounded displays must be compatible with the same underlying value.
+     * Half a point plus half a tenth is at most 15.5 in hundredths of the 21-point scale. */
+    fun compatible(whole: Int?, tenths: Int?): Boolean =
+        whole != null && whole in 0..100 && tenths != null && tenths in 0..210 &&
+            kotlin.math.abs(whole * 21 - tenths * 10) <= 15
 }

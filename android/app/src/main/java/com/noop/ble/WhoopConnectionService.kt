@@ -36,6 +36,7 @@ import com.noop.ui.appLaunchIntent
 import com.noop.widget.StressWidgetProducer
 import com.noop.widget.WidgetSnapshot
 import com.noop.widget.WidgetSnapshotStore
+import com.noop.widget.WidgetScore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -88,6 +89,7 @@ internal data class NotifyDayState(
     val widgetRecovery: Int?,
     val widgetRest: Int?,
     val widgetEffort: Int?,
+    val widgetEffortTenths21: Int?,
     val illness: String?,
     val days: List<DailyMetric>,
 )
@@ -128,10 +130,11 @@ internal class NotifyDayStateCache(
         val state = NotifyDayState(
             todayRecovery = todayRow?.recovery,
             scoreDay = todayRow?.day,
-            widgetRecovery = todayRow?.recovery?.roundToInt(),
-            widgetRest = todayRow?.let { RestScorer.composite(it, needHours = com.noop.ui.SleepNeed.currentHours(),
-                consistency = com.noop.ui.SleepRegularity.consistency)?.roundToInt() },
-            widgetEffort = todayRow?.strain?.roundToInt(),
+            widgetRecovery = WidgetScore.whole(todayRow?.recovery),
+            widgetRest = todayRow?.let { WidgetScore.whole(RestScorer.composite(it, needHours = com.noop.ui.SleepNeed.currentHours(),
+                consistency = com.noop.ui.SleepRegularity.consistency)) },
+            widgetEffort = WidgetScore.whole(todayRow?.strain),
+            widgetEffortTenths21 = WidgetScore.tenths21(todayRow?.strain),
             illness = if (illnessEnabled && todayRow != null && days.lastOrNull()?.day == todayRow.day) {
                 illnessEvaluator(days)
             } else null,
@@ -534,6 +537,7 @@ class WhoopConnectionService : Service() {
                             recoveryPct = dayState.widgetRecovery,
                             restPct = dayState.widgetRest,
                             effortPct = dayState.widgetEffort,
+                            effortTenths21 = dayState.widgetEffortTenths21,
                             heartRate = latest.heartRate,
                             heartSampleAtMs = latest.heartSampleAtMs,
                             batteryPct = LiveConsoleReadout.batteryPercent(

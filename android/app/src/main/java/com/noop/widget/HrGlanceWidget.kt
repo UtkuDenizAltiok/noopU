@@ -80,14 +80,10 @@ class HrGlanceWidget : GlanceAppWidget() {
     }
 }
 
-// Local widget colours, mirroring the siblings rather than reading Palette: Glance composes outside the
-// app theme, so every widget in this package carries its own copy on purpose.
 /** The card colour as a raw Color, so the renderer can paint it as the bitmap's ground. */
 private fun hrSurfaceColor(dark: Boolean) = if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA)
 
 private fun hrSurface(dark: Boolean) = ColorProvider(hrSurfaceColor(dark))
-private fun hrTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun hrTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
 
 /** Card padding, both sides. The chart and the axis under it must subtract the SAME figure or the
  *  labels drift out of line with the trace they annotate. */
@@ -145,7 +141,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             Text(
                 text = uiString(R.string.l10n_noop_glance_widget_heart_rate_410aa15c),
                 style = TextStyle(
-                    color = hrTextPrimary(dark), fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    color = WidgetInk.select(dark).primary, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 ),
             )
         }
@@ -171,7 +167,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             Text(
                 text = snap.heartRate?.toString() ?: "—",
                 style = TextStyle(
-                    color = if (snap.heartRateStale) hrTextSecondary(dark) else hrTextPrimary(dark),
+                    color = if (snap.heartRateStale) WidgetInk.select(dark).secondary else WidgetInk.select(dark).primary,
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -183,7 +179,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                     // The existing unit resource, not a literal. The audit did not flag one here, but it
                     // has known blind spots and the string already exists translated.
                     text = uiString(R.string.today_unit_bpm),
-                    style = TextStyle(color = hrTextSecondary(dark), fontSize = 12.sp),
+                    style = TextStyle(color = WidgetInk.select(dark).secondary, fontSize = 12.sp),
                 )
             }
             if (stats != null) {
@@ -192,7 +188,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                 // what separates it from the unit label sitting next to it.
                 Text(
                     text = uiString(R.string.l10n_hr_glance_widget_min_lo_max_hi_ef900e49, stats.min, stats.max),
-                    style = TextStyle(color = hrTextPrimary(dark), fontSize = 11.sp),
+                    style = TextStyle(color = WidgetInk.select(dark).primary, fontSize = 11.sp),
                     modifier = GlanceModifier
                         .background(ColorProvider(hrAccent(dark).copy(alpha = 0.18f)))
                         .cornerRadius(10.dp)
@@ -223,7 +219,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             ) {
                 Text(
                     text = uiString(R.string.l10n_hr_glance_widget_updated_time_1b5feedb, time),
-                    style = TextStyle(color = hrTextSecondary(dark), fontSize = 10.sp),
+                    style = TextStyle(color = WidgetInk.select(dark).secondary, fontSize = 10.sp),
                 )
             }
         }
@@ -332,7 +328,7 @@ private fun HrTraceImage(
                 ticks.forEachIndexed { i, tick ->
                     Text(
                         text = tick.toString(),
-                        style = TextStyle(color = hrTextSecondary(dark), fontSize = 10.sp),
+                        style = TextStyle(color = WidgetInk.select(dark).secondary, fontSize = 10.sp),
                         modifier = GlanceModifier.semantics { contentDescription = spoken[i] },
                     )
                     if (i < ticks.size - 1) Spacer(GlanceModifier.defaultWeight())
@@ -365,7 +361,7 @@ private fun HrTimeAxis(snap: WidgetSnapshot, dark: Boolean, hasScale: Boolean) {
         ticks.forEachIndexed { i, ts ->
             Text(
                 text = fmt.format(Date(ts * 1000)),
-                style = TextStyle(color = hrTextSecondary(dark), fontSize = 9.sp),
+                style = TextStyle(color = WidgetInk.select(dark).secondary, fontSize = 9.sp),
             )
             if (i < ticks.size - 1) Spacer(GlanceModifier.defaultWeight())
         }

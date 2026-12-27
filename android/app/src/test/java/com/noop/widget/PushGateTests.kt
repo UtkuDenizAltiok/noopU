@@ -12,6 +12,14 @@ import org.junit.Test
  */
 class PushGateTests {
 
+    @Test
+    fun newTenthOnSameRoundedEffortSurvivesRestart() {
+        val stored = snap(effort = 68, at = 1000L).copy(effortTenths21 = 142)
+        PushGate.markPushed(stored)
+        assertFalse(PushGate.admit(stored.copy(updatedAtMs = 2000L)))
+        assertTrue(PushGate.admit(stored.copy(updatedAtMs = 2000L, effortTenths21 = 143)))
+    }
+
     private fun snap(
         recovery: Int? = null,
         rest: Int? = null,

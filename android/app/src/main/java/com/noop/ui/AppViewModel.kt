@@ -55,6 +55,7 @@ import com.noop.notif.scorePctOrNull
 import com.noop.protocol.CommandNumber
 import com.noop.widget.WidgetSnapshot
 import com.noop.widget.WidgetSnapshotStore
+import com.noop.widget.WidgetScore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -1149,11 +1150,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     WidgetSnapshotStore.push(
                         appContext,
                         WidgetSnapshot(
-                            recoveryPct = anchorRow?.recovery?.roundToInt(),
+                            recoveryPct = WidgetScore.whole(anchorRow?.recovery),
                             // Rest = the sleep_performance composite from THIS row's banked stage figures
                             // (pure, honest-null until last night is scored); Effort = the 0–100 strain. (#516)
-                            restPct = anchorRow?.let { RestScorer.composite(it, needHours = SleepNeed.currentHours(), consistency = SleepRegularity.consistency)?.roundToInt() },
-                            effortPct = anchorRow?.strain?.roundToInt(),
+                            restPct = anchorRow?.let { WidgetScore.whole(RestScorer.composite(it, needHours = SleepNeed.currentHours(), consistency = SleepRegularity.consistency)) },
+                            effortPct = WidgetScore.whole(anchorRow?.strain),
+                            effortTenths21 = WidgetScore.tenths21(anchorRow?.strain),
                             source = source,
                             scoreDay = anchorRow?.day,
                             heartRate = live.heartRate,

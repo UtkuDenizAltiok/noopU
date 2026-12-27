@@ -17,6 +17,14 @@ import org.junit.Test
  * Swift TodayResolverEffortScaleTests byte-for-byte in intent.
  */
 class TodayResolverEffortScaleTest {
+    @Test
+    fun effortConvertsBeforeRoundingOnceAcrossDisplays() {
+        for ((stored, expected) in listOf(0.0 to "0.0", 25.0 to "5.3", 38.0 to "8.0", 55.0 to "11.6",
+            67.68 to "14.2", 68.0 to "14.3", 75.0 to "15.8", 85.0 to "17.9", 100.0 to "21.0")) {
+            assertEquals(expected, UnitFormatter.effortDisplay(stored, EffortScale.WHOOP))
+        }
+    }
+
 
     private fun day(key: String, sleepMin: Double?) =
         DailyMetric(deviceId = "my-whoop", day = key, totalSleepMin = sleepMin, recovery = 50.0, strain = 40.0)

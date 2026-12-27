@@ -354,7 +354,13 @@ enum UnitFormatter {
     /// helper every Effort read-out (Today tile, Intelligence, Live, Trends, Workouts) routes through so
     /// the toggle reaches all of them at once. The stored value is unchanged; only the display converts.
     static func effortDisplay(_ value: Double, scale: EffortScale) -> String {
-        oneDecimal(effortValue(value, scale: scale))
+        oneDecimal(roundedEffortTenth(effortValue(value, scale: scale)))
+    }
+
+    /// Converting to 0–21 can put a half one ULP below the boundary (55 → 11.55).
+    /// Undo that drift and round display ties up just like the whole-number scale.
+    static func roundedEffortTenth(_ projected: Double) -> Double {
+        (projected * 10).nextUp.rounded() / 10
     }
 
     /// The "out of" denominator label for the selected Effort scale — "100" or "21". Used by the tile

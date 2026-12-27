@@ -10,6 +10,50 @@ final class WidgetReadingTests: XCTestCase {
         return cal
     }
 
+    func testOldSnapshotCannotPublishAnInvalidOrOrphanedScore() {
+        var snap = sample(noon)
+        snap.effort = nil
+        snap.recovery = 101
+        snap.rest = -1
+        snap.hrv = -1
+        snap.restingHr = 0
+        let blank = snap.forDisplay(at: noon, calendar: utc)
+        XCTAssertNil(blank.recovery)
+        XCTAssertNil(blank.rest)
+        XCTAssertNil(blank.hrv)
+        XCTAssertNil(blank.restingHr)
+        XCTAssertNil(blank.effortDisplay)
+        XCTAssertEqual(blank.bpm, 66)
+        snap.effort = 120
+        XCTAssertNil(snap.forDisplay(at: noon, calendar: utc).effort)
+        snap.effort = 28
+        snap.effortDisplay = "28.0" // Out of range on the selected 0–21 scale.
+        let invalid = snap.forDisplay(at: noon, calendar: utc)
+        XCTAssertNil(invalid.effortDisplay)
+        XCTAssertNil(invalid.effort)
+        snap.effortWhoop = false
+        snap.effortDisplay = "99"
+        XCTAssertEqual(snap.forDisplay(at: noon, calendar: utc).effortDisplay, "28")
+    }
+
+    func testEffortRoundingMatchesIntegerArithmeticAndAndroidForEveryHundredth() {
+        for i in 0...10_000 {
+            let score = Double(i) / 100
+            let whole = (i + 50) / 100
+            let tenth = (21 * i + 500) / 1_000
+            let text = UnitFormatter.effortDisplay(score, scale: .whoop)
+            XCTAssertEqual(WidgetScore.whole(score), whole)
+            XCTAssertEqual(text, "\(tenth / 10).\(tenth % 10)")
+            XCTAssertTrue(WidgetScore.compatible(whole: whole, display: text))
+        }
+        for bad in [nil, -0.1, 100.01, Double.infinity, -Double.infinity, Double.nan] {
+            XCTAssertNil(WidgetScore.whole(bad))
+        }
+        for bad in [nil, -0.1, 0, Double.greatestFiniteMagnitude, Double.infinity, Double.nan] {
+            XCTAssertNil(WidgetScore.positiveReading(bad))
+        }
+    }
+
     private func sample(_ time: Date) -> WidgetSnapshot {
         var snap = WidgetSnapshot(recovery: 79, bpm: 66, batteryPct: 63, bonded: true, updated: time,
                                   effort: 28, rest: 83, hrv: 48, restingHr: 53,
@@ -228,6 +272,7 @@ final class WidgetReadingTests: XCTestCase {
             var snap = sample(start)
             snap.scoreDay = prior
             snap.effort = 0
+            snap.effortDisplay = "0.0"
             XCTAssertEqual(snap.forDisplay(at: justBefore, calendar: cal).effort, 0, zone)
             XCTAssertNil(snap.forDisplay(at: end, calendar: cal).effort, zone)
             XCTAssertTrue(snap.timelineDates(from: start, calendar: cal).contains(end), zone)

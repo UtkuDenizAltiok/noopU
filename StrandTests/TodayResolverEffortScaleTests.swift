@@ -70,6 +70,13 @@ final class TodayResolverEffortScaleTests: XCTestCase {
     // MARK: - #313 Effort-gauge scale
 
     /// On the native 0–100 scale the gauge shows the stored value out of 100.
+    func testEffortConvertsBeforeRoundingOnceAcrossDisplays() {
+        for (stored, expected) in [(0.0, "0.0"), (25, "5.3"), (38, "8.0"), (67.68, "14.2"),
+                                   (55, "11.6"), (68, "14.3"), (75, "15.8"), (85, "17.9"), (100, "21.0")] {
+            XCTAssertEqual(UnitFormatter.effortDisplay(stored, scale: .whoop), expected)
+        }
+    }
+
     func testEffortGaugeValueHundredScale() {
         XCTAssertEqual(UnitFormatter.effortValue(63.0, scale: .hundred), 63.0, accuracy: 1e-9)
         XCTAssertEqual(UnitFormatter.effortScaleMax(.hundred), "100")

@@ -1,10 +1,8 @@
 package com.noop.widget
 import com.noop.ui.uiString
 
-import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -32,20 +30,15 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.noop.R
 import com.noop.ui.MainActivity
-import java.text.DateFormat
 import java.util.Date
 import com.noop.analytics.ClockFormat
 import com.noop.ui.ClockPrefs
 
 /**
- * Home-screen widget: today's three top scores (Rest · Charge · Effort, Charge centred), with live HR
+ * Home-screen widget: today's three top scores (Charge · Effort · Rest), with live HR
  * and strap battery at a glance (#516). Renders purely from the [WidgetSnapshotStore] SharedPreferences
  * snapshot — no BLE, no DB — so it costs nothing and survives process death. Tapping anywhere opens the
  * app. Each score is honest-null ("—") until NOOP has scored it; it never fabricates a number.
- *
- * Colours are hardcoded mirrors of the Titanium & Gold [com.noop.ui.Palette] (navy surface / textPrimary
- * / textSecondary, and the gold → amber → burnt-orange recovery tiers): Glance composes outside our
- * theme, and the widget is deliberately always-dark like the app.
  */
 class NoopGlanceWidget : GlanceAppWidget() {
 
@@ -76,32 +69,12 @@ class NoopGlanceWidget : GlanceAppWidget() {
     }
 }
 
-// Per-scheme widget colours (mirror the app palette; deepened gold/amber/orange on light for contrast
-// on the warm-paper card). The widget is a separate surface, so these are local — not Palette reads.
-private fun widgetSurface(dark: Boolean) = ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
-private fun widgetTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun widgetTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
-
-/** Recovery-band colour, the app-wide 67 / 34 cuts (RecoveryScorer.band); deepened on light. Charge and
- *  Rest both read on the recovery band in the app, so they share this. */
-private fun bandColor(recovery: Int, dark: Boolean): ColorProvider = ColorProvider(
-    when {
-        recovery >= 67 -> if (dark) Color(0xFFE8B84B) else Color(0xFFB07D17)
-        recovery >= 34 -> if (dark) Color(0xFFD98A3D) else Color(0xFFC2792E)
-        else -> if (dark) Color(0xFFE0662F) else Color(0xFFC84E1E)
-    },
-)
-
-/** Effort tint — the app's strain colour (Palette.strain066), a distinct teal so Effort doesn't read as
- *  another recovery band. Deepened on light for contrast on the warm-paper card. (#516) */
-private fun effortColor(dark: Boolean): ColorProvider =
-    ColorProvider(if (dark) Color(0xFF4FB6A8) else Color(0xFF2E7D74))
-
 @Composable
 private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
-    val surface = widgetSurface(dark)
-    val textPrimary = widgetTextPrimary(dark)
-    val textSecondary = widgetTextSecondary(dark)
+    val ink = WidgetInk.select(dark)
+    val surface = ink.surface
+    val textPrimary = ink.primary
+    val textSecondary = ink.secondary
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -112,34 +85,31 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The three top scores in one row, Charge centred + enlarged (the app's hero order Rest · Charge ·
-        // Effort). Each cell is honest-null until that score exists — never a fabricated number. (#516)
+        // Keep Today's order. Each cell needs its own score on the selected day.
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalAlignment = Alignment.Bottom,
         ) {
             ScoreCell(
-                label = uiString(R.string.l10n_noop_glance_widget_rest_cbaaa181),
-                pct = snap.restPct,
-                color = snap.restPct?.let { bandColor(it, dark) } ?: textSecondary,
-                valueSize = 22.sp,
-                textSecondary = textSecondary,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            ScoreCell(
                 label = uiString(R.string.l10n_noop_glance_widget_charge_49a8cb83),
-                pct = snap.recoveryPct,
-                color = snap.recoveryPct?.let { bandColor(it, dark) } ?: textSecondary,
-                valueSize = 30.sp,
+                value = snap.recoveryPct?.toString(),
+                color = ink.charge,
                 textSecondary = textSecondary,
                 modifier = GlanceModifier.defaultWeight(),
             )
             ScoreCell(
                 label = uiString(R.string.l10n_noop_glance_widget_effort_660752e7),
-                pct = snap.effortPct,
-                color = snap.effortPct?.let { effortColor(dark) } ?: textSecondary,
-                valueSize = 22.sp,
+                value = snap.effortText,
+                max = snap.effortMax,
+                color = ink.effort,
+                textSecondary = textSecondary,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+            ScoreCell(
+                label = uiString(R.string.l10n_noop_glance_widget_rest_cbaaa181),
+                value = snap.restPct?.toString(),
+                color = ink.rest,
                 textSecondary = textSecondary,
                 modifier = GlanceModifier.defaultWeight(),
             )
@@ -188,7 +158,7 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         Spacer(modifier = GlanceModifier.height(2.dp))
         Text(
             text = when {
-                snap.connected -> "Connected"
+                snap.connected -> uiString(R.string.recording_chip_title_connected)
                 snap.updatedAtMs > 0L ->
                     java.text.SimpleDateFormat(   // #1821: the reader's chosen clock
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
@@ -201,18 +171,17 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
     }
 }
 
-/** One score column in the 2x2 widget: a small overline label over a big band-coloured "N%" (or a calm
- *  "—" in the secondary colour while that score is still null, so an unscored cell reads honestly rather
- *  than as a broken zero). (#516) */
 @Composable
 private fun ScoreCell(
     label: String,
-    pct: Int?,
+    value: String?,
     color: ColorProvider,
-    valueSize: androidx.compose.ui.unit.TextUnit,
     textSecondary: ColorProvider,
+    max: Int = 100,
     modifier: GlanceModifier = GlanceModifier,
 ) {
+    val spoken = value?.let { uiString(R.string.widget_score_out_of, it, max) } ?: uiString(R.string.today_no_data)
+    val scoreInk = if (value == null) textSecondary else color
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -222,8 +191,9 @@ private fun ScoreCell(
             style = TextStyle(color = textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium),
         )
         Text(
-            text = pct?.let { "$it%" } ?: "—",
-            style = TextStyle(color = color, fontSize = valueSize, fontWeight = FontWeight.Bold),
+            text = value ?: "—",
+            modifier = GlanceModifier.semantics { contentDescription = spoken },
+            style = TextStyle(color = scoreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold),
         )
     }
 }

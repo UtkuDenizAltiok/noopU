@@ -5,9 +5,9 @@
          Russian translations on their shared English source, and strings translated for Android
          where Apple had no counterpart. Keys absent here fall back to English - they are internal
          animation / accessibility identifiers, not user copy. -->
-    <string name="widget_description">Отдых, Заряд и Усилие за сегодня, с живым пульсом и зарядом браслета одним взглядом.</string>
+    <string name="widget_description">Заряд, Усилие и Отдых за сегодня, текущий пульс и уровень заряда браслета.</string>
     <string name="widget_compact_name">noopU Компактный</string>
-    <string name="widget_compact_description">Компактный виджет Отдыха, Заряда и Усилия с живым пульсом и зарядом браслета.</string>
+    <string name="widget_compact_description">Компактный виджет. Заряд, Усилие и Отдых, текущий пульс и уровень заряда браслета.</string>
     <string name="widget_error">Виджет noopU не смог отрисоваться — он восстановится при следующем обновлении.</string>
     <string name="nav_today">Сегодня</string>
     <string name="nav_intelligence">Аналитика</string>
@@ -2797,4 +2797,5 @@
     <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Шаги и усилие могут обновляться, когда данные о движении или пульсе поступают с задержкой.</string>
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">«Здоровье» и «Сон» пропускают показания с будущей датой. Непроверенные оценки кислорода не сравниваются с диапазоном.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Личная оценка стресса обновляется после импорта истории. Во время тренировки усилие обновляется без пересчёта всей тренировки.</string>
+    <string name="widget_score_out_of">%1$s из %2$d</string>
 </resources>

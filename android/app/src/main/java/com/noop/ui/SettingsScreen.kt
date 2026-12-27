@@ -1443,6 +1443,7 @@ fun SettingsScreen(
                         onSelect = {
                             effortScale = it
                             UnitPrefs.setEffortScale(context, it)
+                            scope.launch { com.noop.widget.WidgetSnapshotStore.refreshScoreWidgets(context) }
                         },
                     )
                 }

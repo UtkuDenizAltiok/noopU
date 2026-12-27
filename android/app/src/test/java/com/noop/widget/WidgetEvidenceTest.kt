@@ -67,6 +67,51 @@ class WidgetEvidenceTest {
     }
 
     @Test
+    fun effortRoundingMatchesIntegerArithmeticAndSwiftForEveryHundredth() {
+        for (i in 0..10000) {
+            val value = i / 100.0
+            val whole = WidgetScore.whole(value)
+            val tenth = WidgetScore.tenths21(value)
+            assertEquals((i + 50) / 100, whole)
+            assertEquals((21 * i + 500) / 1000, tenth)
+            assertTrue(WidgetScore.compatible(whole, tenth))
+        }
+        for (bad in listOf(null, -0.1, 100.01, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN)) {
+            assertNull(WidgetScore.whole(bad))
+            assertNull(WidgetScore.tenths21(bad))
+        }
+    }
+
+    @Test
+    fun aScaleSwitchKeepsTheExactTenthAndNeverRevivesStaleEffort() {
+        val now = Instant.parse("2026-01-01T08:00:00Z").toEpochMilli()
+        val saved = mutableMapOf<String, Any>(
+            "source" to "fixture", "linkAt" to now, "scoreDay" to "2026-01-01", "effort" to 68,
+        )
+        fun render(whoop: Boolean, at: Long = now, source: String = "fixture") =
+            WidgetSnapshotStore.visible(saved, source, at, ZoneOffset.UTC, whoop)
+        assertEquals("68", render(false).effortText)
+        assertEquals(100, render(false).effortMax)
+        assertNull(render(true).effortText) // Old widget data lost the original fraction.
+        saved["effortTenths21"] = WidgetScore.tenths21(67.68)!!
+        assertEquals("14.2", render(true).effortText)
+        assertEquals(21, render(true).effortMax)
+        assertEquals("68", render(false).effortText)
+        assertNull(render(true, source = "other").effortText)
+        assertNull(render(true, now + 86_400_000).effortText)
+        for (bad in listOf(-1, 200, 211, Int.MAX_VALUE)) {
+            saved["effortTenths21"] = bad
+            assertNull(render(true).effortText)
+        }
+        saved["effort"] = 0
+        saved["effortTenths21"] = 0
+        assertEquals("0.0", render(true).effortText)
+        assertEquals("0", render(false).effortText)
+        saved.remove("effort")
+        assertNull(render(true).effortText)
+    }
+
+    @Test
     fun midnightDisconnectRestartEmptySyncThenActualHistory() {
         val old = noon + (11 * 3600 + 55 * 60) * 1000
         val restart = old + 6 * 3600_000L

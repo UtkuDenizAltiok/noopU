@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">Dzisiejsze Odpoczynek, Energia i Wysiłek, z podglądem tętna na żywo i baterią paska.</string>
+    <string name="widget_description">Energia, Wysiłek i Odpoczynek na dziś, aktualne tętno i poziom baterii opaski.</string>
     <string name="widget_compact_name">noopU Kompaktowy</string>
-    <string name="widget_compact_description">Kompaktowy widget Odpoczynek, Energia i Wysiłek z bieżącym pomiarem tętna i baterią paska.</string>
+    <string name="widget_compact_description">Widok kompaktowy. Energia, Wysiłek i Odpoczynek, aktualne tętno i poziom baterii opaski.</string>
     <string name="widget_error">Widżet noopU nie mógł rysować — przywróci to przy następnej aktualizacji.</string>
     <string name="nav_today">Dzisiaj</string>
     <string name="nav_intelligence">Inteligencja</string>
@@ -2917,4 +2917,5 @@
     <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Kroki i wysiłek mogą się teraz aktualizować po otrzymaniu zaległych danych o ruchu lub tętnie.</string>
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Zdrowie i Sen pomijają przyszłe daty. Niesprawdzone szacunki natlenienia nie są porównywane z zakresem odniesienia.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Osobisty poziom stresu odświeża się po imporcie historii. Podczas treningu wysiłek aktualizuje się bez przeliczania całej sesji.</string>
+    <string name="widget_score_out_of">%1$s z %2$d</string>
 </resources>

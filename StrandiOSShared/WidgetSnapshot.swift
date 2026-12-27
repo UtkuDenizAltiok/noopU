@@ -16,6 +16,32 @@ struct WidgetPulseClock {
     }
 }
 
+/// Keep the raw score until both widget scales have been derived. A corrupt number must
+/// never be converted directly to an Int, which traps on nonfinite or overflowing input.
+enum WidgetScore {
+    static func valid(_ value: Double?) -> Double? {
+        guard let value, (0...100).contains(value) else { return nil }
+        return value
+    }
+
+    static func whole(_ value: Double?) -> Int? {
+        valid(value).map { Int($0.rounded()) }
+    }
+
+    static func positiveReading(_ value: Double?) -> Int? {
+        guard let value, value > 0, let result = Int(exactly: value.rounded()), result > 0 else { return nil }
+        return result
+    }
+
+    /// The 0–100 integer can differ by half a point and the 0–21 text by half a tenth.
+    /// In hundredths of 21, the combined rounding allowance is 10.5 + 5.
+    static func compatible(whole: Int, display: String?) -> Bool {
+        guard (0...100).contains(whole), let display, let value = Double(display),
+              (0...21).contains(value), let tenth = Int(exactly: value * 10) else { return false }
+        return abs(whole * 21 - tenth * 10) <= 15
+    }
+}
+
 /// Small, Codable glance snapshot shared between the iOS app and its widget/Live-Activity extension
 /// via an App Group. The app writes it; the widget reads it. Keeping it tiny avoids any cross-process
 /// database access — the widget never opens SQLite.
@@ -297,6 +323,18 @@ public struct WidgetSnapshot: Codable, Equatable {
             result.rest = nil
             result.hrv = nil
             result.restingHr = nil
+        } else {
+            if let recovery, !(0...100).contains(recovery) { result.recovery = nil }
+            if let rest, !(0...100).contains(rest) { result.rest = nil }
+            if let hrv, hrv <= 0 { result.hrv = nil }
+            if let restingHr, restingHr <= 0 { result.restingHr = nil }
+            if let effort, (0...100).contains(effort),
+               effortWhoop != true || WidgetScore.compatible(whole: effort, display: effortDisplay) {
+                if effortWhoop != true { result.effortDisplay = String(effort) }
+            } else {
+                result.effort = nil
+                result.effortDisplay = nil
+            }
         }
         let reading = heartReading(at: date)
         result.bpm = reading.stale ? nil : reading.bpm
