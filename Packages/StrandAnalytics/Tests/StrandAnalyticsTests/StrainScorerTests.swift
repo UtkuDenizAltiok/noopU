@@ -9,6 +9,39 @@ final class StrainScorerTests: XCTestCase {
         (0..<n).map { HRSample(ts: start + $0, bpm: bpm) }
     }
 
+    /// Check every prefix against the independent whole-array path, including
+    /// late gaps, repeated seconds, out-of-order times, a restore and a profile change.
+    func testLiveWorkoutEveryPrefixMatchesTheFullScore() {
+        var digest: UInt64 = 0
+        for scenario in 0..<4 {
+            var live = StrainScorer.LiveWorkout()
+            var samples: [HRSample] = []
+            var time = 1_720_000_000
+            for i in 0..<920 {
+                if scenario == 0 { time += 1 }
+                else if scenario == 1 { time += 30 }
+                else { time += [0, 1, 1, 2, 18, 121, 600, -4, 7][i % 9] }
+                let bpm = 43 + ((i * 31 + i / 13 * 7) % 171)
+                samples.append(HRSample(ts: time, bpm: bpm))
+                if i == 735 { live = StrainScorer.LiveWorkout() }
+                let maximum = i < 618 ? 190.0 : (i < 639 ? 59.0 : 181.0)
+                let method: StrainScorer.Method = (scenario % 2 == 0) == (i < 811) ? .edwards : .banister
+                let sex = i < 714 ? "female" : "male"
+                let current = live.appending(to: samples, maxHR: maximum, method: method, sex: sex)
+                let full = StrainScorer.strain(samples, maxHR: maximum, method: method, sex: sex)
+                let expected = Int((Double(samples.reduce(0) { $0 + $1.bpm }) / Double(samples.count)).rounded())
+                guard current.strain?.bitPattern == full?.bitPattern, current.average == expected else {
+                    return XCTFail("different result at scenario \(scenario), sample \(i)")
+                }
+                digest = (digest &* 31) &+ (current.strain?.bitPattern ?? UInt64.max) &+ UInt64(current.average)
+            }
+            let empty = live.appending(to: [], maxHR: 190, method: .edwards, sex: "male")
+            XCTAssertNil(empty.strain)
+            XCTAssertEqual(empty.average, 0)
+        }
+        XCTAssertEqual(String(digest, radix: 16), "95f52ff6f25b9cfd")
+    }
+
     func testTanakaAndDefaultMax() {
         XCTAssertEqual(StrainScorer.tanakaHRmax(age: 30), 187.0, accuracy: 1e-9)
         XCTAssertEqual(StrainScorer.defaultMaxHR(age: 30), 190)

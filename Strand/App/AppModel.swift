@@ -109,6 +109,8 @@ final class AppModel: ObservableObject {
     /// True while the active workout is a GPS-type session (drives the End-time route persist). Mirrors
     /// Android's `ActiveWorkout.gpsEnabled`.
     private var activeWorkoutIsGps = false
+    // One per append-only session. Rebuilt from its ordinary snapshot after a restore.
+    private var runningEffort = StrainScorer.LiveWorkout()
 
     /// A manual workout in progress. `samples` accumulate from the smoothed live `bpm`; `liveStrain`
     /// is recomputed as the window grows so the active card can show strain building in real time.
@@ -901,6 +903,7 @@ final class AppModel: ObservableObject {
         let name = sport.trimmingCharacters(in: .whitespaces)
         let resolved = name.isEmpty ? WorkoutCatalog.defaultSportName : name
         let started = Date()
+        runningEffort = StrainScorer.LiveWorkout()
         activeWorkout = ActiveWorkout(start: started, sport: resolved)
         // #524: arm GPS route recording for a distance-type sport (run / ride / walk / hike), mirroring
         // Android, which defaults GPS on for `isDistanceSport`. Manual-first / opt-in: only these sports
@@ -989,6 +992,7 @@ final class AppModel: ObservableObject {
         w.liveStrain = snap.liveStrain
         w.pausedAt = snap.pausedAtSec.map { Date(timeIntervalSince1970: TimeInterval($0)) }
         w.pausedDuration = TimeInterval(snap.pausedDurationSec ?? 0)
+        runningEffort = StrainScorer.LiveWorkout()
         activeWorkout = w
 
         // Rebuild the transient GPS lifecycle flag as well as the durable workout value. Without this,
@@ -1023,6 +1027,7 @@ final class AppModel: ObservableObject {
     /// Abort the active session without saving a workout.
     func discardWorkout() {
         guard activeWorkout != nil else { return }
+        runningEffort = StrainScorer.LiveWorkout()
         activeWorkout = nil
         if activeWorkoutIsGps { gpsRecorder.stop() }
         activeWorkoutIsGps = false
@@ -1047,6 +1052,7 @@ final class AppModel: ObservableObject {
 
     func endWorkout() {
         guard let w = activeWorkout else { return }
+        runningEffort = StrainScorer.LiveWorkout()
         activeWorkout = nil
         let wasGps = activeWorkoutIsGps
         activeWorkoutIsGps = false
@@ -1152,12 +1158,10 @@ final class AppModel: ObservableObject {
     }
 
     /// Append the current smoothed `bpm` to the active workout and recompute its running strain. Called
-    /// from `ingestHR` on every fresh sample; a no-op when no workout is running. Recomputing strain
-    /// over the growing window each sample is cheap at the ~1 Hz live-HR cadence.
+    /// from `ingestHR` on each fresh sample. Only the last gap needs revisiting.
     private func captureWorkoutSample() {
         guard var w = activeWorkout, !w.isPaused, let hr = bpm else { return }
-        // A second that already has its sample moves only the peak: publish that, and skip the rescore and the
-        // snapshot (the next second's sample carries the peak into the snapshot).
+        // A duplicate second can raise the saved peak. It cannot add time or change the running average.
         let peakBefore = w.peakHr
         guard w.recordSample(HRSample(ts: Int(Date().timeIntervalSince1970), bpm: hr)) else {
             if w.peakHr != peakBefore {
@@ -1167,9 +1171,10 @@ final class AppModel: ObservableObject {
             return
         }
         w.peakHr = max(w.peakHr, hr)
-        w.avgHr = Int((Double(w.samples.reduce(0) { $0 + $1.bpm }) / Double(w.samples.count)).rounded())
-        w.liveStrain = StrainScorer.strain(w.samples, maxHR: Double(profile.hrMax),
-                                              method: PuffinExperiment.effortMethod, sex: profile.sex) ?? 0
+        let current = runningEffort.appending(to: w.samples, maxHR: Double(profile.hrMax),
+                                             method: PuffinExperiment.effortMethod, sex: profile.sex)
+        w.avgHr = current.average
+        w.liveStrain = current.strain ?? 0
         activeWorkout = w
         // Re-snapshot the durable session so a kill keeps the latest accumulated HR window (#529).
         persistActiveWorkout()

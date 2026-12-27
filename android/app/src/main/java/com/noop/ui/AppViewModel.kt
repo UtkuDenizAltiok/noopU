@@ -1586,6 +1586,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val pausedDurationMs: Long = 0L,
     )
 
+    // Session-local only. The ordinary persisted snapshot holds the complete samples.
+    private var runningEffort = StrainScorer.LiveWorkout()
     private val _activeWorkout = MutableStateFlow<ActiveWorkout?>(null)
     val activeWorkout: StateFlow<ActiveWorkout?> = _activeWorkout.asStateFlow()
     private val _lastWorkout = MutableStateFlow<WorkoutRow?>(null)
@@ -1638,6 +1640,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (_activeWorkout.value != null) return
         _lastWorkout.value = null
         val startMs = System.currentTimeMillis()
+        runningEffort = StrainScorer.LiveWorkout()
         _activeWorkout.value = ActiveWorkout(startMs = startMs, sport = sport, gpsEnabled = gpsEnabled)
         buzz(1, HapticPrefs.WORKOUT)
         // Workouts & GPS test mode (Test Centre): one session-start line tagged .workouts. Zero-cost when off.
@@ -1704,6 +1707,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = GpsSession.state.value
         if (!s.active || _activeWorkout.value != null) return
         val sport = WorkoutSport.all.firstOrNull { it.name == s.sportName } ?: WorkoutSport.default
+        runningEffort = StrainScorer.LiveWorkout()
         _activeWorkout.value = ActiveWorkout(
             startMs = s.startMs, sport = sport, gpsEnabled = true,
             track = s.track, distanceM = s.distanceM, paceSecPerKm = s.paceSecPerKm,
@@ -1724,6 +1728,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (_activeWorkout.value != null) return
         val snap = activeWorkoutStore.load() ?: return
         val sport = WorkoutSport.all.firstOrNull { it.name == snap.sportName } ?: WorkoutSport.default
+        runningEffort = StrainScorer.LiveWorkout()
         _activeWorkout.value = ActiveWorkout(
             startMs = snap.startMs, sport = sport, gpsEnabled = false,
             samples = snap.samples, avgHr = snap.avgHr, peakHr = snap.peakHr, liveStrain = snap.liveStrain,
@@ -1748,6 +1753,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Abort the active workout and discard all in-flight data. */
     fun discardWorkout() {
         val w = _activeWorkout.value ?: return
+        runningEffort = StrainScorer.LiveWorkout()
         _activeWorkout.value = null
         gpsJob?.cancel(); gpsJob = null
         activeWorkoutStore.clear()
@@ -1763,6 +1769,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  discarded quietly. Double-buzz confirms the save. */
     fun endWorkout() {
         val w = _activeWorkout.value ?: return
+        runningEffort = StrainScorer.LiveWorkout()
         _activeWorkout.value = null
         gpsJob?.cancel(); gpsJob = null
         // Drop the durable non-GPS snapshot the instant the session ends — whether it saves below or is
@@ -1891,7 +1898,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // credits a zero gap with a full second (`StrainScorer.sampleDurationsMinutes`): each repeat counted
         // as another second of effort, live and in the saved workout. A refused reading still reaches the peak: the
         // rate moving is often why this ran, so it can be a within-second high; only the peak is published for it,
-        // with no rescore and no snapshot. Twin of iOS `ActiveWorkout.recordSample`.
+        // with no rescore. Twin of iOS `ActiveWorkout.recordSample`.
         val ts = System.currentTimeMillis() / 1000
         if (w.samples.lastOrNull()?.ts == ts) {
             if (bpm > w.peakHr) {
@@ -1902,12 +1909,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val s = w.samples + HrSample(deviceId = deviceId, ts = ts, bpm = bpm)
-        val strain = StrainScorer.strain(
+        val current = runningEffort.appending(
             s, maxHR = profileStore.hrMax.toDouble(),
-            method = NoopPrefs.effortMethod(appContext), sex = profileStore.sex) ?: 0.0
+            method = NoopPrefs.effortMethod(appContext), sex = profileStore.sex)
         val updated = w.copy(
             // Grown by comparison, not recomputed from `s`, so a peak folded in from a repeated second is kept.
-            samples = s, avgHr = (s.sumOf { it.bpm.toDouble() } / s.size).roundToInt(), peakHr = maxOf(w.peakHr, bpm), liveStrain = strain,
+            samples = s, avgHr = current.average, peakHr = maxOf(w.peakHr, bpm), liveStrain = current.strain ?: 0.0,
         )
         _activeWorkout.value = updated
         // Re-snapshot the durable non-GPS session so a process kill keeps the latest accumulated HR (#529).

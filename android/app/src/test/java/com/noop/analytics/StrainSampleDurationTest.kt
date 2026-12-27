@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * #950 — TRIMP must weight each HR reading by its OWN gap, not by one factor guessed from the window's
@@ -19,6 +20,39 @@ import kotlin.math.abs
  * Twin of Swift `StrainSampleDurationTests` — same fixtures, same expected values.
  */
 class StrainSampleDurationTest {
+    /** Same inputs and result bits as the Swift whole-array oracle. */
+    @Test fun liveWorkoutEveryPrefixMatchesTheFullScore() {
+        var digest = 0L
+        val steps = intArrayOf(0, 1, 1, 2, 18, 121, 600, -4, 7)
+        for (scenario in 0 until 4) {
+            var live = StrainScorer.LiveWorkout()
+            val samples = mutableListOf<HrSample>()
+            var time = 1720000000L
+            for (i in 0 until 920) {
+                time += when (scenario) {
+                    0 -> 1
+                    1 -> 30
+                    else -> steps[i % 9]
+                }
+                val bpm = 43 + ((i * 31 + i / 13 * 7) % 171)
+                samples.add(HrSample("demo", time, bpm))
+                if (i == 735) live = StrainScorer.LiveWorkout()
+                val maximum = if (i < 618) 190.0 else if (i < 639) 59.0 else 181.0
+                val method = if ((scenario % 2 == 0) == (i < 811)) StrainScorer.Method.EDWARDS else StrainScorer.Method.BANISTER
+                val sex = if (i < 714) "female" else "male"
+                val current = live.appending(samples, maximum, method, sex)
+                val full = StrainScorer.strain(samples, maxHR = maximum, method = method, sex = sex)
+                val expected = (samples.sumOf { it.bpm.toDouble() } / samples.size).roundToInt()
+                assertEquals("$scenario at $i", full?.toRawBits(), current.strain?.toRawBits())
+                assertEquals(expected, current.average)
+                digest = digest * 31 + (current.strain?.toRawBits() ?: -1L) + current.average
+            }
+            val empty = live.appending(emptyList(), 190.0, StrainScorer.Method.EDWARDS, "male")
+            assertEquals(StrainScorer.LiveStats(0, null), empty)
+        }
+        assertEquals("95f52ff6f25b9cfd", digest.toULong().toString(16))
+    }
+
 
     private val rest = 60.0
     private val max = 190.0

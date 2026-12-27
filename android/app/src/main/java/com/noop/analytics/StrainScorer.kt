@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToLong
+import kotlin.math.roundToInt
 
 /*
  * StrainScorer.kt — cardiovascular load (NOOP "Effort") on a 0–100 logarithmic scale.
@@ -361,12 +362,15 @@ object StrainScorer {
         if (hr.size == 1) return listOf(fallbackSampleMin)
         val out = ArrayList<Double>(hr.size)
         for (i in 0 until hr.size - 1) {
-            val deltaS = abs((hr[i + 1].ts - hr[i].ts).toDouble())
-            val min = if (deltaS > 0) deltaS / 60.0 else fallbackSampleMin
-            out.add(kotlin.math.min(min, maxSampleGapMin))
+            out.add(gapMinutes(hr[i].ts, hr[i + 1].ts))
         }
         out.add(out.last())   // the final reading has no successor; reuse the gap before it
         return out
+    }
+
+    private fun gapMinutes(from: Long, to: Long): Double {
+        val seconds = abs((to - from).toDouble())
+        return if (seconds > 0.0) minOf(seconds / 60.0, maxSampleGapMin) else fallbackSampleMin
     }
 
     fun edwardsTRIMP(
@@ -780,6 +784,76 @@ object StrainScorer {
         }
         if (!complete || readings < minSparseReadings || covered < minSpanSeconds) return null
         return trimpToStrain(load, logMapDenominator(method, sex))
+    }
+
+    data class LiveStats(val average: Int, val strain: Double?)
+
+    /** One accumulator per active workout. Confirm a gap when the next reading
+     *  arrives. Keep the current tail out of the running sum to avoid subtracting
+     *  a provisional estimate from a rounded total. Swift twin: LiveWorkout. */
+    class LiveWorkout {
+        private var count = 0
+        private var total = 0L
+        private var earliest = Long.MAX_VALUE
+        private var latest = Long.MIN_VALUE
+        private var last: HrSample? = null
+        private var confirmed = 0.0
+        private var provisionalRate = 0.0
+        private var gap = fallbackSampleMin
+        private var maximum = 0.0
+        private var recipe = Method.EDWARDS
+        private var female = false
+
+        /** Pass the SAME append-only session once per accepted sample. Start a
+         *  new accumulator on session replacement. A restore, missed update or
+         *  changed setting replays the array once. The array stays with the app. */
+        fun appending(samples: List<HrSample>, maxHR: Double, method: Method, sex: String): LiveStats {
+            val sexF = sex.lowercase().startsWith("f")
+            if (count > 0 && count == samples.size - 1 && last == samples[count - 1] &&
+                maximum == maxHR && recipe == method && female == sexF) {
+                addPulse(samples.last())
+            } else {
+                count = 0
+                total = 0L
+                earliest = Long.MAX_VALUE
+                latest = Long.MIN_VALUE
+                last = null
+                confirmed = 0.0
+                provisionalRate = 0.0
+                gap = fallbackSampleMin
+                maximum = maxHR
+                recipe = method
+                female = sexF
+                for (reading in samples) addPulse(reading)
+            }
+            if (count == 0) return LiveStats(0, null)
+            val avg = (total.toDouble() / count).roundToInt()
+            val enough = count >= minReadings || (count >= minSparseReadings && latest - earliest >= minSpanSeconds)
+            if (!enough || maximum <= defaultRestingHR) return LiveStats(avg, null)
+            val load = confirmed + gap * provisionalRate
+            return LiveStats(avg, trimpToStrain(load, logMapDenominator(method, sex)))
+        }
+
+        private fun addPulse(sample: HrSample) {
+            last?.let { previous ->
+                gap = gapMinutes(previous.ts, sample.ts)
+                confirmed += gap * provisionalRate
+            }
+            count++
+            total += sample.bpm
+            earliest = minOf(earliest, sample.ts)
+            latest = maxOf(latest, sample.ts)
+            last = sample
+            val reserve = maximum - defaultRestingHR
+            if (reserve <= 0.0) return
+            provisionalRate = when (recipe) {
+                Method.EDWARDS -> zoneWeight(sample.bpm.toDouble(), defaultRestingHR, reserve).toDouble()
+                Method.BANISTER -> {
+                    val c = banisterCoefficients(female)
+                    banisterRate(sample.bpm.toDouble(), defaultRestingHR, reserve, c, banisterBaselineRatePerMinute(c))
+                }
+            }
+        }
     }
 
     // Swift twin `StrainScorer.banisterRate`.

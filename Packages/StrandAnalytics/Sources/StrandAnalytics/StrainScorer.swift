@@ -324,12 +324,15 @@ public enum StrainScorer {
         var out: [Double] = []
         out.reserveCapacity(hr.count)
         for i in 0..<(hr.count - 1) {
-            let deltaS = abs(Double(hr[i + 1].ts - hr[i].ts))
-            let minutes = deltaS > 0 ? deltaS / 60.0 : fallbackSampleMin
-            out.append(min(minutes, maxSampleGapMin))
+            out.append(gapMinutes(from: hr[i].ts, to: hr[i + 1].ts))
         }
         out.append(out[out.count - 1])   // the final reading has no successor; reuse the gap before it
         return out
+    }
+
+    private static func gapMinutes(from: Int, to: Int) -> Double {
+        let seconds = abs(Double(to - from))
+        return seconds > 0 ? min(seconds / 60.0, maxSampleGapMin) : fallbackSampleMin
     }
 
     static func edwardsTRIMP(_ hr: [HRSample], restingHR: Double, hrReserve: Double,
@@ -744,6 +747,72 @@ public enum StrainScorer {
         }
         guard complete, readings >= minSparseReadings, covered >= Double(minSpanSeconds) else { return nil }
         return trimpToStrain(load, denominator: logMapDenominator(method: method, sex: sex))
+    }
+
+    /// One accumulator per active workout. Only the last interval is provisional:
+    /// its successor supplies the real gap. Never subtract the previous estimate
+    /// from a rounded total. Summing confirmed gaps in order reproduces strain().
+    /// The app keeps its ordinary sample array for the saved workout and recovery.
+    public struct LiveWorkout {
+        private var count = 0
+        private var total = 0
+        private var earliest = Int.max
+        private var latest = Int.min
+        private var last: HRSample?
+        private var confirmed = 0.0
+        private var provisionalRate = 0.0
+        private var gap = fallbackSampleMin
+        private var maximum = 0.0
+        private var recipe = Method.edwards
+        private var female = false
+
+        public init() {}
+
+        /// Call once per accepted sample on the SAME append-only session. Create
+        /// a new accumulator on a new session or when replacing the saved history.
+        /// A restore, missed update or profile change replays the whole array once.
+        public mutating func appending(to samples: [HRSample], maxHR: Double,
+                                      method: Method, sex: String) -> (average: Int, strain: Double?) {
+            guard let sample = samples.last else { self = LiveWorkout(); return (0, nil) }
+            let sexF = sex.lowercased().hasPrefix("f")
+            if count > 0, count == samples.count - 1, last == samples[count - 1],
+               maximum == maxHR, recipe == method, female == sexF {
+                addPulse(sample)
+            } else {
+                self = LiveWorkout()
+                maximum = maxHR
+                recipe = method
+                female = sexF
+                for reading in samples { addPulse(reading) }
+            }
+            let avg = Int((Double(total) / Double(count)).rounded())
+            let enough = count >= minReadings || (count >= minSparseReadings && latest - earliest >= minSpanSeconds)
+            guard enough, maximum > defaultRestingHR else { return (avg, nil) }
+            let load = confirmed + gap * provisionalRate
+            return (avg, trimpToStrain(load, denominator: logMapDenominator(method: method, sex: sex)))
+        }
+
+        private mutating func addPulse(_ sample: HRSample) {
+            if let last {
+                gap = gapMinutes(from: last.ts, to: sample.ts)
+                confirmed += gap * provisionalRate
+            }
+            count += 1
+            total += sample.bpm
+            earliest = min(earliest, sample.ts)
+            latest = max(latest, sample.ts)
+            last = sample
+            let reserve = maximum - defaultRestingHR
+            guard reserve > 0 else { return }
+            switch recipe {
+            case .edwards:
+                provisionalRate = Double(zoneWeight(Double(sample.bpm), restingHR: defaultRestingHR, hrReserve: reserve))
+            case .banister:
+                let c = banisterCoefficients(sexF: female)
+                provisionalRate = banisterRate(Double(sample.bpm), restingHR: defaultRestingHR, hrReserve: reserve,
+                                                c, banisterBaselineRatePerMinute(c))
+            }
+        }
     }
 
     private static func banisterRate(_ bpm: Double, restingHR: Double, hrReserve: Double,
