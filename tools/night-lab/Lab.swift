@@ -123,7 +123,7 @@ struct Win {
     let clean: Int
     /// Clean beat-time over the window length: how much of the window the beats actually cover.
     let covered: Double
-    /// RMSSD over beats adjacent in the stored series: the app's rule.
+    /// RMSSD over adjacent surviving beats delivered at most five seconds apart.
     let rmssd: Double?
     /// RMSSD that also skips a difference across a dropout (wall-clock step longer than the beat by more
     /// than the app's own breathing splice tolerance, `SleepStager.rsaGapToleranceS`).
@@ -143,7 +143,12 @@ enum Windows {
             let kept = Clean.keptIndices(vals)
             if Clean.checked < 2000 {
                 Clean.checked += 1
-                if HRVAnalyzer.cleanRRGapAware(vals).nn != kept.map({ vals[$0] }) { Clean.mismatches += 1 }
+                let app = HRVAnalyzer.cleanTimedRR(rr[i0..<i1])
+                let mask = kept.indices.map { k -> Bool in
+                    guard k > 0, kept[k - 1] + 1 == kept[k] else { return false }
+                    return (0...5).contains(tts[kept[k]] - tts[kept[k - 1]])
+                }
+                if app.nn != kept.map({ vals[$0] }) || app.contiguous != mask { Clean.mismatches += 1 }
             }
             var ss = 0.0, n = 0, ssG = 0.0, nG = 0, cov = 0.0
             for k in kept.indices {
@@ -151,8 +156,9 @@ enum Windows {
                 cov += vals[idx]
                 guard k > 0, kept[k - 1] == idx - 1 else { continue }
                 let d = vals[idx] - vals[idx - 1]
-                ss += d * d; n += 1
-                if Double(tts[idx] - tts[idx - 1]) - vals[idx] / 1000 <= SleepStager.rsaGapToleranceS {
+                let gap = tts[idx] - tts[idx - 1]
+                if (0...5).contains(gap) { ss += d * d; n += 1 }
+                if gap >= 0 && Double(tts[idx] - tts[idx - 1]) - vals[idx] / 1000 <= SleepStager.rsaGapToleranceS {
                     ssG += d * d; nG += 1
                 }
             }

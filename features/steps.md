@@ -13,6 +13,11 @@ done in the session after his two weeks of wear, with verification. **This page 
   its own scale. The daily cache includes the selected scale. For a day with multiple sources, count
   each segment under its own strap, add its fractional steps and round once. Workout details use the
   workout source. Mac and Android keep the manual scale.
+- **Workout boundaries from iPhone 447, Mac 203 and Android 562.** An automatic workout
+  keeps its recording strap even after switching bands. Use both endpoints for the difference
+  of its cumulative counter. Never subtract a starting value on one band from an ending value
+  on another. Keep an unavailable count missing. This is separate from the heart rate interval,
+  which excludes the end. See the [two-strap replay](../audits/overnight-evidence-2026-12-27.md#how-much-workout-time-is-supported).
 - **The iPhone calibrates the divisor, iOS only** (`Strand/Data/StepCalibration.swift`, `StepCalibrationViews.swift`,
   `StrandTests/StepCalibrationTests.swift`). It reads the phone's own motion chip through Core Motion
   (`WorkoutPedometer.steps` → `CMPedometer.queryPedometerData`), **not the Health app**: Health mixes sources (an

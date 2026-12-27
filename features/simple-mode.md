@@ -5,6 +5,15 @@ wake rescoring, naps, the sleep regularity index, workout minutes from heart rat
 [State](../STATE.md). The sections below are the design record and how each step was built; "Ground rules and how to
 work" holds the practical recipes.
 
+## Workout minutes and undated glances, iPhone 447
+
+The weekly minutes card counts supported time across all pages of the recording. The 150-minute
+goal compares the actual total before display rounding. Keep a reading at the finish for the
+next workout. A live activity can show measured zero Effort with Charge still missing. Undated
+scores belong to the current local date. A glance with a date can show a previous reading with
+its date intact. A fresh score cannot make an old pulse live. See the
+[replays](../audits/overnight-evidence-2026-12-27.md).
+
 ## When history has just arrived, iPhone 446
 
 A live pulse says the band is sending heart rate. A time restored at launch tells the wearer when a

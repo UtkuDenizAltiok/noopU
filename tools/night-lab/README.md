@@ -65,7 +65,7 @@ the handbook ([Workflow](../../WORKFLOW.md) → Privacy).
 | HRV | `app` | Shipped. 5-minute windows back to back over the whole session, awake time included; plain mean. |
 | | `sleep` | As `app`, asleep windows only. |
 | | `sleep30` | Asleep; 5-minute windows moved on every 30 s. |
-| | `s30+gap` | `sleep30`, with no successive difference taken across a dropout. |
+| | `s30+gap` | `sleep30` with the stricter breathing gap limit. The app already omits differences across clock reversals and intervals over five seconds. |
 | | `s30+cover` | `sleep30`, keeping only windows at least 60 % covered by clean beats. |
 | | `s30+log` | `sleep30`, averaged on the log scale. |
 | | `s30+deepLate` | `sleep30`, with deep sleep counting double and later windows counting more. These are NOOP's own untuned weights, after WHOOP's public description. |

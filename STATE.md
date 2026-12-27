@@ -1,8 +1,22 @@
 # State
 
-Updated **25 Dec 2026**. Current facts and unfinished work only; finished work is in [History](HISTORY.md).
+Updated **27 Dec 2026**. Current facts and unfinished work only; finished work is in [History](HISTORY.md).
 
 ## Now
+
+**Release in verification, 27 Dec.** [`5b87740d0`](https://github.com/UtkuDenizAltiok/noop/commit/5b87740d0)
+is saved on `codex/overnight-evidence`, eleven commits above the published base `35ed5c3b0`.
+It stages iPhone 447, universal Mac 203 and Android 562. The existing five downloads and a
+verified backup are available while checks run. See [the evidence](audits/overnight-evidence-2026-12-27.md)
+for the gap, timing and first launch checks, peer review and an open readiness issue.
+
+The local release build and the guarded cross-platform inventory refresh passed. 17 method
+pairs were declared and two Android-only Room subscription entries reviewed. No baseline
+change. [Android CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52144862253) passed on
+`fc52799e7`. Check the [final Android run](https://github.com/UtkuDenizAltiok/noop/actions/runs/52146855209)
+and the complete local verification against `5b87740d0`. The local feed uses the provisional
+package size. Publish through the shared GitHub workflow after all checks, then reconcile the
+feed against the actual GitHub IPA. No change to radio timings, firmware or pairing.
 
 **Product priority, reaffirmed 14 Dec.** [Simple mode](features/simple-mode.md) should answer the
 wearer's question in plain words first. Today gives one clear suggestion for the day, explains why and
@@ -66,11 +80,23 @@ a single empty transfer.
 
 ### Open work, in order
 
-1. **Sync, steps and sleep feedback**
+1. **Readiness by date and plain-language guidance.** Unshipped follow-up. In the Swift and
+   Kotlin `ReadinessEngine` functions an explicit date selects a row but training load takes
+   the last available values from the whole collection. A [Swift reproduction](audits/overnight-evidence-2026-12-27.md#reproduction-before-the-readiness-change)
+   already shows four cases, including Balanced changing to Strained after later dates were
+   appended. Add matching failures to the Swift and Kotlin tests before editing the engines.
+   Include calendar gaps, repeated days, missing or stale overnight evidence, valid zeros
+   and a complete control series. See
+   [the review](audits/overnight-evidence-2026-12-27.md#next-measurement-question).
+   Preserve clean comparisons. Never turn an unobserved day into rest. Review the risk
+   wording. In Simple mode, give the reason from the actual readings supporting today's
+   suggestion, with details one tap away. Avoid precision from rough self-reports.
+2. **Sync, steps and sleep feedback**
    - [Build 446](audits/sync-and-battery-2026-12-25.md) separates a saved transfer time from a new
      completion. Today, Sleep and optional check-ins now include the dashboard refresh after transfer.
-     Follow an interrupted or empty transfer through a restart, especially on the widget, notifications
-     and Android. A live pulse and a successful transfer are separate observations. Retain the current
+     The [synthetic restart](audits/overnight-evidence-2026-12-27.md#what-the-screen-can-say-after-a-disconnect)
+     covers the midnight widget gap and later arrival. When new hardware evidence is offered,
+     compare a live pulse with actual history after an empty or interrupted transfer. Retain the current
      radio timings until there is comparable on-band evidence. Check actual battery discharge and phone
      energy separately. The synthetic timing covers a single database read.
    - The older-day issue is now [reproduced](features/steps.md). A blind rescale can corrupt partial days.
@@ -79,19 +105,19 @@ a single empty transfer.
    - [Cycle boundaries](audits/measurement-continuity-2026-12-25.md) still differ from Sleep on
      wholly daytime blocks with no learned schedule. Protect explicit naps. Test overnight schedule
      changes and changes of time zone before weakening that distinction.
-2. **F11, one-decimal parity** (cosmetic): 97 Swift and 80 Kotlin sites print one-decimal figures; at a value just
+3. **F11, one-decimal parity** (cosmetic): 97 Swift and 80 Kotlin sites print one-decimal figures; at a value just
    under a half (0.15 is stored as 0.1499…) Swift's `%.1f` and Java's `String.format` can print different last
    digits. No score or stored value is affected; the iPhone shows the Swift side. Pair the shared figures, one
    rounding helper per platform with an oracle, Android first where only its text differs. The site list is
    regenerated with `grep -rn '%.1f'` over the app targets and `android/app/src/main`.
-3. **Full-view follow-up.** Repeat F1, F13, F2 and F5 on Android and check the remaining surfaces against
+4. **Full-view follow-up.** Repeat F1, F13, F2 and F5 on Android and check the remaining surfaces against
    the Apple [dated-reading changes](audits/morning-evidence-2026-12-25.md). F3 (Health's different
    contributor baseline), F6 (Stress chip truncation), F16 (wrist-alert settings), F18 (Live Sessions
    background ticking) and F21 (sleep trend average) remain to be checked. See
    [Simple mode](features/simple-mode.md) for the v5 findings.
-4. **The Android twin of Simple mode** and `noop.simpleMode` in the `.noopbak` whitelist on both platforms
+5. **The Android twin of Simple mode** and `noop.simpleMode` in the `.noopbak` whitelist on both platforms
    (Simple mode is iOS-only today). Large; plan it in steps like v6.
-5. **The handbook's old history (owner's choice).** The pages on GitHub are clean since 27 Nov, but the `handbook`
+6. **The handbook's old history (owner's choice).** The pages on GitHub are clean since 27 Nov, but the `handbook`
    branch's older commits still hold the personal details that were removed. The owner said yes, but the agent's
    safety check refuses rewriting public history. The local branch `handbook-clean` holds the same files as one
    clean commit (the full old history is in the private `backups/`). The owner can replace the branch himself in
@@ -99,7 +125,7 @@ a single empty transfer.
    origin handbook-clean:handbook && git reset --soft handbook-clean` (recreate `handbook-clean` from the current
    tree first if the handbook changed since: `git branch -f handbook-clean $(git commit-tree HEAD^{tree} -m "…")`).
    GitHub keeps unreachable old commits for a while; only GitHub support can purge them, on his request.
-6. **Needs evidence first:** S13 (a nocturnal norm for resting heart rate and RMSSD by age, Backlog); W2 (the
+7. **Needs evidence first:** S13 (a nocturnal norm for resting heart rate and RMSSD by age, Backlog); W2 (the
    heart rate warning's on/off at the limit, only if it annoys in real use); Vitality's regularity input.
 
 ## Where everything is
@@ -121,12 +147,12 @@ a single empty transfer.
 
 ## Next safe action
 
-Work only on the next owner message. From the app checkout run `bash dist/tools/checkpoint.sh status --net`.
-Start with an offered export or phone symptom, especially whether a fresh disconnected interval subsequently
-appears in history on a WHOOP 5.0. No extra export is required.
-
-Otherwise replay a quiet disconnect over midnight with synthetic records. Send one empty completion
-and then an actual history fill. Check the widget and notification text against the dated records
-at each stage. Repeat after a restart. A pulse alone does not establish that saved history arrived.
-Keep developer exports optional. See the [transfer tests](audits/sync-and-battery-2026-12-25.md)
-and [measurement regressions](audits/measurement-continuity-2026-12-25.md#delivery-and-repeatability).
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. Reconcile any in-flight verification
+with the release steps in [Workflow](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone).
+Check `~/Library/Caches/noop-handbook/quality-447/verify-complete.log` and
+the individual logs in `~/Library/Caches/noop-handbook/verify/5b87740d0/`. The `quality-447`
+directory also holds the previous verified files via `prior` and a staged local IPA.
+After a successful check, use one disposable iPhone simulator for the synthetic walk in Workflow.
+Keep the final distribution on GitHub. Confirm every step,
+including the final five public files, before reporting a new release. Then begin the dated
+readiness regression above. Give an offered developer export or phone issue priority.
