@@ -463,10 +463,14 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
     }
 
     pendingReport?.let { p ->
+        val reportText = remember(p) { p.gate.reportForCopy }
         ReportReviewDialog(
-            previewText = p.gate.previewText,
+            previewText = remember(p) { p.gate.previewText },
+            onCopy = if (reportText != null && TestReportFlow.Plan.offersCopyFallback("Android")) {
+                { copyReviewedText(context, reportText) }
+            } else null,
             modeInactive = p.modeInactive,
-            onCancel = { pendingReport = null },
+            onCancel = { p.gate.cancel(); pendingReport = null },
             onShare = {
                 // Guard against a fast double-tap firing TestReportFlow.run twice before the dialog
                 // dismisses (#646/#651 — run() now awaits the off-main zip build instead of blocking).
@@ -479,12 +483,9 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                             TestReportFlow.run(
                                 context = context,
                                 profile = p.profile,
-                                title = p.title,
                                 version = BuildConfig.VERSION_NAME,
                                 platform = "Android",
-                                osVersion = android.os.Build.VERSION.RELEASE ?: "?",
                                 gate = p.gate,
-                                entries = p.entries,
                             )
                         } finally {
                             reportShareBusy = false
@@ -517,15 +518,9 @@ private fun DeveloperToggleRow(
     }
 }
 
-/** A report staged for the mandatory review gate: the profile, its title, the already-redacted entries
- *  and the gate built over them. The Kotlin gate keeps its entries private, so we hold them here too to
- *  hand TestReportFlow.run the same list it reviews. [modeInactive] (#1002): the selected profile's test
- *  mode is not on at report time, so the bundle carries no capture for the very thing being reported -
- *  the review dialog warns off it (the #812 capture_check only grades ACTIVE modes, so it can't). */
+/** The gate owns both the preview and the files for this report. */
 private class PendingReport(
     val profile: TestDomain,
-    val title: String,
-    val entries: List<Pair<String, ByteArray>>,
     val gate: ReportReviewGate,
     val modeInactive: Boolean = false,
 )
@@ -591,7 +586,7 @@ private suspend fun buildPending(
         ?.let { name -> runCatching { WhoopModel.valueOf(name).displayName }.getOrNull() }
     val entries = TestBundleAssembler.assemble(context, mode.domain, logText, storage, strapModel)
     val modeInactive = mode.domain != TestDomain.MASTER && !TestCentre.from(context).active(mode.domain)
-    return PendingReport(mode.domain, mode.title, entries, ReportReviewGate(entries), modeInactive)
+    return PendingReport(mode.domain, ReportReviewGate(entries), modeInactive)
 }
 
 @Composable
@@ -1006,11 +1001,11 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
     SettingsSectionTC(
         icon = Icons.Filled.Upload,
         title = uiString(R.string.l10n_test_centre_screen_export_f3e4fadb),
-        blurb = "Report a bug with your log, or have noopU drop a daily copy into its export folder.",
+        blurb = uiString(R.string.private_report_intro),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NoopButton(
-                text = uiString(R.string.l10n_test_centre_screen_report_a_bug_with_my_log_5101ee49),
+                text = uiString(R.string.private_review_report),
                 leadingIcon = Icons.Filled.BugReport,
                 kind = NoopButtonKind.Primary,
                 fullWidth = true,
@@ -1253,9 +1248,29 @@ private fun ToggleRowTC(
     }
 }
 
+/** Called only from the separate text-copy button. Flag diagnostic text as sensitive
+ * so Android can suppress the clipboard preview. Copying never opens the chooser. */
+private fun copyReviewedText(context: android.content.Context, text: String) {
+    val copied = runCatching {
+        val clip = android.content.ClipData.newPlainText("report.txt", text)
+        val sensitive = if (android.os.Build.VERSION.SDK_INT >= 33) {
+            android.content.ClipDescription.EXTRA_IS_SENSITIVE
+        } else "android.content.extra.IS_SENSITIVE"
+        clip.description.extras = android.os.PersistableBundle().apply { putBoolean(sensitive, true) }
+        val manager = context.getSystemService(android.content.ClipboardManager::class.java)
+        requireNotNull(manager).setPrimaryClip(clip)
+    }.isSuccess
+    if (!copied || android.os.Build.VERSION.SDK_INT < 33) {
+        val message = if (copied) R.string.private_report_copied else R.string.private_copy_failed
+        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
 private fun ReportReviewDialog(
     previewText: String,
+    onCopy: (() -> Unit)?,
+
     modeInactive: Boolean,
     onCancel: () -> Unit,
     onShare: () -> Unit,
@@ -1277,13 +1292,18 @@ private fun ReportReviewDialog(
                     )
                 }
                 Text(
-                    uiString(R.string.l10n_test_centre_screen_this_is_exactly_what_your_report_77278bdd),
+                    uiString(R.string.private_report_preview),
                     style = NoopType.subhead, color = Palette.textSecondary,
                 )
+                if (onCopy != null) {
+                    TextButton(onClick = onCopy) {
+                        Text(uiString(R.string.private_copy_report), style = NoopType.body, color = Palette.textPrimary)
+                    }
+                }
                 Text(
                     previewText.ifBlank { "(nothing to share yet)" },
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                     modifier = Modifier
                         .padding(top = 8.dp)
                         .heightIn(max = 320.dp)

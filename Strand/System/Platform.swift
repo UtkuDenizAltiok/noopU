@@ -27,6 +27,16 @@ extension Image {
 
 /// Cross-platform clipboard write. `NSPasteboard` on macOS, `UIPasteboard` on iOS.
 enum PlatformPasteboard {
+    /// Diagnostic text must not follow the user through Universal Clipboard.
+    static func copyDiagnostic(_ text: String) {
+        #if canImport(UIKit) && !canImport(AppKit)
+        UIPasteboard.general.setItems([["public.utf8-plain-text": text]],
+                                      options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+        #else
+        copy(text)
+        #endif
+    }
+
     static func copy(_ string: String) {
         #if canImport(AppKit)
         NSPasteboard.general.clearContents()

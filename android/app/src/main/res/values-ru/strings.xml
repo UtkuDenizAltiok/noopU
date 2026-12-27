@@ -2798,4 +2798,12 @@
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">«Здоровье» и «Сон» пропускают показания с будущей датой. Непроверенные оценки кислорода не сравниваются с диапазоном.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Личная оценка стресса обновляется после импорта истории. Во время тренировки усилие обновляется без пересчёта всей тренировки.</string>
     <string name="widget_score_out_of">%1$s из %2$d</string>
+    <string name="private_review_report">Проверить отчёт</string>
+    <string name="private_report_intro">Проверьте ZIP с диагностикой перед отправкой. Даже после удаления личных данных не публикуйте его.</string>
+    <string name="private_report_preview">Проверьте текст и имена файлов. Для некоторых вложений видно только имя. «Поделиться» открывает системное меню. «Копировать» помещает в буфер только report.txt.</string>
+    <string name="private_log_warning">Не публикуйте журналы. В них могут быть личные данные.</string>
+    <string name="private_copy_report">Копировать report.txt</string>
+    <string name="private_report_copied">Файл report.txt скопирован</string>
+    <string name="private_copy_failed">Не удалось скопировать report.txt. ZIP можно отправить в личном сообщении.</string>
+    <string name="private_report_ready">Файл %1$s готов. Не публикуйте его.</string>
 </resources>

@@ -2916,4 +2916,12 @@
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Gesundheit und Schlaf überspringen Messwerte aus der Zukunft. Ungeprüfte Sauerstoffschätzungen bleiben beim Bereichsvergleich außen vor.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Der persönliche Stressverlauf wird nach einem Import aktualisiert. Beim Training wird die Belastung fortlaufend berechnet, ohne die ganze Einheit neu auszuwerten.</string>
     <string name="widget_score_out_of">%1$s von %2$d</string>
+    <string name="private_review_report">Bericht prüfen</string>
+    <string name="private_report_intro">Prüfe die Diagnose-ZIP vor dem Teilen. Behandle sie auch nach der Bereinigung vertraulich.</string>
+    <string name="private_report_preview">Prüfe Text und Dateinamen. Bei einigen Anhängen siehst du nur den Namen. Teilen öffnet das Systemmenü. Kopieren legt nur report.txt in die Zwischenablage.</string>
+    <string name="private_log_warning">Behandle Protokolle vertraulich. Sie können persönliche Daten enthalten.</string>
+    <string name="private_copy_report">report.txt kopieren</string>
+    <string name="private_report_copied">report.txt kopiert</string>
+    <string name="private_copy_failed">report.txt konnte nicht kopiert werden. Du kannst die ZIP-Datei weiterhin vertraulich teilen.</string>
+    <string name="private_report_ready">%1$s erstellt. Behandle diese Datei vertraulich.</string>
 </resources>

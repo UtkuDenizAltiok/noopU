@@ -2932,4 +2932,12 @@
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Health and Sleep skip future readings. Unverified oxygen estimates stay out of range checks.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Personal Stress refreshes after a history import. Live workouts update Effort without recalculating the whole session.</string>
     <string name="widget_score_out_of">%1$s out of %2$d</string>
+    <string name="private_review_report">Review report</string>
+    <string name="private_report_intro">Review a diagnostic ZIP before sharing. Keep it private, even after redaction.</string>
+    <string name="private_report_preview">Check the text and file names. Some attachments are listed by name only. Share opens the system menu. Copy puts only report.txt on the clipboard.</string>
+    <string name="private_log_warning">Keep logs private. They can contain personal details.</string>
+    <string name="private_copy_report">Copy report.txt</string>
+    <string name="private_report_copied">Copied report.txt</string>
+    <string name="private_copy_failed">Couldn’t copy report.txt. You can still share the ZIP privately.</string>
+    <string name="private_report_ready">Prepared %1$s. Keep this file private.</string>
 </resources>

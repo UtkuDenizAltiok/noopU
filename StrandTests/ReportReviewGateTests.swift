@@ -12,6 +12,20 @@ final class ReportReviewGateTests: XCTestCase {
                                 data: Data("NOOP strap log\nline 1\nline 2".utf8))]
     }
 
+    func testCopyCanOnlyReadThePreviewedReportAndDoesNotAuthorizeSharing() {
+        let report = FileExport.BundleEntry(name: "report.txt", data: Data("safe fixture".utf8))
+        let other = FileExport.BundleEntry(name: "meta.json", data: Data("extra".utf8))
+        let gate = ReportReviewGate(entries: [other, report])
+        XCTAssertEqual(gate.reportForCopy, "safe fixture")
+        XCTAssertFalse(gate.isCleared)
+        XCTAssertNil(ReportReviewGate(entries: [other]).reportForCopy)
+        XCTAssertNil(ReportReviewGate(entries: [report, report]).reportForCopy)
+        for data in [Data(), Data([0xff]), Data(repeating: 65, count: ReportReviewGate.maxInlineBytes + 1)] {
+            let gate = ReportReviewGate(entries: [.init(name: "report.txt", data: data)])
+            XCTAssertNil(gate.reportForCopy)
+        }
+    }
+
     func testFreshGateIsNotCleared() {
         let gate = ReportReviewGate(entries: sampleEntries())
         XCTAssertFalse(gate.isCleared)

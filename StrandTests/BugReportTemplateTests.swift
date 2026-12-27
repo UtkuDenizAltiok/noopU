@@ -1,9 +1,6 @@
 import XCTest
 
-/// Guards the bug_report.yml fields the Test Centre deep-link binds (spec section 5.5). This is a
-/// text-level structural check (we ship no YAML parser in the app target): it asserts the test_profile
-/// dropdown id, the 14 dropdown options, the reworked attach guidance, the importer source options and
-/// the attach checkbox are all present, so a hand-edit can't silently break the prefilled report link.
+/// Preserve every profile and importer. A public issue must not request private data.
 final class BugReportTemplateTests: XCTestCase {
 
     private func templateText() -> String {
@@ -40,15 +37,18 @@ final class BugReportTemplateTests: XCTestCase {
         }
     }
 
-    func testLogTextareaTellsToAttachZipNotPaste() {
+    func testPrivacyWarningReplacesTheArchiveUpload() {
         let t = templateText()
-        XCTAssertTrue(t.contains("Attach your exported"))
-        XCTAssertTrue(t.contains("Do NOT paste the whole log inline"))
+        XCTAssertTrue(t.contains("Do not upload"))
+        XCTAssertTrue(t.contains("SECURITY.md"))
+        XCTAssertFalse(t.contains("Attach your exported"))
+        XCTAssertFalse(t.contains("id: log"))
     }
 
-    func testAttachZipCheckboxPresent() {
+    func testPrivateDataCheckboxAndOwnSupportPage() {
         let t = templateText()
-        XCTAssertTrue(t.contains("I attached my exported NOOP"))
-        XCTAssertTrue(t.contains("not a screenshot of the Live screen"))
+        XCTAssertTrue(t.contains("I removed all personal data"))
+        XCTAssertTrue(t.contains("UtkuDenizAltiok/noopU/blob/main/SUPPORT.md"))
+        XCTAssertFalse(t.contains("ryanbr/noop"))
     }
 }

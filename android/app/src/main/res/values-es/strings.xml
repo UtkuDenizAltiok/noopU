@@ -2902,4 +2902,12 @@
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Salud y Sueño omiten lecturas con fechas futuras. Las estimaciones de oxígeno sin verificar quedan fuera de las comparaciones.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">El Estrés personal se actualiza al importar el historial. El Esfuerzo en directo se actualiza sin volver a calcular toda la sesión.</string>
     <string name="widget_score_out_of">%1$s de %2$d</string>
+    <string name="private_review_report">Revisar informe</string>
+    <string name="private_report_intro">Revisa el ZIP de diagnóstico antes de compartirlo. Mantenlo privado incluso tras ocultar datos.</string>
+    <string name="private_report_preview">Revisa el texto y los nombres de archivo. Algunos adjuntos solo muestran el nombre. Compartir abre el menú del sistema. Copiar envía solo report.txt al portapapeles.</string>
+    <string name="private_log_warning">Mantén los registros en privado. Pueden contener datos personales.</string>
+    <string name="private_copy_report">Copiar report.txt</string>
+    <string name="private_report_copied">Se ha copiado report.txt</string>
+    <string name="private_copy_failed">No se ha podido copiar report.txt. Puedes compartir el ZIP en privado.</string>
+    <string name="private_report_ready">Se ha preparado %1$s. Mantén este archivo en privado.</string>
 </resources>

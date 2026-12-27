@@ -2,15 +2,8 @@ import Foundation
 import SwiftUI
 import StrandAnalytics
 
-/// The Report action behind every Test Centre Report button (spec section 5.2 flow). It assembles the
-/// redacted, capped bundle for the active profile, presents the MANDATORY review-before-share sheet
-/// (spec section 12) bound to the exact report.txt the user is about to share, and only on an explicit
-/// confirm hands the bundle to TestReportFlow.run (which saves/shares it, opens the prefilled GitHub
-/// issue, and toasts). No network of our own, no cloud.
-///
-/// This is the thin orchestrator that ties Group D's UI to the Group B/C contracts (TestBundleAssembler,
-/// FileExport.exportBundle, ReportReviewGate, TestReportFlow). It is an ObservableObject
-/// so the screen can present the review sheet off `pendingReview`.
+/// Assemble a diagnostic bundle and present the mandatory review. Only an explicit
+/// Share hands the reviewed files to the system. The user chooses the destination.
 @MainActor
 final class TestCentreReport: ObservableObject {
 
@@ -19,7 +12,6 @@ final class TestCentreReport: ObservableObject {
     struct Pending: Identifiable {
         let id = UUID()
         let profile: TestDomain
-        let title: String
         var gate: ReportReviewGate
         /// #1002: true when the selected profile's test mode is NOT on at report time (never activated,
         /// or turned off) - so the bundle carries no capture for the very thing being reported. The
@@ -35,18 +27,13 @@ final class TestCentreReport: ObservableObject {
     /// A one-line status banner the screen can show after a share fires (the app has no global toast).
     @Published var lastStatus: String?
 
-    /// M3 (#812): the redacted report.txt for the iOS "Copy report.txt" fallback. Set after a confirmed
-    /// share on the mobile path (TestReportFlow.Plan.offersCopyFallback); the screen surfaces a button
-    /// bound to it so a user who cannot attach the .zip can paste the <details> block straight into the
-    /// issue. nil on macOS / when there is nothing to copy, so the button stays hidden.
-    @Published var copyableReport: String?
-
     /// Build the redacted bundle for `mode` and stage it for review. Nothing leaves the device yet.
     /// Async under the hood (#1002): the storage probe reads the store actor, so the bundle is staged a
     /// beat after the tap; the sheet presents off `pending` exactly as before. `repo` is the live
     /// Repository for the row-count probe - nil (tests/previews) skips the store read and the meta keeps
     /// the honest zeroed block.
     func start(mode: TestMode, live: LiveState, repo: Repository? = nil) {
+        lastStatus = nil
         Task { @MainActor [weak self] in
             let storage = await TestCentreReport.storageProbe(repo: repo, live: live)
             // #1002: the connected model. BLEManager persists the DETECTED family to this key on every
@@ -55,7 +42,7 @@ final class TestCentreReport: ObservableObject {
             let model = UserDefaults.standard.string(forKey: "selectedWhoopModel")
             let entries = TestBundleAssembler.assemble(profile: mode.domain, live: live,
                                                        storage: storage, strapModel: model)
-            self?.pending = Pending(profile: mode.domain, title: mode.title,
+            self?.pending = Pending(profile: mode.domain,
                                     gate: ReportReviewGate(entries: entries),
                                     modeInactive: mode.domain != .master && !TestCentre.active(mode.domain))
         }
@@ -106,7 +93,7 @@ final class TestCentreReport: ObservableObject {
                                       rowBytes: rowBytes)
     }
 
-    /// The user read the report and confirmed: clear the gate and run the shipped share + deep-link flow.
+    /// The user read the report and confirmed: share only what they reviewed.
     func confirm() {
         guard var p = pending else { return }
         p.gate.confirm()
@@ -116,21 +103,11 @@ final class TestCentreReport: ObservableObject {
         #else
         let platform = "macOS"
         #endif
-        let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
-        // Launched (#646/#651): TestReportFlow.run is now async since it awaits FileExport.exportBundle's
-        // off-main zip build.
-        Task {
-            await TestReportFlow.run(
-                profile: p.profile, title: p.title,
-                version: version, platform: platform, osVersion: osVersion,
-                gate: p.gate,
-                entries: p.gate.entries,
-                showToast: { [weak self] msg in self?.lastStatus = msg },
-                // M3: prime the clipboard AND surface the report for a visible "Copy report.txt" button so
-                // the documented mobile fallback is reachable, not just silently on the pasteboard.
-                copyToPasteboard: { [weak self] text in PlatformPasteboard.copy(text); self?.copyableReport = text })
-        }
         pending = nil
+        Task {
+            await TestReportFlow.run(profile: p.profile, version: version, platform: platform,
+                                     gate: p.gate) { [weak self] msg in self?.lastStatus = msg }
+        }
     }
 
     /// The user cancelled the review: nothing is shared.

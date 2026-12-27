@@ -53,6 +53,14 @@ struct ReportReviewGate {
         return textBlocks.isEmpty ? note : textBlocks + "\n\n" + note
     }
 
+    /// Copy is independent of Share. Only one unambiguous, visible report can be copied.
+    var reportForCopy: String? {
+        let reports = entries.filter { $0.name == "report.txt" }
+        guard reports.count == 1, let entry = reports.first,
+              !entry.data.isEmpty, entry.data.count <= Self.maxInlineBytes else { return nil }
+        return String(data: entry.data, encoding: .utf8)
+    }
+
     /// Explicit user confirmation: the only way the gate clears.
     mutating func confirm() { isCleared = true }
     /// Explicit cancel: leaves the gate uncleared so the share never fires.

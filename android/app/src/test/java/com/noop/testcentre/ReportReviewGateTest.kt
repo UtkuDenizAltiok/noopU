@@ -15,6 +15,27 @@ class ReportReviewGateTest {
         listOf("report.txt" to "NOOP strap log\nline 1\nline 2".toByteArray())
 
     @Test
+    fun copyingTheVisibleReportCannotAuthorizeSharing() {
+        val report = "report.txt" to "safe fixture".toByteArray()
+        val other = "meta.json" to "extra".toByteArray()
+        val original = listOf(other, report)
+        val gate = ReportReviewGate(original)
+        org.junit.Assert.assertEquals("safe fixture", gate.reportForCopy)
+        org.junit.Assert.assertNull(gate.reviewedEntries())
+        assertFalse(gate.isCleared)
+        gate.confirm()
+        org.junit.Assert.assertSame(original, gate.reviewedEntries())
+        gate.cancel()
+        org.junit.Assert.assertNull(gate.reviewedEntries())
+        for (items in listOf(listOf(other), listOf(report, report))) {
+            org.junit.Assert.assertNull(ReportReviewGate(items).reportForCopy)
+        }
+        for (bytes in listOf(byteArrayOf(), byteArrayOf(-1), ByteArray(1024 * 1024 + 1))) {
+            org.junit.Assert.assertNull(ReportReviewGate(listOf("report.txt" to bytes)).reportForCopy)
+        }
+    }
+
+    @Test
     fun freshGateIsNotCleared() {
         assertFalse(ReportReviewGate(sampleEntries()).isCleared)
     }

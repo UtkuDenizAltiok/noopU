@@ -2872,4 +2872,12 @@
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">“健康”和“睡眠”会跳过日期在未来的读数。未经验证的血氧估算值不参与范围比较。</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">导入历史记录后，个人压力曲线会刷新。训练时，消耗会实时更新，无需重新计算整次训练。</string>
     <string name="widget_score_out_of">%1$s 分，满分 %2$d 分</string>
+    <string name="private_review_report">检查报告</string>
+    <string name="private_report_intro">分享前请检查诊断 ZIP 文件。即使已脱敏，也请勿公开。</string>
+    <string name="private_report_preview">请检查文本和文件名。部分附件仅显示名称。「分享」会打开系统菜单，「复制」只会将 report.txt 放入剪贴板。</string>
+    <string name="private_log_warning">请勿公开日志。其中可能包含个人信息。</string>
+    <string name="private_copy_report">复制 report.txt</string>
+    <string name="private_report_copied">已复制 report.txt</string>
+    <string name="private_copy_failed">无法复制 report.txt。你仍可以私密分享 ZIP 文件。</string>
+    <string name="private_report_ready">已准备好 %1$s。请勿公开此文件。</string>
 </resources>

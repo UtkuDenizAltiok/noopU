@@ -1,14 +1,11 @@
 ---
 name: Feature request
-about: Suggest an idea or improvement for NOOP
+about: Suggest an idea or improvement for noopU
 labels: enhancement
 ---
 
-<!--
-NOOP stays fully offline and on-device by design. Requests that would require
-a server, an account, cloud sync, or sending data off the device are out of
-scope — see the README and DISCLAIMER for what NOOP is and isn't.
--->
+Please use a fictional example. Omit health data, exports and device identifiers.
+See [project scope](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/SCOPE.md) for the local-first design.
 
 ## The problem
 
@@ -16,7 +13,7 @@ What are you trying to do that's hard or impossible today?
 
 ## The idea
 
-What you'd like NOOP to do.
+What you'd like noopU to do.
 
 ## Alternatives you've considered
 

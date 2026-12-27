@@ -1,4 +1,4 @@
-## What this PR does
+## What changes in noopU
 
 <!-- A short description of the change and why it's needed. -->
 
@@ -9,6 +9,13 @@
 - [ ] Refactor / cleanup
 - [ ] Documentation
 - [ ] CI / tooling
+
+## Privacy and measurement checks
+
+- [ ] The target is the noopU repository. All examples use invented or permitted public data.
+- [ ] I checked every file for health history, logs, tokens, device IDs, private paths and screenshots of personal data.
+- [ ] Changes to readings include a failing case, a passing test and evidence of Swift and Kotlin agreement.
+- [ ] I preserved the original license and credits.
 
 ## How it was tested
 

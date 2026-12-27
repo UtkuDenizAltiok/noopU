@@ -332,7 +332,7 @@ struct TestCentreView: View {
                     Text("STRAP LOG").font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                         .foregroundStyle(StrandPalette.textSecondary)
                     Spacer()
-                    Button("Copy") { PlatformPasteboard.copy(live.exportableLogText()) }
+                    Button("Copy") { PlatformPasteboard.copyDiagnostic(live.exportableLogText()) }
                         .buttonStyle(.plain).font(StrandFont.mono).foregroundStyle(StrandPalette.accent)
                     Button("Save…") {
                         Task {
@@ -343,7 +343,7 @@ struct TestCentreView: View {
                     }
                     .buttonStyle(.plain).font(StrandFont.mono).foregroundStyle(StrandPalette.accent)
                 }
-                Text("Grab this when you report a bug. It tells me what the app saw.")
+                Text("Keep logs private. They can contain personal details.")
                     .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -382,7 +382,7 @@ struct TestCentreView: View {
                 // Environment dump: the IOSDiagnostics-backed block exportableLogText already carries,
                 // surfaced as a copyable readout (spec section 3.4).
                 NoopButton("Copy environment dump", systemImage: "info.circle", kind: .secondary) {
-                    PlatformPasteboard.copy(live.exportableLogText())
+                    PlatformPasteboard.copyDiagnostic(live.exportableLogText())
                 }
 
                 // #polar-debug: only when a Polar strap is paired. The caption is the model auto-detected
@@ -623,13 +623,11 @@ struct TestCentreView: View {
                     .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
 
-                NoopButton("Report a bug with my log", systemImage: "paperplane", kind: .primary) {
-                    // A generic "whole app" report: the master profile so the deep-link self-applies the
-                    // test:all label. master is not in the registry (it is not a wear-and-capture mode), so
-                    // build the lightweight mode inline.
+                NoopButton("Review report", systemImage: "doc.text.magnifyingglass", kind: .primary) {
+                    // This is the whole-app report. The profile itself starts no capture.
                     report.start(mode: TestCentreView.masterReportMode, live: live, repo: model.repo)
                 }
-                Text("Builds a redacted .zip, shows you exactly what it contains, then opens a prefilled GitHub issue. You attach the file on the next screen.")
+                Text("Review a diagnostic ZIP before sharing. Keep it private, even after redaction.")
                     .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -637,20 +635,6 @@ struct TestCentreView: View {
                     Text(status)
                         .font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-
-                // M3 (#812): the mobile copy fallback, now visible. If the user cannot attach the .zip in
-                // the GitHub composer, this pastes the redacted report into the clipboard to drop straight
-                // into the issue. Only appears after a confirmed share on the path that offers it.
-                if let reportText = report.copyableReport {
-                    Button {
-                        PlatformPasteboard.copy(reportText)
-                    } label: {
-                        Label("Copy report.txt", systemImage: "doc.on.clipboard")
-                            .font(StrandFont.subhead)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel("Copy the redacted report to the clipboard")
                 }
 
                 Divider().overlay(StrandPalette.hairline)
@@ -1237,10 +1221,16 @@ private struct ReportReviewSheet: View {
     @ObservedObject var report: TestCentreReport
     @Environment(\.dismiss) private var dismiss
 
+    @State private var copied = false
+
     var body: some View {
         let preview = report.pending?.gate.previewText ?? ""
-        return ScreenScaffold(title: "Review before sharing",
-                              subtitle: "This is exactly what your report will contain. Nothing leaves \(Platform.deviceNounPhrase) until you tap Share.") {
+        #if os(iOS)
+        let caution: LocalizedStringKey = "Check the text and file names. Some attachments are listed by name only. Share opens the system menu. Copy puts only report.txt on the clipboard."
+        #else
+        let caution: LocalizedStringKey = "Keep logs private. They can contain personal details."
+        #endif
+        return ScreenScaffold(title: "Review before sharing", subtitle: caution) {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
                 if report.pending?.modeInactive == true {
                     // #1002: the selected profile's test mode is not on, so this bundle carries no capture
@@ -1265,6 +1255,22 @@ private struct ReportReviewSheet: View {
                     #endif
                     .frame(maxHeight: 360)
                 }
+                #if os(iOS)
+                if TestReportFlow.Plan.offersCopyFallback(platform: "ios"),
+                   let text = report.pending?.gate.reportForCopy {
+                    Button {
+                        PlatformPasteboard.copyDiagnostic(text)
+                        copied = true
+                    } label: {
+                        if copied {
+                            Label("Copied report.txt", systemImage: "checkmark")
+                        } else {
+                            Label("Copy report.txt", systemImage: "doc.on.clipboard")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
+                #endif
                 HStack(spacing: NoopMetrics.space3) {
                     NoopButton("Cancel", systemImage: "xmark", kind: .secondary) {
                         report.cancel(); dismiss()

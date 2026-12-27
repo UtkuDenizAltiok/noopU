@@ -2918,4 +2918,12 @@
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Zdrowie i Sen pomijają przyszłe daty. Niesprawdzone szacunki natlenienia nie są porównywane z zakresem odniesienia.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Osobisty poziom stresu odświeża się po imporcie historii. Podczas treningu wysiłek aktualizuje się bez przeliczania całej sesji.</string>
     <string name="widget_score_out_of">%1$s z %2$d</string>
+    <string name="private_review_report">Sprawdź raport</string>
+    <string name="private_report_intro">Sprawdź plik ZIP przed udostępnieniem. Nawet po usunięciu danych wrażliwych zachowaj go dla siebie.</string>
+    <string name="private_report_preview">Sprawdź tekst i nazwy plików. Przy części załączników widać tylko nazwę. Udostępnij otwiera menu systemu. Kopiuj umieszcza w schowku tylko report.txt.</string>
+    <string name="private_log_warning">Zachowaj dzienniki dla siebie. Mogą zawierać dane osobowe.</string>
+    <string name="private_copy_report">Kopiuj report.txt</string>
+    <string name="private_report_copied">Skopiowano report.txt</string>
+    <string name="private_copy_failed">Nie udało się skopiować report.txt. Nadal możesz prywatnie udostępnić plik ZIP.</string>
+    <string name="private_report_ready">Przygotowano %1$s. Nie publikuj tego pliku.</string>
 </resources>

@@ -2901,4 +2901,12 @@
     <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Santé et Sommeil ignorent les mesures datées dans le futur. Les estimations d’oxygène non vérifiées sont exclues des comparaisons.</string>
     <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Le Stress personnel s’actualise après l’import de l’historique. Pendant une séance, l’Effort se met à jour sans tout recalculer.</string>
     <string name="widget_score_out_of">%1$s sur %2$d</string>
+    <string name="private_review_report">Vérifier le rapport</string>
+    <string name="private_report_intro">Vérifiez le ZIP de diagnostic avant de le partager. Gardez-le confidentiel même après masquage des données.</string>
+    <string name="private_report_preview">Vérifiez le texte et les noms des fichiers. Seul le nom de certaines pièces jointes apparaît. Partager ouvre le menu système. Copier place uniquement report.txt dans le presse-papiers.</string>
+    <string name="private_log_warning">Gardez les journaux confidentiels. Ils peuvent contenir des données personnelles.</string>
+    <string name="private_copy_report">Copier report.txt</string>
+    <string name="private_report_copied">report.txt copié</string>
+    <string name="private_copy_failed">Impossible de copier report.txt. Vous pouvez toujours partager le ZIP en privé.</string>
+    <string name="private_report_ready">%1$s est prêt. Gardez ce fichier confidentiel.</string>
 </resources>

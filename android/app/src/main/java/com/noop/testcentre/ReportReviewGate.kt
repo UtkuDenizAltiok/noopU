@@ -58,6 +58,17 @@ class ReportReviewGate(private val entries: List<Pair<String, ByteArray>>) {
         private const val MAX_INLINE_BYTES = 1024 * 1024
     }
 
+    /** Read the single inline report, with no attachment or share authorization. */
+    val reportForCopy: String?
+        get() {
+            val (name, bytes) = entries.singleOrNull { it.first == "report.txt" } ?: return null
+            if (bytes.isEmpty() || isExcludedFromInline(name, bytes.size)) return null
+            return runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrNull()
+        }
+
+    /** Only the files used by this preview can reach the share sheet. */
+    fun reviewedEntries(): List<Pair<String, ByteArray>>? = entries.takeIf { isCleared }
+
     /** Explicit user confirmation: the only way the gate clears. */
     fun confirm() { isCleared = true }
     /** Explicit cancel: leaves the gate uncleared so the share never fires. */
