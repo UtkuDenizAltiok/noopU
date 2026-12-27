@@ -19,8 +19,9 @@ import java.util.Locale
 /** Latest single night at or before the requested wake date. Mirrors ChargeBreakdownWiring.nightReadings. */
 internal fun nightReadings(days: List<DailyMetric>, through: String): DailyMetric? =
     days.asSequence().filter { row ->
-        row.day <= through && (row.avgHrv != null || row.restingHr != null ||
-            row.totalSleepMin != null || row.respRateBpm != null)
+        Baselines.isReadingDay(row.day, through) &&
+            (row.avgHrv?.isFinite() == true || row.restingHr != null ||
+                row.totalSleepMin?.isFinite() == true || row.respRateBpm?.isFinite() == true)
     }.maxByOrNull { it.day }
 
 /**

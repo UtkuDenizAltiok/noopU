@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -375,11 +374,11 @@ private val LIQUID_HERO_RADIUS = 26.dp
 // MARK: - 1 · Hero — the liquid stress VESSEL (the flat PipBar is gone)
 //
 // The liquid restyle: the headline 0–3 read is now a band-tinted [LiquidVessel] filling to score/3, with
-// the count-up value rolled up over it in white (the same HeroScoreVessel idiom as the liquid Today). The
+// the count-up value rolled up over it in the active theme’s text colour. The
 // band word + StatePill + the one plain-English line ride beside / under it. The score, band, tints
 // (StressRamp: calm blue → steady green → tense amber) and the explanation are UNCHANGED — only the
 // presentation moved from the flat PipBar to the sloshing vessel. The card wrapper is the liquid frosted
-// translucent-black hero surface so the vessel + white number stay crisp over the day-of-sky.
+// translucent-black hero surface so the vessel + number stay crisp over the day-of-sky.
 
 @Composable
 private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
@@ -412,7 +411,7 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                // The band-tinted vessel with a WHITE count-up number over it — the HeroScoreVessel idiom.
+                // The band-tinted vessel with a theme-aware count-up number over it — the HeroScoreVessel idiom.
                 // `animated` only once a real score is loaded (model != null here, so always a real value).
                 Box(
                     modifier = Modifier
@@ -432,14 +431,13 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                         animated = true,
                         modifier = Modifier.size(112.dp),
                     )
-                    // Count-up value over the vessel — white, tabular, a soft shadow for legibility, and
+                    // Count-up value over the vessel, with the foreground chosen for the current theme and
                     // hit-transparent so the tap reaches the vessel (splash). Mirrors HeroScoreVessel.
                     CountUpText(
                         value = model.score,
                         format = { String.format(Locale.US, "%.1f", it) },
-                        style = NoopType.number(30f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(30f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }

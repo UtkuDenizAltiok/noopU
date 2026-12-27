@@ -581,7 +581,7 @@ private struct RecoveryContributorsSection: View {
     @EnvironmentObject var repo: Repository
 
     var body: some View {
-        let today = Repository.localDayKey(Date())
+        let today = BodyVitalSigns.logicalDayKey(Date())
         if let row = ChargeBreakdownWiring.nightReadings(repo.days, through: today) {
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                 SectionHeader("Your readings", overline: "Sleep",

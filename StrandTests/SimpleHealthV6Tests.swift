@@ -140,9 +140,26 @@ final class SimpleHealthV6Tests: XCTestCase {
 
     // MARK: - Verdict
 
-    func testTheVerdictIsAllClearAgainstTheWearersOwnNormal() {
+    func testMissingOrUnverifiedRowsCannotContributeToTheSummary() throws {
+        var oxygen = healthV6Reading(key: "spo2", value: 88, range: 95...100, basis: .population)
+        oxygen.isUnverifiedEstimate = true
+        let empty = healthV6Reading(key: "hrv", value: nil, range: nil)
+        let pulse = healthV6Reading(key: "rhr", value: 54, range: 50...60)
+        let rows = SimpleHealthRules.rows([oxygen, empty, pulse], todayKey: "2026-11-20")
+        XCTAssertNil(rows.first { $0.key == "spo2" }?.word)
+        let verdict = SimpleHealthRules.verdict(rows)
+        XCTAssertEqual(verdict, .withinRange(compared: 1, total: 3, learning: nil))
+        XCTAssertNotEqual(SimpleHealthWords.headline(verdict), "All clear")
+        XCTAssertTrue(SimpleHealthWords.lines(verdict).contains { $0.contains("1 of 3") })
+        let unjudged = SimpleHealthRules.verdict([healthV6Row("spo2", word: nil)])
+        XCTAssertEqual(unjudged, .noComparison)
+        XCTAssertNotEqual(SimpleHealthWords.headline(unjudged), SimpleHealthWords.headline(verdict))
+        XCTAssertNotEqual(SimpleHealthWords.headline(unjudged), "All clear")
+    }
+
+    func testTheVerdictCountsTheReadingsComparedWithTheWearersOwnNormal() {
         let rows = ["rhr", "hrv", "resp", "skin"].map { healthV6Row($0, word: .within) }
-        XCTAssertEqual(SimpleHealthRules.verdict(rows), .allClear(learning: nil))
+        XCTAssertEqual(SimpleHealthRules.verdict(rows), .withinRange(compared: 4, total: 4, learning: nil))
     }
 
     /// While some readings are still on adult ranges, the verdict says how far along the slowest one is.
@@ -150,19 +167,19 @@ final class SimpleHealthV6Tests: XCTestCase {
         let rows = [healthV6Row("rhr", word: .within, basis: .typical, nights: 9),
                     healthV6Row("hrv", word: .within, basis: .typical, nights: 6)]
         XCTAssertEqual(SimpleHealthRules.verdict(rows),
-                       .allClear(learning: .nights(have: 6, need: Baselines.minNightsTrust)))
+                       .withinRange(compared: 2, total: 2, learning: .nights(have: 6, need: Baselines.minNightsTrust)))
     }
 
-    /// Blood oxygen has one healthy range for everyone, so it never makes the screen say "still learning".
+    /// Imported blood oxygen uses a fixed reference, so it never makes the screen say "still learning".
     func testBloodOxygenNeverCountsAsLearning() {
         let rows = [healthV6Row("rhr", word: .within), healthV6Row("spo2", word: .within, basis: .typical, nights: 0)]
-        XCTAssertEqual(SimpleHealthRules.verdict(rows), .allClear(learning: nil))
+        XCTAssertEqual(SimpleHealthRules.verdict(rows), .withinRange(compared: 2, total: 2, learning: nil))
     }
 
     /// Adult ranges with the nights already there mean a gap in wear made the baseline stale.
     func testAnAdultRangeAfterTrustedNightsIsAGapNotLearning() {
         let rows = [healthV6Row("rhr", word: .within, basis: .typical, nights: 40)]
-        XCTAssertEqual(SimpleHealthRules.verdict(rows), .allClear(learning: .stale))
+        XCTAssertEqual(SimpleHealthRules.verdict(rows), .withinRange(compared: 1, total: 1, learning: .stale))
     }
 
     /// The line about illness and strain is for a reading outside the wearer's own normal, or blood oxygen below

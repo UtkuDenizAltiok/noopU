@@ -55,7 +55,7 @@ internal data class Vital(
 
     /** Colour communicates state: in-range = the metric's category colour,
      *  out-of-range = warning amber, no data = tertiary. */
-    val accent: Color = when (banding.band) {
+    val accent: Color = if (isEstimate) metricColor else when (banding.band) {
         VitalBands.Band.NO_DATA -> Palette.textTertiary
         VitalBands.Band.IN_RANGE -> metricColor
         VitalBands.Band.OUT_OF_RANGE -> Palette.statusWarning
@@ -66,7 +66,7 @@ internal data class Vital(
     private val baseCaption: String = when {
         // #103: when the Blood O₂ tile is showing the spo2_candidate_82 strap estimate (not a
         // calibrated spo2Pct), label it "estimate" so the user knows this is an unverified value.
-        isEstimate && banding.band != VitalBands.Band.NO_DATA -> "Estimate (unverified)"
+        isEstimate -> missingCaption
         // Raw SpO₂ is a device-dependent ADC, not a clinical value — never claim an in/out-of-range
         // judgment. Show a plain "uncalibrated" note when a value decoded. (#93)
         key == "spo2raw" && banding.band != VitalBands.Band.NO_DATA -> "Uncalibrated"
@@ -205,7 +205,7 @@ internal fun hrvBlankedByOverCount(
     hrvOverCountByDay: Map<String, Double>,
     todayKey: String = logicalDayKeyNow(),
 ): Boolean {
-    val newest = hrvOverCountByDay.keys.maxOrNull() ?: return false
+    val newest = hrvOverCountByDay.keys.asSequence().filter { Baselines.isReadingDay(it, todayKey) }.maxOrNull() ?: return false
     if (newest < Baselines.cutoffKey(todayKey)) return false
     return (hrvOverCountByDay[newest] ?: 0.0) >= 0.5
 }
@@ -257,6 +257,7 @@ internal fun vitalsFor(
     skinTempPreferred: SkinTempDisplay.Kind = SkinTempDisplay.Kind.ABSOLUTE,
 ): List<Vital> {
     val todayKey = d?.day
+    val oxygen = oxygenReading(d, spo2CandidateByDay, spo2ToggleOn)
     // History strictly before the displayed day, oldest→newest (recentDays is already
     // oldest→newest); calendar-padded so wear gaps count as missing nights (a stale
     // baseline then falls back to the population range).
@@ -369,24 +370,22 @@ internal fun vitalsFor(
             // night where the neighbouring tile is blank. The platforms pick that row differently —
             // Android per selected day, Apple `logicalDay ?? most recent` — so the ROW is not the
             // parity contract here; the relationship between the two tiles is.
-            missingCaption = if (d?.spo2Pct == null && d?.day?.let { spo2CandidateByDay[it] } != null)
+            missingCaption = if (oxygen.isEstimate)
                 uiString(R.string.spo2_strap_estimate_caption)
             else if (d?.spo2Pct == null && spo2ToggleOn && spo2CandidateByDay.isEmpty())
                 uiString(R.string.spo2_toggle_on_no_data)
             else uiString(spo2MissingCaptionRes(d?.let(spo2RawMean) != null)),
-            value = d?.spo2Pct ?: d?.day?.let { spo2CandidateByDay[it] },
+            value = oxygen.value,
             format = { String.format("%.0f", it) },
             deltaText = deltaText(d?.spo2Pct, previous { it.spo2Pct }, decimals = 0),
             readingDay = todayKey,
             asOfLabel = asOfLabel(todayKey),
-            rangeCaption = spo2RangeCaption,
-            // Population-only on purpose: an absolute <95% floor is meaningful regardless
-            // of personal baseline (no "spo2" MetricCfg exists).
-            banding = VitalBands.band(d?.spo2Pct ?: d?.day?.let { spo2CandidateByDay[it] }, emptyList(), 95.0..100.0, null),
+            rangeCaption = spo2RangeCaption.takeUnless { oxygen.isEstimate },
+            banding = oxygen.banding,
             metricColor = Palette.metricCyan,
             sparkline = trail(d?.spo2Pct) { it.spo2Pct },
             // #103: mark as estimate when the value came from the candidate, not a calibrated spo2Pct.
-            isEstimate = d?.spo2Pct == null && d?.day?.let { spo2CandidateByDay[it] } != null,
+            isEstimate = oxygen.isEstimate,
         ),
         Vital(
             // Issue #93: WHOOP 4.0 raw SpO₂ PPG ADC mean (red+IR)/2 per night. NOT a calibrated
@@ -469,6 +468,48 @@ internal fun vitalsFor(
     )
 }
 
+/** Presentation only. Discard future and invalid dates once for the entire grid. */
+internal fun eligibleVitalRows(rows: List<DailyMetric>, through: String): List<DailyMetric> =
+    rows.mapNotNull { row ->
+        if (!Baselines.isReadingDay(row.day, through)) return@mapNotNull null
+        if (row.avgHrv?.isFinite() != false && row.respRateBpm?.isFinite() != false &&
+            row.spo2Pct?.isFinite() != false && row.skinTempC?.isFinite() != false &&
+            row.skinTempDevC?.isFinite() != false) row
+        else row.copy(
+            avgHrv = row.avgHrv?.takeIf { it.isFinite() },
+            respRateBpm = row.respRateBpm?.takeIf { it.isFinite() },
+            spo2Pct = row.spo2Pct?.takeIf { it.isFinite() },
+            skinTempC = row.skinTempC?.takeIf { it.isFinite() },
+            skinTempDevC = row.skinTempDevC?.takeIf { it.isFinite() },
+        )
+    }
+
+internal data class OxygenReading(val value: Double?, val isEstimate: Boolean, val banding: VitalBands.Result)
+
+/** An experimental signal may be displayed. Only a calibrated value can supply a comparison. */
+internal fun oxygenReading(
+    row: DailyMetric?, candidates: Map<String, Double>, enabled: Boolean,
+): OxygenReading {
+    val measured = row?.spo2Pct?.takeIf { it.isFinite() }
+    val estimate = if (enabled && measured == null) row?.day?.let { candidates[it] }?.takeIf { it.isFinite() } else null
+    return OxygenReading(measured ?: estimate, estimate != null, VitalBands.band(measured, emptyList(), 95.0..100.0, null))
+}
+
+/** Match Apple's preference for a fresh calibrated reading before the optional strap estimate. */
+internal fun latestOxygenRow(
+    days: List<DailyMetric>, candidates: Map<String, Double>, enabled: Boolean, today: String,
+): DailyMetric? {
+    val oldest = Baselines.cutoffKey(today)
+    val measured = days.asSequence().filter { it.day >= oldest && it.day <= today && it.spo2Pct?.isFinite() == true }
+        .maxByOrNull { it.day }
+    if (measured != null || !enabled) return measured
+    val key = candidates.asSequence().filter { (day, value) ->
+        value.isFinite() && day >= oldest && Baselines.isReadingDay(day, today)
+    }.maxOfOrNull { it.key } ?: return null
+    // A series import can supply a candidate without a daily summary. Never persist this display row.
+    return days.lastOrNull { it.day == key } ?: DailyMetric(deviceId = "", day = key)
+}
+
 internal fun latestVitals(
     days: List<DailyMetric>,
     tempUnit: TemperatureUnit,
@@ -479,56 +520,41 @@ internal fun latestVitals(
     // and the detail screen — a setting that reaches two of three surfaces is worse than none.
     skinTempPreferred: SkinTempDisplay.Kind = SkinTempDisplay.Kind.ABSOLUTE,
 ): List<Vital> {
-    val emptyByKey = vitalsFor(null, days, tempUnit, spo2CandidateByDay, spo2ToggleOn, hrvOverCountByDay,
-                               skinTempPreferred).associateBy { it.key }
-    return listOf(
-        latestVital("resp", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn) { it.respRateBpm != null },
-        latestVital("spo2", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn) {
-            it.spo2Pct != null || spo2CandidateByDay[it.day] != null
-        },
-        latestVital("spo2raw", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn) { it.spo2Red != null && it.spo2Ir != null },
-        latestVital("rhr", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn) { it.restingHr != null },
-        latestVital("hrv", days, tempUnit, emptyByKey, hrvOverCountByDay = hrvOverCountByDay) { it.avgHrv != null },
-        // #1846: pass the preference (the other keys' rows don't read it). The predicate takes EITHER
-        // number for the same reason `lastSkinTempReadingRow` does — a calibrating night has a measured
-        // absolute and no deviation yet, and a deviation-only test walks straight past it.
-        latestVital("skin", days, tempUnit, emptyByKey, skinTempPreferred = skinTempPreferred) {
-            it.skinTempC != null || it.skinTempDevC != null
-        },
-    )
+    val through = logicalDayKeyNow()
+    val eligible = eligibleVitalRows(days, through)
+    return latestVitalTiles(eligible, through, spo2CandidateByDay, spo2ToggleOn) { row ->
+        vitalsFor(row, eligible, tempUnit, spo2CandidateByDay, spo2ToggleOn,
+            hrvOverCountByDay, skinTempPreferred).associateBy { it.key }
+    }
 }
 
 /**
- * The newest row carrying this vital, STALENESS-BOUNDED by [Baselines.vitalCarryDays]: the carry
- * exists so a missed night doesn't blank a tile, not so a months-old reading sits under a section
- * headed "Latest". Unbounded, this reached back arbitrarily far — a WHOOP CSV import that ended
- * 30 Jul kept the Resp Rate tile reading "15.6 rpm" a fortnight later. The `asOfLabel` ("as of
- * 30 Jul") was not enough on its own: the eye takes the headline number for today's. Byte-twin of
- * the Swift `BodyVitalSigns.latest`.
+ * Every call to vitalsFor calculates the entire grid, including all historical bands.
+ * Resolve each distinct night once per render. Share missing tiles too. The local cache
+ * cannot outlive a preference change, restore, or import.
  */
-private fun latestVital(
-    key: String,
-    days: List<DailyMetric>,
-    tempUnit: TemperatureUnit,
-    emptyByKey: Map<String, Vital>,
-    spo2CandidateByDay: Map<String, Double> = emptyMap(),
-    spo2ToggleOn: Boolean = false,
-    hrvOverCountByDay: Map<String, Double> = emptyMap(),   // #1118
-    todayKey: String = logicalDayKeyNow(),
-    skinTempPreferred: SkinTempDisplay.Kind = SkinTempDisplay.Kind.ABSOLUTE,   // #1846
-    hasValue: (DailyMetric) -> Boolean,
-): Vital {
-    val row = Baselines.freshestCarried(
-        days.filter(hasValue).map { it.day to it },
-        todayKey,
-    )?.second
-    return row
-        ?.let { latestRow ->
-            vitalsFor(latestRow, days, tempUnit, spo2CandidateByDay, spo2ToggleOn, hrvOverCountByDay,
-                      skinTempPreferred).firstOrNull { it.key == key }
-        }
-        ?.copy(asOfLabel = asOfLabel(row.day))
-        ?: emptyByKey.getValue(key)
+internal fun <T> latestVitalTiles(
+    eligible: List<DailyMetric>,
+    through: String,
+    candidates: Map<String, Double>,
+    enabled: Boolean,
+    build: (DailyMetric?) -> Map<String, T>,
+): List<T> {
+    val oldest = Baselines.cutoffKey(through)
+    val recent = eligible.filter { it.day >= oldest && it.day <= through }
+    val grids = mutableMapOf<DailyMetric?, Map<String, T>>()
+    fun tile(key: String, row: DailyMetric?): T = grids.getOrPut(row) { build(row) }.getValue(key)
+    fun mostRecent(has: (DailyMetric) -> Boolean): DailyMetric? =
+        recent.asSequence().filter(has).maxByOrNull { it.day }
+    return listOf(
+        tile("resp", mostRecent { it.respRateBpm != null }),
+        tile("spo2", latestOxygenRow(recent, candidates, enabled, through)),
+        tile("spo2raw", mostRecent { it.spo2Red != null && it.spo2Ir != null }),
+        tile("rhr", mostRecent { it.restingHr != null }),
+        tile("hrv", mostRecent { it.avgHrv != null }),
+        // Choose the night before applying the absolute/deviation preference within it.
+        tile("skin", mostRecent { it.skinTempC != null || it.skinTempDevC != null }),
+    )
 }
 
 internal fun selectedDayLabel(offset: Int): String = when (offset) {

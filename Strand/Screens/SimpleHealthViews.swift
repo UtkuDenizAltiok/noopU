@@ -86,8 +86,10 @@ enum SimpleHealthWords {
         switch verdict {
         case .noReadings:
             return String(localized: "No overnight readings yet")
-        case .allClear:
-            return String(localized: "All clear")
+        case .noComparison:
+            return String(localized: "No comparison yet")
+        case .withinRange:
+            return String(localized: "Readings in range")
         case .outside(let keys, _, _):
             return keys.count == 1
                 ? String(localized: "1 reading is outside its normal range")
@@ -100,15 +102,15 @@ enum SimpleHealthWords {
         switch verdict {
         case .noReadings:
             return [String(localized: "Wear your strap to bed. In the morning noopU shows your resting heart rate, heart-rate variability (HRV), breathing rate and skin temperature here, and says whether they look normal for you.")]
-        case .allClear(let learning):
-            guard let learning else {
-                return [String(localized: "Every reading below is in your normal range.")]
-            }
-            return [String(localized: "Every reading below is inside the typical range for adults."),
-                    learningLine(learning, anyOutside: false)]
+        case .noComparison:
+            return [String(localized: "A comparison needs a reading and a reference range. Unverified estimates are skipped.")]
+        case .withinRange(let count, let total, let learning):
+            var lines = [String(localized: "Compared \(count) of \(total) readings. See each reading for its range.")]
+            if let learning { lines.append(learningLine(learning)) }
+            return lines
         case .outside(let keys, let learning, let cautious):
             var lines = [namesLine(keys)]
-            if let learning { lines.append(learningLine(learning, anyOutside: true)) }
+            if let learning { lines.append(learningLine(learning)) }
             if cautious {
                 lines.append(String(localized: "One reading off for a night is common. Several off together, or off for a few nights in a row, can be an early sign of illness or strain. Notice how you feel; Your day on Today says how hard to go. noopU is not a medical device."))
             }
@@ -127,14 +129,12 @@ enum SimpleHealthWords {
         return String(first).uppercased(with: AppLanguage.activeLocale) + list.dropFirst()
     }
 
-    static func learningLine(_ learning: SimpleHealthRules.Learning, anyOutside: Bool) -> String {
+    static func learningLine(_ learning: SimpleHealthRules.Learning) -> String {
         switch learning {
         case .nights(let have, let need):
-            return anyOutside
-                ? String(localized: "noopU is still learning your own normal: \(have) of \(need) nights so far. Until then it uses typical ranges for adults, which don't fit everyone, so a reading outside one is often just how you are.")
-                : String(localized: "noopU is still learning your own normal: \(have) of \(need) nights so far. After that it compares each reading with you.")
+            return String(localized: "noopU is learning your usual ranges (\(have) of \(need) nights). Some readings use adult reference ranges.")
         case .stale:
-            return String(localized: "You haven't worn the strap at night for a while, so noopU is using typical adult ranges until your next night of wear.")
+            return String(localized: "After a gap in your readings, some comparisons use adult reference ranges.")
         }
     }
 }
@@ -164,10 +164,10 @@ struct SimpleHealthVerdictCard: View {
     let verdict: SimpleHealthRules.Verdict
 
     /// Amber only when something is worth watching (Design v6, rule 6): a reading outside the wearer's own
-    /// normal, or blood oxygen outside the healthy range. Green for all clear against the wearer's own normal.
+    /// normal, or imported blood oxygen outside the fixed reference. A partial comparison stays neutral.
     private var tint: Color {
         switch verdict {
-        case .allClear(nil): return StrandPalette.statusPositive
+        case .withinRange(let count, let total, nil) where count == total: return StrandPalette.statusPositive
         case .outside(_, _, true): return StrandPalette.statusWarning
         default: return StrandPalette.accent
         }
@@ -176,7 +176,8 @@ struct SimpleHealthVerdictCard: View {
     private var icon: String {
         switch verdict {
         case .noReadings: return "moon.zzz.fill"
-        case .allClear: return "checkmark.circle.fill"
+        case .withinRange(let count, let total, _) where count == total: return "checkmark.circle.fill"
+        case .withinRange, .noComparison: return "info.circle.fill"
         case .outside(_, _, true): return "exclamationmark.circle.fill"
         case .outside: return "info.circle.fill"
         }

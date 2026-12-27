@@ -16,6 +16,12 @@ final class HrvBlankOverCountTests: XCTestCase {
         BodyVitalSigns.hrvBlankedByOverCount(hrvOverCountByDay: map, todayKey: todayKey ?? today)
     }
 
+    func testAFutureOrInvalidFlagCannotExplainAnEarlierNight() {
+        XCTAssertFalse(blanked(["2026-09-20": 1]))
+        XCTAssertTrue(blanked(["2026-09-19": 1, "2026-09-20": 0]))
+        XCTAssertFalse(blanked(["2026-02-29": 1], todayKey: "2026-03-01"))
+    }
+
     func testTheReportedShapeIsExplained() {
         XCTAssertTrue(blanked(["2026-09-19": 1]))
     }

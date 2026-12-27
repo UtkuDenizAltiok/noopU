@@ -72,6 +72,17 @@ final class SkinTempAbsoluteDisplayTests: XCTestCase {
         return try XCTUnwrap(all.first { $0.key == "skin" })
     }
 
+    func testPreferenceCannotBringBackAnOlderDeviation() throws {
+        let rows = [day(dayKey(1), dev: -0.55), day(dayKey(0), abs: 34.2)]
+            .map { SourcedDailyMetric(metric: $0, source: .noopComputed) }
+        let readings = BodyVitalSigns.readings(sourceRows: rows, temperatureUnit: .celsius,
+                                               skinTempPreferred: .deviation)
+        let tile = try XCTUnwrap(readings.first { $0.key == "skin" })
+        XCTAssertEqual(tile.day, dayKey(0))
+        XCTAssertEqual(tile.value, 34.2)
+        XCTAssertNil(tile.secondary)
+    }
+
     /// The reported case: the night measured both, so the absolute leads and the deviation sits under it.
     func testANightWithBothLeadsWithTheAbsolute() throws {
         let tile = try skinTile([day(dayKey(0), abs: 34.6, dev: 0.52)])

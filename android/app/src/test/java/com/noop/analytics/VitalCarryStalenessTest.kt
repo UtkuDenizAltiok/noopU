@@ -14,6 +14,29 @@ import org.junit.Test
  * resolvers.
  */
 class VitalCarryStalenessTest {
+    /** Python datetime control in the handbook's measurement-review/reading-days.py. */
+    @Test fun readingDatesCoverOrdinaryAndCenturyLeapYears() {
+        var index = 0L
+        var count = 0L
+        var sum = 0L
+        for (year in intArrayOf(1900, 1999, 2000, 2024, 2025, 2026, 2099, 2100, 2400)) {
+            for (month in 0..13) {
+                for (day in 0..32) {
+                    index++
+                    val key = String.format(java.util.Locale.ROOT, "%04d-%02d-%02d", year, month, day)
+                    if (Baselines.isReadingDay(key, "2100-03-01")) {
+                        count++
+                        sum += index * index
+                    }
+                }
+            }
+        }
+        assertEquals(listOf(4158L, 2617L, 9560663876L), listOf(index, count, sum))
+        for (key in listOf("", "2026-1-01", "2026-01-+1", "0000-01-01", "2026-01-01Z", "2026-٠١-01")) {
+            assertTrue(!Baselines.isReadingDay(key, "2100-03-01"))
+        }
+    }
+
 
     // ── cutoffKey ────────────────────────────────────────────────────────────
 

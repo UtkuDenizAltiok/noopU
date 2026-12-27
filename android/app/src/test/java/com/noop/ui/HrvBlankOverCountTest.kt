@@ -18,6 +18,12 @@ class HrvBlankOverCountTest {
     private fun blanked(map: Map<String, Double>, todayKey: String = today) =
         hrvBlankedByOverCount(map, todayKey)
 
+    @Test fun futureOrInvalidFlagsCannotExplainAnEarlierNight() {
+        assertFalse(blanked(mapOf("2026-09-20" to 1.0)))
+        assertTrue(blanked(mapOf("2026-09-19" to 1.0, "2026-09-20" to 0.0)))
+        assertFalse(blanked(mapOf("2026-02-29" to 1.0), todayKey = "2026-03-01"))
+    }
+
     @Test fun theReportedShapeIsExplained() {
         assertTrue(blanked(mapOf("2026-09-19" to 1.0)))
     }

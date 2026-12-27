@@ -17,7 +17,7 @@ enum SimpleHealthRules {
         /// The wearer's own band: where most of their nights fall (`VitalBands`, once its baseline is trusted).
         case personal
         /// A fixed range for adults: before the wearer's own band is known, after a long gap in wear, and
-        /// always for blood oxygen, whose healthy range is the same for everyone.
+        /// for imported blood oxygen, where the app has no personal reference.
         case typical
     }
 
@@ -61,7 +61,7 @@ enum SimpleHealthRules {
             let low = reading.normalRange.map { reading.format($0.lowerBound) }
             let high = reading.normalRange.map { reading.format($0.upperBound) }
             var word: Word?
-            if let value, let low, let high {
+            if !reading.isUnverifiedEstimate, reading.caveat == nil, let value, let low, let high {
                 switch SimpleScoreRules.comparison(printed: value, lowPrinted: low, highPrinted: high) {
                 case .higher: word = .higher
                 case .lower: word = .lower
@@ -103,9 +103,10 @@ enum SimpleHealthRules {
     /// card is the verdict: one source, so the two cannot disagree).
     enum Verdict: Equatable {
         case noReadings
-        case allClear(learning: Learning?)
+        case noComparison
+        case withinRange(compared: Int, total: Int, learning: Learning?)
         /// `keys` in row order. `cautious` asks for the line about illness and strain: a reading is outside the
-        /// wearer's own normal, or outside a range that holds for everyone (blood oxygen). A reading outside an
+        /// wearer's own normal, or outside the fixed blood oxygen reference. A reading outside an
         /// adult range in the first nights is more often just the wearer, and is said so instead.
         case outside(keys: [String], learning: Learning?, cautious: Bool)
     }
@@ -113,15 +114,19 @@ enum SimpleHealthRules {
     static func verdict(_ rows: [Row]) -> Verdict {
         let measured = rows.filter { $0.printedValue != nil }
         guard !measured.isEmpty else { return .noReadings }
-        let onAdultRanges = measured.filter { $0.canBePersonal && $0.basis == .typical }
+        let comparable = measured.filter { $0.word != nil }
+        guard !comparable.isEmpty else { return .noComparison }
+        let onAdultRanges = comparable.filter { $0.canBePersonal && $0.basis == .typical }
         var learning: Learning?
         if let fewest = onAdultRanges.map(\.nights).min() {
             learning = fewest < Baselines.minNightsTrust
                 ? .nights(have: fewest, need: Baselines.minNightsTrust)
                 : .stale
         }
-        let outside = measured.filter(\.isOutside)
-        guard !outside.isEmpty else { return .allClear(learning: learning) }
+        let outside = comparable.filter(\.isOutside)
+        guard !outside.isEmpty else {
+            return .withinRange(compared: comparable.count, total: rows.count, learning: learning)
+        }
         let cautious = outside.contains { $0.basis == .personal || !$0.canBePersonal }
         return .outside(keys: outside.map(\.key), learning: learning, cautious: cautious)
     }

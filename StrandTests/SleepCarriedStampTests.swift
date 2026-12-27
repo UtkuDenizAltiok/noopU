@@ -23,6 +23,16 @@ final class SleepCarriedStampTests: XCTestCase {
         return f.date(from: "\(d) 12:00")!
     }
 
+    func testCarryIgnoresFutureAndInvalidDatesInTheHeadlineAndTrend() {
+        let days = [day("2026-02-27", resp: 14.1), day("2026-02-29", resp: 30.0),
+                    day("2026-03-01", resp: .nan), day("2026-03-02", resp: 41.0)]
+        let resp = SleepModel.metric(days: days, now: noon("2026-03-01")) { $0.respRateBpm }
+        XCTAssertEqual(resp.latestDay, "2026-02-27")
+        XCTAssertEqual(resp.latest, 14.1)
+        XCTAssertEqual(resp.series, [14.1])
+        XCTAssertEqual(resp.typical, 14.1)
+    }
+
     /// A value from TODAY's own day is NOT carried — `latestDay` is nil, no stamp.
     func testTodayValueIsNotCarried() {
         let days = [day("2026-08-13", resp: 15.6)]

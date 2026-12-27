@@ -21,8 +21,9 @@ enum ChargeBreakdownWiring {
     /// Keep one dated row, even if a more recent day contains activity alone.
     static func nightReadings(_ days: [DailyMetric], through: String) -> DailyMetric? {
         days.lazy.filter { row in
-            row.day <= through && (row.avgHrv != nil || row.restingHr != nil ||
-                                    row.totalSleepMin != nil || row.respRateBpm != nil)
+            Baselines.isReadingDay(row.day, through: through) &&
+                (row.avgHrv?.isFinite == true || row.restingHr != nil ||
+                 row.totalSleepMin?.isFinite == true || row.respRateBpm?.isFinite == true)
         }.max { $0.day < $1.day }
     }
 

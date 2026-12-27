@@ -124,7 +124,7 @@ fun HealthScreen(
     val chargeBaselines by vm.chargeBaselines.collectAsStateWithLifecycle()
     // Full merged daily history — feeds the personal-baseline banding of the vitals grid.
     val days by vm.recentDays.collectAsStateWithLifecycle()
-    val todayKey = LocalDate.now().toString()
+    val todayKey = logicalDayKeyNow()
     val latestNight = remember(days, todayKey) { nightReadings(days, todayKey) }
     // v5 skin-temp suite engine results (Cycle / Body clock / Illness heads-up), recomputed each
     // analytics pass and published by the ViewModel. Cycle awareness gates on its opt-in pref.
@@ -1213,8 +1213,6 @@ private fun yearWord(years: Int): String = if (kotlin.math.abs(years) == 1) "yea
 @Composable
 fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
-    val todayKey = LocalDate.now().toString()
-    val latestNight = remember(days, todayKey) { nightReadings(days, todayKey) }
     val spo2CandidateByDay by vm.spo2CandidateByDay.collectAsStateWithLifecycle()
     val hrvOverCountByDay by vm.hrvOverCountByDay.collectAsStateWithLifecycle()   // #1118
     var selectedDayOffset by remember { mutableIntStateOf(0) }
@@ -1846,8 +1844,6 @@ internal fun spo2EmptyState(
 @Composable
 fun VitalDetailScreen(vm: AppViewModel, key: String) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
-    val todayKey = LocalDate.now().toString()
-    val latestNight = remember(days, todayKey) { nightReadings(days, todayKey) }
     val context = LocalContext.current
     val tempUnit = UnitPrefs.temperature(context)
     // The Effort detail renders per the user's Effort display scale (0-100 vs 0-21), like the Today tile.

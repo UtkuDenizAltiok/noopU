@@ -7,6 +7,27 @@ import XCTest
 /// ended 2026-07-30, carried forward unbounded by two separate "latest vital" resolvers.
 final class VitalCarryStalenessTests: XCTestCase {
 
+    /// Python datetime control in the handbook's measurement-review/reading-days.py.
+    func testReadingDatesCoverOrdinaryAndCenturyLeapYears() {
+        var index = 0, count = 0, sum = 0
+        for year in [1900, 1999, 2000, 2024, 2025, 2026, 2099, 2100, 2400] {
+            for month in 0...13 {
+                for day in 0...32 {
+                    index += 1
+                    let key = String(format: "%04d-%02d-%02d", year, month, day)
+                    if Baselines.isReadingDay(key, through: "2100-03-01") {
+                        count += 1
+                        sum += index * index
+                    }
+                }
+            }
+        }
+        XCTAssertEqual([index, count, sum], [4158, 2617, 9560663876])
+        for key in ["", "2026-1-01", "2026-01-+1", "0000-01-01", "2026-01-01Z", "2026-٠١-01"] {
+            XCTAssertFalse(Baselines.isReadingDay(key, through: "2100-03-01"))
+        }
+    }
+
     // MARK: cutoffKey
 
     func testCutoffKeyIsTodayMinusCarryDays() {

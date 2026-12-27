@@ -58,6 +58,7 @@ struct BodyVitalReading: Identifiable {
     /// Colour communicates state: in-range = the metric's category colour,
     /// out-of-range = warning amber, no data = tertiary.
     var accent: Color {
+        if isUnverifiedEstimate { return metricColor }
         switch banding.band {
         case .noData:     return StrandPalette.textTertiary
         case .inRange:    return metricColor
@@ -88,6 +89,7 @@ struct BodyVitalReading: Identifiable {
     /// Which yardstick judged the value: your own baseline vs the typical adult range. String(localized:)
     /// — StatTile's caption is a plain String rendered via Text(String), which never consults the catalog.
     private var stateText: String {
+        if isUnverifiedEstimate { return String(localized: "strap estimate (unverified)") }
         // Raw SpO₂ is a device-dependent ADC, not a clinical value — never claim an in/out-of-range
         // judgment. Show a plain "uncalibrated" note when a value decoded, "No data" otherwise. (#93)
         if key == "spo2raw" {
@@ -151,6 +153,9 @@ enum BodyVitalSigns {
                          // detail screen. A setting that reaches two of three surfaces is worse than none.
                          skinTempPreferred: SkinTempDisplay.Kind = .absolute) -> [BodyVitalReading] {
         let logicalDay = logicalDayKey(now)
+        // One upper date bound for values, ranges and trails. The carry helper below
+        // checks the lower edge only, so clock errors must be removed here.
+        let eligible = sourceRows.filter { Baselines.isReadingDay($0.metric.day, through: logicalDay) }
 
         // Resolve one metric to a per-day series, taking the FIRST source (by precedence) that carries
         // a value for each day — imported wins over computed wins over Apple, per `vitalPrecedence`.
@@ -158,8 +163,8 @@ enum BodyVitalSigns {
             let allowedSources = DailyMetricSource.vitalPrecedence(for: key)
             var byDay: [String: VitalPoint] = [:]
             for source in allowedSources {
-                for row in sourceRows where row.source == source {
-                    guard let v = value(row.metric), byDay[row.metric.day] == nil else { continue }
+                for row in eligible where row.source == source {
+                    guard let v = value(row.metric), v.isFinite, byDay[row.metric.day] == nil else { continue }
                     byDay[row.metric.day] = VitalPoint(day: row.metric.day, value: v, source: row.source)
                 }
             }
@@ -196,8 +201,9 @@ enum BodyVitalSigns {
         // same way.
         let spo2CandidateOn = PuffinExperiment.spo2CandidateDisplayEnabled && !spo2CandidateByDay.isEmpty
         let spo2CandidatePoints: [VitalPoint] = spo2CandidateOn
-            ? spo2CandidateByDay.map { (day, value) in
-                VitalPoint(day: day, value: value, source: .noopComputed)
+            ? spo2CandidateByDay.compactMap { (day, value) -> VitalPoint? in
+                guard value.isFinite, Baselines.isReadingDay(day, through: logicalDay) else { return nil }
+                return VitalPoint(day: day, value: value, source: .noopComputed)
             }.sorted { $0.day < $1.day }
             : []
         // WHOOP 4.0 raw SpO₂: the (red + IR) / 2 ADC mean per night, present only when both channels
@@ -218,8 +224,9 @@ enum BodyVitalSigns {
         // #103/queue-11a: fall back to the spo2_candidate mean when no calibrated spo2Pct exists. The
         // candidate is labelled "strap estimate (unverified)" in the tile caption so it is never read as
         // a calibrated blood-oxygen percentage.
-        let spo2Row = latest(spo2Points) ?? latest(spo2CandidatePoints)
-        let spo2IsCandidate = spo2Row != nil && latest(spo2Points) == nil
+        let measuredOxygen = latest(spo2Points)
+        let spo2Row = measuredOxygen ?? latest(spo2CandidatePoints)
+        let spo2IsCandidate = spo2Row != nil && measuredOxygen == nil
         let spo2rawRow = latest(spo2rawPoints)
         let rhrRow = latest(rhrPoints)
         let hrvRow = latest(hrvPoints)
@@ -264,13 +271,14 @@ enum BodyVitalSigns {
         let skinAbsCandidate = latest(skinAbsPoints)
         let skinRowDay: String? = [skinRowDeviation?.day, skinAbsCandidate?.day].compactMap { $0 }.max()
         let skinAbsCandidateOnDay = skinAbsCandidate.flatMap { $0.day == skinRowDay ? $0 : nil }
+        let deviationOnDay = skinRowDeviation.flatMap { $0.day == skinRowDay ? $0 : nil }
         // #1846: the same `leadReading` rule the other surfaces use — the preference picks which number is
         // tried first, the other stays the fallback, so choosing one never empties the tile.
         let skinLeadsAbsolute = SkinTempDisplay.leadReading(absC: skinAbsCandidateOnDay?.value,
-                                                            devC: skinRowDeviation?.value,
+                                                            devC: deviationOnDay?.value,
                                                             prefer: skinTempPreferred)?.kind == .absolute
         let skinAbsRow = skinLeadsAbsolute ? skinAbsCandidateOnDay : nil
-        let skinRow = skinAbsRow ?? skinRowDeviation ?? skinAbsCandidateOnDay
+        let skinRow = skinAbsRow ?? deviationOnDay ?? skinAbsCandidateOnDay
         let skin = skinRow?.value
         let skinIsAbsolute = skinAbsRow != nil || (skin.map(VitalBands.isAbsoluteSkinTemp) ?? true)
         // The series the tile is actually showing — banding and the sparkline must both read from it, or
@@ -295,10 +303,10 @@ enum BodyVitalSigns {
         let respPopulation: ClosedRange<Double> = 12...20
         let respBanding = VitalBands.band(value: respRow?.value, history: respHistory,
                                           populationRange: respPopulation, cfg: Baselines.respCfg)
-        // Population-only on purpose: an absolute <95% floor is meaningful regardless of personal
-        // baseline (no "spo2" MetricCfg exists).
+        // Only calibrated values get a comparison range. An optional unverified
+        // estimate retains its value and date, without a warning or a reassurance.
         let spo2Population: ClosedRange<Double> = 95...100
-        let spo2Banding = VitalBands.band(value: spo2Row?.value, history: [],
+        let spo2Banding = VitalBands.band(value: measuredOxygen?.value, history: [],
                                           populationRange: spo2Population, cfg: nil)
         let rhrHistory = history(before: rhrRow?.day, rhrPoints)
         let rhrPopulation: ClosedRange<Double> = 40...60
@@ -324,7 +332,7 @@ enum BodyVitalSigns {
         // night carries an absolute and no deviation, and reaching for the latest deviation there would
         // print a previous night's number under tonight's temperature.
         let skinSecondary: String? = skinAbsRow == nil ? nil
-            : skinPoints.last(where: { $0.day == skinRow?.day }).map { dev in
+            : deviationOnDay.map { dev in
                 let n = SkinTempDisplay.numberString(dev.value, kind: .deviation,
                                                      fahrenheit: fahrenheit, decimals: 1)
                 return "\(n) \(SkinTempDisplay.unitSymbol(kind: .deviation, fahrenheit: fahrenheit))"
@@ -499,7 +507,8 @@ enum BodyVitalSigns {
     /// Twin of the Kotlin `hrvBlankedByOverCount`.
     static func hrvBlankedByOverCount(hrvOverCountByDay: [String: Double],
                                       todayKey: String) -> Bool {
-        guard let newest = hrvOverCountByDay.keys.max() else { return false }
+        guard let newest = hrvOverCountByDay.keys.lazy
+            .filter({ Baselines.isReadingDay($0, through: todayKey) }).max() else { return false }
         guard newest >= Baselines.cutoffKey(todayKey: todayKey) else { return false }
         return (hrvOverCountByDay[newest] ?? 0) >= 0.5
     }

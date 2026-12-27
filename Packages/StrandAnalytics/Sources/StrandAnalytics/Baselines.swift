@@ -110,6 +110,13 @@ public enum Baselines {
     /// baseline that judges the value is itself stale. Byte-twin of the Android `vitalCarryDays`.
     public static let vitalCarryDays: Int = 7
 
+    /// Bound the window before applying the carry helper, which checks only its lower edge.
+    /// Reject impossible dates and signed fields that string ordering alone would accept.
+    public static func isReadingDay(_ day: String, through: String) -> Bool {
+        day.utf8.count == 10 && day <= through && day.utf8.allSatisfy { $0 == 45 || (48...57).contains($0) }
+            && TrainingLoadEngine.dayOrdinal(day) != nil
+    }
+
     /// The freshest `(day, value)` pair that is still fresh enough to present as "latest", or nil when
     /// the newest one is older than `vitalCarryDays` relative to `todayKey`. Both keys are `yyyy-MM-dd`,
     /// which compares chronologically as a string, so no calendar math (or time zone) is involved —

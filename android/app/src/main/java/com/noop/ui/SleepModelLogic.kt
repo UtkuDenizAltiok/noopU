@@ -401,12 +401,13 @@ internal suspend fun buildHostedSleepModel(
  * explicitly historical (the trend line and the "vs typical" mean span the whole history); only the
  * headline number claims to be current. Byte-twin of the Swift `SleepModel.metric`.
  */
-private fun metric(
+internal fun metric(
     days: List<DailyMetric>,
     todayKey: String = logicalDayKeyNow(),
     transform: (DailyMetric) -> Double?,
 ): Metric {
     val points = days.mapNotNull { d ->
+        if (!Baselines.isReadingDay(d.day, todayKey)) return@mapNotNull null
         transform(d)?.takeIf { it.isFinite() }?.let { d.day to it }
     }
     val series = points.map { it.second }

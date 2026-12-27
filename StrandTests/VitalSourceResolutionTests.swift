@@ -155,6 +155,40 @@ final class VitalSourceResolutionTests: XCTestCase {
         XCTAssertEqual(BodyVitalSigns.latestDayLabel(readings), BodyVitalReading.dayLabel("2026-06-12"))
     }
 
+    func testLatestVitalStopsAtTheRequestedDay() throws {
+        let days = [daily(day: "2026-02-27", respRateBpm: 14.1),
+                    daily(day: "2026-02-29", respRateBpm: 30),
+                    daily(day: "2026-03-01", respRateBpm: .nan),
+                    daily(day: "2026-03-02", respRateBpm: 41)]
+        let all = BodyVitalSigns.readings(
+            sourceRows: days.map { SourcedDailyMetric(metric: $0, source: .noopComputed) },
+            temperatureUnit: .celsius, now: localNoon(day: "2026-03-01"))
+        let resp = try XCTUnwrap(all.first { $0.key == "resp" })
+        XCTAssertEqual(resp.day, "2026-02-27")
+        XCTAssertEqual(resp.value, 14.1)
+        XCTAssertEqual(resp.sparkline, [14.1])
+    }
+
+    func testUnverifiedOxygenDoesNotSupplyARangeOrWarning() throws {
+        let key = PuffinExperiment.spo2CandidateDisplayKey
+        let old = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(true, forKey: key)
+        defer { UserDefaults.standard.set(old, forKey: key) }
+        let all = BodyVitalSigns.readings(
+            sourceRows: [], temperatureUnit: .celsius, now: localNoon(day: "2026-06-13"),
+            spo2CandidateByDay: ["2026-06-12": 88, "2026-06-14": 96])
+        let tile = try XCTUnwrap(all.first { $0.key == "spo2" })
+        XCTAssertEqual(tile.value, 88)
+        XCTAssertEqual(tile.day, "2026-06-12")
+        XCTAssertTrue(tile.isUnverifiedEstimate)
+        XCTAssertNil(tile.normalRange)
+        XCTAssertTrue(tile.stateCaption.contains("unverified"))
+        XCTAssertFalse(tile.stateCaption.contains("Outside range"))
+        let row = try XCTUnwrap(SimpleHealthRules.rows([tile], todayKey: "2026-06-13").first)
+        XCTAssertNil(row.word)
+        XCTAssertFalse(row.isOutside)
+    }
+
     // MARK: - #103 SpO₂ candidate @82 fallback
 
     /// When the toggle is ON and no calibrated `spo2Pct` exists, the Blood O₂ tile falls back to the
