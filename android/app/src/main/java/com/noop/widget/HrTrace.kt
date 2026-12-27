@@ -61,7 +61,7 @@ object HrTrace {
     /** Drop anything older than the window, then anything beyond the cap (oldest first). */
     fun prune(series: List<HrPoint>, nowSec: Long): List<HrPoint> {
         val floor = nowSec - WINDOW_SEC
-        val kept = series.filter { it.ts >= floor }.sortedBy { it.ts }
+        val kept = series.filter { it.ts in floor..nowSec }.sortedBy { it.ts }
         return if (kept.size <= MAX_POINTS) kept else kept.subList(kept.size - MAX_POINTS, kept.size)
     }
 

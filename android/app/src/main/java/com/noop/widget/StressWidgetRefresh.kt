@@ -88,7 +88,7 @@ object StressWidgetRefresh {
         val nowSeconds = nowMs / 1000L
         val window = stressLocalDayWindowContaining(nowSeconds, zone)
         return repo.stressInputFingerprint(deviceId, window.fromEpochSecond, nowSeconds) +
-            "|day=${window.day.toEpochDay()}"
+            "|source=$deviceId|day=${window.day.toEpochDay()}"
     }
 
     /**
@@ -129,10 +129,11 @@ class StressWidgetRefreshWorker(
         // would read a day of heart-rate rows to arrive at the curve already on screen. The deferral is
         // deliberately ONE-WAY. The service reads its own in-process field and knows nothing of this
         // stamp, which is correct: its cadence is what it always was, and this worker is the new cost.
+        val deviceId = WidgetSnapshotStore.activeSource(app)
         val decided = StressWidgetRefresh.action(
             placed = WidgetSnapshotStore.stressWidgetPlacement(applicationContext),
             nowMs = nowMs,
-            lastScoredAtMs = WidgetSnapshotStore.lastStressScoredAtMs(applicationContext),
+            lastScoredAtMs = WidgetSnapshotStore.lastStressScoredAtMs(applicationContext, deviceId),
             intervalMs = TimeUnit.MINUTES.toMillis(StressWidgetRefresh.INTERVAL_MINUTES),
         )
         when (decided) {
@@ -150,7 +151,6 @@ class StressWidgetRefreshWorker(
         // the user this feature exists for, so that pass is pure waste in the common case. Two indexed
         // queries per source id answer it instead. An empty stored fingerprint means "no idea" and
         // admits the pass.
-        val deviceId = app.activeDeviceId
         val fingerprint = runCatching {
             StressWidgetRefresh.storedFingerprint(
                 app.repository, deviceId, nowMs, ZoneId.systemDefault(),
@@ -159,16 +159,17 @@ class StressWidgetRefreshWorker(
         if (fingerprint != null && fingerprint == WidgetSnapshotStore.lastStressFingerprint(applicationContext)) {
             // Nothing new to score. The stamp still moves, so the next wake measures from this check
             // rather than from the last full pass.
-            WidgetSnapshotStore.noteStressScored(applicationContext, nowMs)
+            WidgetSnapshotStore.noteStressScored(applicationContext, nowMs, deviceId)
             return Result.success()
         }
         val curve = StressWidgetProducer.todayCurve(app.repository, deviceId)
             ?: return Result.success()
-        WidgetSnapshotStore.noteStressScored(applicationContext, nowMs)
+        if (deviceId != WidgetSnapshotStore.activeSource(app)) return Result.success()
+        WidgetSnapshotStore.noteStressScored(applicationContext, nowMs, deviceId)
         if (fingerprint != null) WidgetSnapshotStore.noteStressFingerprint(applicationContext, fingerprint)
         // An EMPTY curve is still published: it is a real answer about today, and the day rollover
         // relies on it to drop yesterday's line rather than leave it standing.
-        WidgetSnapshotStore.pushStressOnly(applicationContext, curve.points, curve.epochDay)
+        WidgetSnapshotStore.pushStressOnly(applicationContext, curve.points, curve.epochDay, deviceId)
         return Result.success()
     }
 }

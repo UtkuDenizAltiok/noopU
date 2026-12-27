@@ -211,12 +211,12 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             HrTimeAxis(snap, dark, hasScale = stats != null && stats.max > stats.min)
         }
 
-        if (snap.updatedAtMs > 0) {
+        if (snap.heartSampleAtMs > 0 && (snap.heartRate != null || snap.hrSeries.isNotEmpty())) {
             // No slack-eating spacer here any more. The chart takes the leftover height itself, which is
             // what the card should be spending it on — a spacer pushed the stamp to the bottom and left
             // the graph the same 56dp it had on a card half again as tall.
             Spacer(GlanceModifier.height(4.dp))
-            val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(snap.updatedAtMs))
+            val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(snap.heartSampleAtMs))
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally,

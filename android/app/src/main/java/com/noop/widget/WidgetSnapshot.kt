@@ -1,6 +1,7 @@
 package com.noop.widget
 
 import android.content.Context
+import com.noop.NoopApplication
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 
@@ -45,6 +46,10 @@ data class WidgetSnapshot(
     val stressDay: Long? = null,
     /** Wall-clock millis of the last push, so the widget can show honest staleness. */
     val updatedAtMs: Long = 0L,
+    val scoreDay: String? = null,
+    val heartSampleAtMs: Long = 0L,
+    // A registry key in app-private storage. Never displayed or sent to the launcher.
+    val source: String = "",
 )
 
 /**
@@ -59,6 +64,17 @@ data class WidgetSnapshot(
  */
 object WidgetSnapshotStore {
     private const val FILE = "noop_widget"
+    private const val SOURCE = "source"
+    private const val STRESS_SOURCE = "stressSource"
+    private const val SCORE_DAY = "scoreDay"
+    private const val LINK_AT = "linkAt"
+
+    internal fun activeSource(app: NoopApplication): String =
+        app.sourceCoordinator.activeDeviceId.value?.takeIf { it.isNotBlank() } ?: app.activeDeviceId
+
+    private fun selected(context: Context): String =
+        (context.applicationContext as? NoopApplication)?.let { activeSource(it) }.orEmpty()
+
 
     /** Prefs key for the encoded heart-rate trace (#1957). Its own key so an older build, or a wipe of
      *  the trace, leaves every scalar the other widgets read untouched. */
@@ -69,11 +85,13 @@ object WidgetSnapshotStore {
      *  the other widgets read untouched. */
     private const val KEY_STRESS = "stressSeries"
     private const val KEY_STRESS_DAY = "stressDay"
+    private const val SCORE_OWNER = "stressScoreOwner"
     private const val KEY_STRESS_SCORED_AT = "stressScoredAt"
     private const val KEY_STRESS_FINGERPRINT = "stressFingerprint"
 
     suspend fun push(context: Context, snap: WidgetSnapshot) {
         val app = context.applicationContext
+        if (snap.source.isBlank() || snap.source != selected(app)) return
         // Cheap, non-suspending gate FIRST — at live-HR cadence (~1/s) almost every call ends here.
         if (!PushGate.admit(snap)) {
             WidgetTelemetry.notePushGated(snap.updatedAtMs)
@@ -81,17 +99,19 @@ object WidgetSnapshotStore {
         }
         WidgetTelemetry.notePushAdmitted(snap.updatedAtMs)
 
-        // Kept so a push that turns out to carry nothing new can put it back. All three widgets RENDER
-        // this stamp — the HR card as a permanent "Updated <time>" line, the 2x2 and compact as their
-        // disconnected "last seen" — so it is not the metadata the Apple twin can treat it as.
+        // The standard and compact widgets show when the visible data last changed.
+        // Keep the pulse and link observation clocks independent of this label.
         val previousUpdatedAt = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             .getLong("updatedAt", 0L)
 
         // Persist before anything suspending, and only THEN mark the gate (#82: marking before the
         // write let a cancelled push burn the refresh window — the widget starved on stale prefs).
         // Saving even with no widget placed means a widget added later renders fresh data instantly.
-        save(app, snap)
-        PushGate.markPushed(snap)
+        synchronized(this) {
+            if (snap.source != selected(app)) return
+            save(app, snap)
+            PushGate.markPushed(snap)
+        }
 
         val standardIds = runCatching {
             GlanceAppWidgetManager(app).getGlanceIds(NoopGlanceWidget::class.java)
@@ -123,10 +143,13 @@ object WidgetSnapshotStore {
             // 14:32's reading. Putting it back also keeps what the prefs hold and what the widget shows
             // in agreement, so a recomposition for some unrelated reason — a launcher restart, a resize
             // — cannot surface a time this push declined to display.
-            if (previousUpdatedAt > 0L) {
-                runCatching {
-                    app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-                        .putLong("updatedAt", previousUpdatedAt).apply()
+            if (previousUpdatedAt in 1L..snap.updatedAtMs) {
+                // A newer write might have arrived during the Glance lookups.
+                synchronized(this) {
+                    val prefs = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                    if (prefs.getLong(LINK_AT, 0L) == snap.updatedAtMs &&
+                        prefs.getString(SOURCE, null) == snap.source
+                    ) prefs.edit().putLong("updatedAt", previousUpdatedAt).apply()
                 }
             }
             WidgetTelemetry.notePushUnchanged()
@@ -180,9 +203,10 @@ object WidgetSnapshotStore {
      *
      * Zero means "never scored in this install", which is far enough in the past to admit any caller.
      */
-    fun lastStressScoredAtMs(context: Context): Long =
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .getLong(KEY_STRESS_SCORED_AT, 0L)
+    fun lastStressScoredAtMs(context: Context, source: String): Long {
+        val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        return if (prefs.getString(SCORE_OWNER, null) == source) prefs.getLong(KEY_STRESS_SCORED_AT, 0L) else 0L
+    }
 
     /**
      * The heart-rate fingerprint the last scoring pass saw, as text (#2185).
@@ -207,9 +231,10 @@ object WidgetSnapshotStore {
     }
 
     /** Record a scoring attempt's stamp for [lastStressScoredAtMs]. */
-    fun noteStressScored(context: Context, atMs: Long) {
+    fun noteStressScored(context: Context, atMs: Long, source: String) {
+        if (source != selected(context)) return
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .edit().putLong(KEY_STRESS_SCORED_AT, atMs).apply()
+            .edit().putString(SCORE_OWNER, source).putLong(KEY_STRESS_SCORED_AT, atMs).apply()
     }
 
     /**
@@ -226,11 +251,13 @@ object WidgetSnapshotStore {
      * not display it, so advancing it here would move a timestamp on three widgets whose data this call
      * did not refresh.
      */
-    suspend fun pushStressOnly(context: Context, series: List<StressPoint>, epochDay: Long) {
+    suspend fun pushStressOnly(context: Context, series: List<StressPoint>, epochDay: Long, source: String) {
+        if (source != selected(context)) return
         val app = context.applicationContext
         app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
             .putString(KEY_STRESS, StressTrace.encode(series))
             .putLong(KEY_STRESS_DAY, epochDay)
+            .putString(STRESS_SOURCE, source)
             .apply()
         val ids = runCatching {
             GlanceAppWidgetManager(app).getGlanceIds(StressGlanceWidget::class.java)
@@ -238,80 +265,87 @@ object WidgetSnapshotStore {
         if (ids.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
     }
 
-    fun save(context: Context, snap: WidgetSnapshot) {
+    private fun save(context: Context, snap: WidgetSnapshot) {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val sameSource = prefs.getString(SOURCE, null) == snap.source
         val e = prefs.edit()
+            .putString(SOURCE, snap.source)
+            .putString(SCORE_DAY, snap.scoreDay)
+            .putLong(LINK_AT, snap.updatedAtMs)
             .putInt("recovery", snap.recoveryPct ?: -1)
             .putInt("rest", snap.restPct ?: -1)
             .putInt("effort", snap.effortPct ?: -1)
             .putInt("battery", snap.batteryPct ?: -1)
             .putBoolean("connected", snap.connected)
             .putLong("updatedAt", snap.updatedAtMs)
-        // Retain the last live HR across a quiet patch: only overwrite `hr`/`hrAt` when this push carries a
-        // live sample; a null-HR push (strap quiet / mid-reconnect) leaves the last reading in place, and
-        // `hrLive` records that the retained value is now a carry-over so the widget dims it (see HrDisplay).
-        val live = (snap.heartRate ?: 0) > 0
-        e.putBoolean("hrLive", live)
-        if (live) {
-            e.putInt("hr", snap.heartRate!!).putLong("hrAt", snap.updatedAtMs)
-            // #1957: fold the sample into the trace. Read-modify-write is affordable here precisely
-            // because PushGate already throttles an unchanged key to once a minute, which is the same
-            // cadence HrTrace buckets at — so this runs about once per point, not once per sample.
-            val nowSec = snap.updatedAtMs / 1000
-            val folded = HrTrace.append(
-                HrTrace.decode(prefs.getString(KEY_SERIES, null)),
-                ts = nowSec, bpm = snap.heartRate!!, nowSec = nowSec,
-            )
+        // A push describes an observation. Never count the push itself as another heart beat.
+        val previousAt = if (sameSource) prefs.getLong("hrAt", 0L) else 0L
+        val keep = previousAt in 1L..snap.updatedAtMs
+        if (!keep) e.remove("hr").remove("hrAt").remove(KEY_SERIES)
+        val at = snap.heartSampleAtMs
+        val bpm = snap.heartRate
+        val observed = bpm != null && bpm in 30..220 && at in 1L..snap.updatedAtMs
+        e.putBoolean("hrLive", observed && snap.connected)
+        if (bpm != null && observed && (!keep || at > previousAt)) {
+            e.putInt("hr", bpm).putLong("hrAt", at)
+            val prior = if (keep) HrTrace.decode(prefs.getString(KEY_SERIES, null)) else emptyList()
+            val folded = HrTrace.append(prior, ts = at / 1000L, bpm = bpm, nowSec = snap.updatedAtMs / 1000L)
             e.putString(KEY_SERIES, HrTrace.encode(folded))
         }
-        // Stress is written only by a push that scored it. A null day means "this push says nothing
-        // about stress", which is every push from the BLE service, and overwriting on those would leave
-        // the widget blank for all the minutes between one scoring pass and the next.
+        // Only a scorer owns this curve. A pulse-only write leaves it alone.
         if (snap.stressDay != null) {
             e.putString(KEY_STRESS, StressTrace.encode(snap.stressSeries))
                 .putLong(KEY_STRESS_DAY, snap.stressDay)
+                .putString(STRESS_SOURCE, snap.source)
         }
         e.apply()
     }
 
     fun load(context: Context): WidgetSnapshot {
-        val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        // Resolved ONCE. Asking twice let the two stress fields straddle midnight and disagree, the
-        // same inconsistency the Swift twin avoids by deriving both from a single value.
-        val today = java.time.LocalDate.now().toEpochDay()
-        val (hr, hrStale) = HrDisplay.resolve(
-            lastHr = p.getInt("hr", -1).takeIf { it > 0 },
-            lastHrAtMs = p.getLong("hrAt", 0L),
-            live = p.getBoolean("hrLive", false),
-            nowMs = System.currentTimeMillis(),
+        val app = context.applicationContext
+        val source = selected(app)
+        if (source.isBlank()) return WidgetSnapshot()
+        // One atomic preferences view for every value, including the two source tags.
+        val p = app.getSharedPreferences(FILE, Context.MODE_PRIVATE).all
+        return visible(p, source, System.currentTimeMillis())
+    }
+
+    internal fun visible(
+        p: Map<String, *>,
+        source: String,
+        now: Long,
+        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): WidgetSnapshot {
+        if (source.isBlank()) return WidgetSnapshot()
+        val clock = WidgetReadings(now, zone)
+        val owned = source == p[SOURCE]
+        val updated = (p["updatedAt"] as? Long)?.takeIf { owned && it in 1L..now } ?: 0L
+        val linkAt = (p[LINK_AT] as? Long)?.takeIf { owned && it in 1L..now } ?: 0L
+        val day = (p[SCORE_DAY] as? String)?.takeIf { clock.acceptsScore(it, linkAt) }
+        val at = (p["hrAt"] as? Long)?.takeIf { it in 1L..linkAt } ?: 0L
+        val (hr, stale) = HrDisplay.resolve(
+            lastHr = p["hr"] as? Int, lastHrAtMs = at, live = p["hrLive"] == true, nowMs = now,
         )
+        val stressDay = (p[KEY_STRESS_DAY] as? Long)?.takeIf { source == p[STRESS_SOURCE] }
+            ?.let { clock.stressDay(it) }
+        val points = if (stressDay != null) StressTrace.decode(p[KEY_STRESS] as? String) else emptyList()
         return WidgetSnapshot(
-            recoveryPct = p.getInt("recovery", -1).takeIf { it >= 0 },
-            restPct = p.getInt("rest", -1).takeIf { it >= 0 },
-            effortPct = p.getInt("effort", -1).takeIf { it >= 0 },
+            source = source,
+            scoreDay = day,
+            recoveryPct = (p["recovery"] as? Int)?.takeIf { day != null && it in 0..100 },
+            restPct = (p["rest"] as? Int)?.takeIf { day != null && it in 0..100 },
+            effortPct = (p["effort"] as? Int)?.takeIf { day != null && it in 0..100 },
             heartRate = hr,
-            heartRateStale = hrStale,
-            batteryPct = p.getInt("battery", -1).takeIf { it >= 0 },
-            connected = p.getBoolean("connected", false),
-            // Pruned on the way OUT as well as on the way in: a widget read hours after the last push
-            // would otherwise draw a trace whose newest point is stale, under a header that already
-            // dropped the number for being too old (see [HrDisplay.STALE_CAP_MS]).
-            hrSeries = HrTrace.prune(
-                HrTrace.decode(p.getString(KEY_SERIES, null)),
-                nowSec = System.currentTimeMillis() / 1000,
+            heartRateStale = stale,
+            heartSampleAtMs = at,
+            batteryPct = (p["battery"] as? Int)?.takeIf { linkAt > 0 && it in 0..100 },
+            connected = clock.acceptsLink(linkAt) && p["connected"] == true,
+            hrSeries = if (at == 0L) emptyList() else HrTrace.prune(
+                HrTrace.decode(p[KEY_SERIES] as? String), nowSec = now / 1000L,
             ),
-            // Dropped on the way OUT when it belongs to a past day, the same discipline the trace
-            // uses for age: a widget read at 00:30 would otherwise show yesterday's curve as today's
-            // until the first hour of the new day happens to be scorable.
-            stressSeries = p.getLong(KEY_STRESS_DAY, Long.MIN_VALUE)
-                .takeIf { it == today }
-                ?.let { StressTrace.decode(p.getString(KEY_STRESS, null)) }
-                ?: emptyList(),
-            // Surfaced only when it IS today, so this field can never disagree with the series above:
-            // a loaded snapshot reporting yesterday's day beside an emptied curve would be a trap for
-            // anything that later treated the pair as writable state.
-            stressDay = p.getLong(KEY_STRESS_DAY, Long.MIN_VALUE).takeIf { it == today },
-            updatedAtMs = p.getLong("updatedAt", 0L),
+            stressSeries = clock.stressPoints(points, stressDay),
+            stressDay = stressDay,
+            updatedAtMs = updated,
         )
     }
 }
@@ -332,7 +366,7 @@ internal object HrDisplay {
 
     /** @return (bpm to show or null, stale) — stale = shown but NOT a fresh live sample, so the widget dims it. */
     fun resolve(lastHr: Int?, lastHrAtMs: Long, live: Boolean, nowMs: Long): Pair<Int?, Boolean> {
-        if (lastHr == null || lastHr <= 0) return null to false
+        if (lastHr == null || lastHr <= 0 || lastHrAtMs !in 1L..nowMs) return null to false
         val age = nowMs - lastHrAtMs
         if (age > STALE_CAP_MS) return null to false          // too old regardless of the `live` flag
         val fresh = live && age <= LIVE_MS                    // a live push AND recent — not a stale carry-over
@@ -340,63 +374,21 @@ internal object HrDisplay {
     }
 }
 
-/**
- * The second gate, after [PushGate]: does anything the widgets DISPLAY differ from what they were last
- * sent?
- *
- * [PushGate] deliberately does not know the heart-rate VALUE (only whether there is one), because
- * keying on it would admit a push per sample. That leaves a gap it cannot close: its 60-second timer
- * clause fires whether or not anything moved, so a strap that has gone quiet used to cost a full widget
- * update every minute — on the HR widget, a half-megabyte bitmap across a Binder transaction to draw
- * exactly what was already on screen.
- *
- * The Apple side has had this since #1957 (`WidgetPublish.saveAndReloadIfChanged` +
- * `WidgetSnapshot.renderedContentChanged`); Android did not, and was doing strictly more work per push
- * for identical data.
- *
- * Deliberately NOT the Apple rule, which also declines a reload when only the TRACE advanced. WidgetKit
- * rebuilds a timeline on its own schedule, so a point persisted without a reload still reaches the
- * screen; Glance has no such rebuild (`updatePeriodMillis="0"`), so declining there would freeze the
- * chart at rest until the number itself moved. This skips only when NOTHING changed, which is free.
- * Whether the trace-only case is worth its cost is a question for the widget cost counters.
- *
- * The key spans every field any of the three widgets renders, so "nothing changed" means none of them
- * had anything to show — a narrower per-widget gate would be a different, visible trade.
- *
- * The APPEARANCE is in the key even though it is not in the snapshot. The widgets read
- * `theme.appearance` themselves at composition, and nothing refreshes them when it changes — today a
- * theme flip reaches the screen only because every push updated unconditionally. Leaving it out would
- * have meant a widget sat in the wrong colours until something unrelated moved, which is a regression
- * this gate would have introduced rather than a cost it inherited. Resolved through [WidgetTheme] so it
- * cannot disagree with what the widgets themselves decide.
- *
- * `updatedAtMs` is the one field held OUT, and it is the reason this gate needed thought rather than a
- * port. All three widgets display it, so including it would mean the key changed on every push and the
- * gate could never fire; excluding it naively would freeze a visible clock. The resolution is that the
- * stamp names when the DATA is from, not when the app last woke: [WidgetSnapshotStore.push] restores
- * the previous value when it declines, so a frozen stamp is the truthful one. The Apple twin sidesteps
- * this entirely because no widget family there renders the timestamp.
- */
+/** Compare the whole bounded visible history. A late gap fill can change the
+ * middle of either line with the same length and last point. A write time alone
+ * must not force a redraw. The HR widget renders sample time to the minute. */
 internal object RenderedGate {
-    private var last: String? = null
+    private var last: Pair<WidgetSnapshot, Boolean>? = null
 
-    /** True when [visible] differs from what was last sent. The first call after a process start always
-     *  admits: the widgets may be showing something an earlier process left them. */
     @Synchronized
     fun changed(visible: WidgetSnapshot, dark: Boolean): Boolean {
-        val newest = visible.hrSeries.lastOrNull()
-        // The stress curve joins the key (#2040). Without it a pass that scored a fresh hour, and
-        // changed nothing else, would be declined here as "nothing the widgets display changed" and the
-        // curve would sit an hour behind whatever unrelated value moved next.
-        val newestStress = visible.stressSeries.lastOrNull { it.level != null }
-        val key = "${visible.recoveryPct}|${visible.restPct}|${visible.effortPct}|" +
-            "${visible.batteryPct}|${visible.connected}|${visible.heartRate}|" +
-            "${visible.heartRateStale}|${visible.hrSeries.size}|${newest?.ts}|${newest?.bpm}|" +
-            "${visible.stressSeries.size}|${newestStress?.ts}|${newestStress?.level}|" +
-            "$dark"
-        val differs = key != last
+        val key = visible.copy(
+            updatedAtMs = 0L,
+            heartSampleAtMs = visible.heartSampleAtMs / 60_000L * 60_000L,
+        ) to dark
+        if (last == key) return false
         last = key
-        return differs
+        return true
     }
 
     @Synchronized
@@ -414,31 +406,35 @@ internal object PushGate {
     private const val HR_REFRESH_MS = 60_000L
 
     private var lastKey: String? = null
+    private var lastSource: String? = null
     private var lastPushAtMs = 0L
+    private var lastCurve: Pair<Long, List<StressPoint>>? = null
 
     private fun keyOf(snap: WidgetSnapshot): String =
-        // Rest + Effort join the change-key (#516) so a freshly-scored 2x2 score lands immediately, the
-        // same way recovery does — not waiting out the HR refresh window.
-        // Stress is deliberately NOT in this key. Two producers push snapshots and only one of them
-        // scores stress, so keying on the curve would make the count alternate between N and 0 as the
-        // BLE service and the view model took turns, flipping the key on every push and admitting all
-        // of them — the exact throttle this gate exists to apply. [RenderedGate] covers the curve
-        // instead, and covers it better: it reads back what was STORED, so it sees the same thing
-        // whichever producer last wrote. A curve that arrives while this gate is closed waits at most
-        // HR_REFRESH_MS, against an hourly score.
-        "${snap.recoveryPct}|${snap.restPct}|${snap.effortPct}|" +
+        // Pulse-only pushes have no say about the last scored curve.
+        "${snap.source}|${snap.scoreDay}|${snap.recoveryPct}|${snap.restPct}|${snap.effortPct}|" +
             "${snap.batteryPct?.div(5)}|${snap.connected}|${snap.heartRate != null}"
 
+    @Synchronized
     fun admit(snap: WidgetSnapshot): Boolean =
-        keyOf(snap) != lastKey || snap.updatedAtMs - lastPushAtMs >= HR_REFRESH_MS
+        keyOf(snap) != lastKey || snap.updatedAtMs < lastPushAtMs ||
+            snap.updatedAtMs - lastPushAtMs >= HR_REFRESH_MS ||
+            (snap.stressDay != null && (snap.stressDay != lastCurve?.first || snap.stressSeries != lastCurve?.second))
 
+    @Synchronized
     fun markPushed(snap: WidgetSnapshot) {
+        if (lastSource != snap.source) lastCurve = null
+        lastSource = snap.source
+        snap.stressDay?.let { lastCurve = it to snap.stressSeries }
         lastKey = keyOf(snap)
         lastPushAtMs = snap.updatedAtMs
     }
 
+    @Synchronized
     fun resetForTest() {
+        lastCurve = null
         lastKey = null
+        lastSource = null
         lastPushAtMs = 0L
     }
 }

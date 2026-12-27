@@ -74,16 +74,17 @@ import kotlin.math.roundToInt
 private data class NotifyTick(
     val state: LiveState,
     val dayState: NotifyDayState,
+    val source: String,
 )
 
 /**
- * Daily values consumed by the foreground-service collector. Carries TWO recovery projections on
- * purpose (#911): [todayRecovery] is the honest-null notification value, while [widgetRecovery] is
- * the carried widget anchor. [days] stays by reference for the battery night-guard, which reads it
- * only when the strap's battery percentage changes.
+ * The notification and the undated widget share one selected day. A partial row can
+ * show today's Effort without borrowing a prior night's recovery. Keep the day list by
+ * reference for the battery night guard.
  */
 internal data class NotifyDayState(
     val todayRecovery: Double?,
+    val scoreDay: String?,
     val widgetRecovery: Int?,
     val widgetRest: Int?,
     val widgetEffort: Int?,
@@ -124,13 +125,13 @@ internal class NotifyDayStateCache(
         }
 
         val todayRow = com.noop.ui.resolveTodayRow(days, logicalKey, localKey)
-        val anchorRow = com.noop.ui.widgetAnchorRow(days, logicalKey, localKey)
         val state = NotifyDayState(
             todayRecovery = todayRow?.recovery,
-            widgetRecovery = anchorRow?.recovery?.roundToInt(),
-            widgetRest = anchorRow?.let { RestScorer.composite(it, needHours = com.noop.ui.SleepNeed.currentHours(),
+            scoreDay = todayRow?.day,
+            widgetRecovery = todayRow?.recovery?.roundToInt(),
+            widgetRest = todayRow?.let { RestScorer.composite(it, needHours = com.noop.ui.SleepNeed.currentHours(),
                 consistency = com.noop.ui.SleepRegularity.consistency)?.roundToInt() },
-            widgetEffort = anchorRow?.strain?.roundToInt(),
+            widgetEffort = todayRow?.strain?.roundToInt(),
             illness = if (illnessEnabled && todayRow != null && days.lastOrNull()?.day == todayRow.day) {
                 illnessEvaluator(days)
             } else null,
@@ -216,6 +217,7 @@ class WhoopConnectionService : Service() {
      * the stream, since the curve resolves to half-hours.
      */
     private var lastStressScoreAtMs: Long = 0L
+    private var lastStressSource: String? = null
 
     /** Smart-alarm light-sleep watcher (#207). Feeds the live HR while we're inside the wake window
      *  and, on a lighter-phase reading, advances the GUARANTEED alarm earlier. It can only ever move
@@ -336,36 +338,21 @@ class WhoopConnectionService : Service() {
         // poor-man's Live Activity (#42). daysMergedFlow is the same merged store the dashboard reads.
         notifyJob?.cancel()
         notifyJob = scope.launch {
+            val owner = application as NoopApplication
+            val selected = owner.sourceCoordinator.activeDeviceId.map {
+                com.noop.ui.effectiveActiveStrapId(it, owner.activeDeviceId)
+            }
             combine(
                 ble.state,
-                // Defence-in-depth: a Room/disk error in this flow would otherwise propagate uncaught
-                // out of scope.launch and kill the process — the FGS exists to protect the connection,
-                // not to take it down. (Audited during #82, which proved unrelated/unreproducible —
-                // this guard is belt-and-braces, not a diagnosed fix.) After catch{emit} the inner
-                // flow completes; combine keeps running on ble.state with days frozen.
-                // #797: the bounded merge (recentDaysMergedFlow) is enough here, the notification only reads
-                // today's row; this stops a years-deep import re-merging the whole history on every change.
-                // #1304/#512: the active strap's live day is under its own id ("whoop-<uuid>"); a raw
-                // "my-whoop" read (which the union method collapses to) misses it. Same accessor as :606.
-                repo.recentDaysMergedFlow((application as NoopApplication).activeDeviceId).catch { emit(emptyList()) },
-            ) { state, days ->
-                // #911: resolve the day the way the dashboard does, via the LOGICAL local day (rolls at
-                // 04:00, with the #304 pre-04:00 carve-out), NOT a naive LocalDate.now() that rolls at
-                // midnight and starts looking up a brand-new, not-yet-scored calendar day. Two DISTINCT
-                // rows come out, so the two surfaces keep their own honest contracts:
-                val logicalKey = com.noop.ui.logicalDayKeyNow()
-                val localKey = java.time.LocalDate.now().toString()
-                //  - todayRow: the naive/unscored today row. The ongoing notification's Recovery line must
-                //    stay on THIS (honest-null until tonight is scored), never on a carried prior-day
-                //    figure, or the lock-screen would silently show yesterday's Recovery% as if it were
-                //    live, with no provenance caption.
-                //  - anchorRow: today's row when scored, else the freshest STRICTLY-PRIOR scored day carried
-                //    over (via the SHARED `widgetAnchorRow`, mirroring TodayScreen + the #547 future-day
-                //    guard). ONLY the widget uses this, so the 2x2 widget shows the same day as Today rather
-                //    than blanking in the small hours before tonight is scored. This keeps the service
-                //    symmetric with AppViewModel, where only the widget push reads the anchor.
+                com.noop.data.selectedDayReadings(selected, repo::recentDaysMergedFlow),
+            ) { state, (source, days) ->
+                // Read one instant, including the exception for sleep already saved before rollover.
+                val now = java.time.ZonedDateTime.now()
+                val logicalKey = com.noop.ui.logicalDay(now).toString()
+                val localKey = now.toLocalDate().toString()
                 NotifyTick(
                     state = state,
+                    source = source,
                     dayState = notifyDayStateCache.resolve(
                         days = days,
                         logicalKey = logicalKey,
@@ -382,10 +369,10 @@ class WhoopConnectionService : Service() {
                 // every push mid-flight and the widget starved on stale data the moment HR started
                 // streaming. Conflation still processes only the latest value — just without the axe.
                 .conflate()
-                .collect { (state, dayState) ->
-                // Honest-null: the notification's Recovery line reads the NAIVE today row, never the
-                // carried anchor, so it stays blank until tonight's recovery actually lands (#911).
-                postNotification(state, dayState.todayRecovery)
+                .collect { (state, dayState, source) ->
+                if (source != WidgetSnapshotStore.activeSource(owner)) return@collect
+                // Android can keep this post visible across midnight while offline.
+                postNotification(state, dayState.todayRecovery, dayState.scoreDay)
                 // EVERY evaluation is reported, raised or clear. The clear-to-raised edge now lives in
                 // the notifier's PERSISTED state (#2586): gating here on an in-memory field meant a
                 // service restart re-armed the edge and the day gate let a fresh notification through
@@ -427,7 +414,7 @@ class WhoopConnectionService : Service() {
                 // runtime, whatever the strap generation. Evaluate only when the inputs change.
                 val app = application as NoopApplication
                 val runtime = state.batteryPct?.takeIf { it in 0.0..100.0 }?.let {
-                    RuntimeReading(app.activeDeviceId, it.roundToInt(), state.charging, state.whoop5Detected,
+                    RuntimeReading(source, it.roundToInt(), state.charging, state.whoop5Detected,
                         repo.batteryRevision.value)
                 }
                 if (runtime == null) lastRuntimeReading = null
@@ -441,7 +428,7 @@ class WhoopConnectionService : Service() {
                             .mapNotNull { s -> s.soc?.let { s.ts to it } }
                         val rated = if (state.whoop5Detected) BatteryEstimator.ratedLifeHoursWhoop5
                                     else BatteryEstimator.ratedLifeHoursWhoop4
-                        if (app.activeDeviceId != runtime.device) return@runCatching
+                        if (WidgetSnapshotStore.activeSource(app) != runtime.device) return@runCatching
                         val estimate = BatteryEstimator.estimate(samples, rated)
                         BatteryAlertNotifier.onRuntimeEstimate(
                             this@WhoopConnectionService,
@@ -479,6 +466,10 @@ class WhoopConnectionService : Service() {
                     // tick leaves the stored curve alone instead of blanking it, and the widget keeps
                     // whatever the last scoring pass produced.
                     val nowMs = System.currentTimeMillis()
+                    if (lastStressSource != source) {
+                        lastStressSource = source
+                        lastStressScoreAtMs = 0L
+                    }
                     val stressCurve = if (
                         StressWidgetProducer.shouldRescore(
                             nowMs, lastStressScoreAtMs, STRESS_RESCORE_INTERVAL_MS,
@@ -511,7 +502,7 @@ class WhoopConnectionService : Service() {
                         // unread; withholding one from a widget that IS placed is the reported bug.
                         val curve = if (widgetPlaced != false) {
                             StressWidgetProducer.todayCurve(
-                                repo, (application as NoopApplication).activeDeviceId,
+                                repo, source,
                             )
                         } else {
                             null
@@ -527,37 +518,34 @@ class WhoopConnectionService : Service() {
                         // with background connection on pays two full passes a quarter hour for one
                         // curve. The stamp is the one the memo logic already computed.
                         WidgetSnapshotStore.noteStressScored(
-                            this@WhoopConnectionService, lastStressScoreAtMs,
+                            this@WhoopConnectionService, lastStressScoreAtMs, source,
                         )
                         curve
                     } else {
                         null
                     }
+                    if (source != WidgetSnapshotStore.activeSource(owner)) return@runCatching
+                    val latest = ble.state.value
                     WidgetSnapshotStore.push(
                         this@WhoopConnectionService,
                         WidgetSnapshot(
+                            source = source,
+                            scoreDay = dayState.scoreDay,
                             recoveryPct = dayState.widgetRecovery,
-                            // Rest = the sleep_performance composite from the anchor row's banked stage
-                            // figures (pure, honest-null until last night is scored); Effort = the 0-100
-                            // strain. Widget-only carry, so it shows the same day as Today. (#516/#911)
                             restPct = dayState.widgetRest,
                             effortPct = dayState.widgetEffort,
-                            heartRate = state.heartRate,
-                            // The ACTIVE device's charge (#2075). This service is the widget's
-                            // HEARTBEAT, so publishing the WHOOP's field here would have overwritten the
-                            // app-side fix within a minute and left the ring showing the strap's charge.
-                            // `activeDeviceIsWhoop` is the coordinator's own flag, so no registry read
-                            // lands on a collector driven by live heart rate.
+                            heartRate = latest.heartRate,
+                            heartSampleAtMs = latest.heartSampleAtMs,
                             batteryPct = LiveConsoleReadout.batteryPercent(
                                 activeIsWhoop = ble.activeDeviceIsWhoop,
-                                whoopPct = state.batteryPct,
+                                whoopPct = latest.batteryPct,
                                 ringPct = (application as NoopApplication)
                                     .sourceCoordinator.ouraBatteryPct.value,
                             ),
-                            connected = state.connected,
+                            connected = latest.connected,
                             stressSeries = stressCurve?.points ?: emptyList(),
                             stressDay = stressCurve?.epochDay,
-                            updatedAtMs = nowMs,
+                            updatedAtMs = System.currentTimeMillis(),
                         ),
                     )
                 }
@@ -720,11 +708,12 @@ class WhoopConnectionService : Service() {
      *  a per-beat wakeup into a handful of updates a day. */
     private var lastNotificationKey: String? = null
 
-    private fun postNotification(state: LiveState, recoveryPct: Double? = null) {
+    private fun postNotification(state: LiveState, recoveryPct: Double?, scoreDay: String?) {
         val key = listOf(
             state.connected,
             state.backfilling,
             recoveryPct?.roundToInt(),
+            scoreDay.takeIf { recoveryPct != null },
             state.batteryPct?.roundToInt(),
             // The rendered TEXT depends on the locale, and a Service is never re-posted when the user
             // switches language — nothing above changes, so the notification would keep the previous
@@ -733,16 +722,16 @@ class WhoopConnectionService : Service() {
             resources.configuration.locales[0].toLanguageTag(),
         ).joinToString("|")
         if (key == lastNotificationKey) return
-        lastNotificationKey = key
         // Defensive: a notify() throw (OEM quirk, revoked POST_NOTIFICATIONS on some ROMs) must not
         // crash the collector and tear down the connection we exist to keep alive.
         runCatching {
             val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            mgr.notify(NOTIF_ID, buildNotification(state, recoveryPct))
+            mgr.notify(NOTIF_ID, buildNotification(state, recoveryPct, scoreDay))
+            lastNotificationKey = key
         }
     }
 
-    private fun buildNotification(state: LiveState, recoveryPct: Double?): Notification {
+    private fun buildNotification(state: LiveState, recoveryPct: Double?, scoreDay: String? = null): Notification {
         // #216: deliberately NO live BPM in the title. A per-beat-changing notification forces the
         // foreground service to re-post (and wake the device) ~once a second all day, which is a real
         // battery cost for a number nobody reads off the lock screen. The title now reflects only the
@@ -753,11 +742,14 @@ class WhoopConnectionService : Service() {
             else               -> getString(R.string.fgs_title_connected)
         }
         val detail = buildList {
-            add(
-                if (state.connected) getString(R.string.fgs_detail_streaming)
-                else getString(R.string.fgs_detail_keeping_link),
-            )
-            recoveryPct?.let { add(getString(R.string.fgs_detail_recovery, it.roundToInt())) }
+            add(getString(R.string.fgs_detail_keeping_link))
+            if (recoveryPct != null && scoreDay != null) {
+                val formatter = java.time.format.DateTimeFormatter
+                    .ofLocalizedDate(java.time.format.FormatStyle.SHORT)
+                    .withLocale(resources.configuration.locales[0])
+                val day = java.time.LocalDate.parse(scoreDay).format(formatter)
+                add(getString(R.string.fgs_detail_recovery, recoveryPct.roundToInt()) + " ($day)")
+            }
             state.batteryPct?.let { add(getString(R.string.fgs_detail_battery, it.roundToInt())) }
         }.joinToString("  ·  ")
 

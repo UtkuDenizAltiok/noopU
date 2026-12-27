@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -137,7 +138,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The registry's active strap id (the same id the read path resolves to). The getter stays source
      * compatible for existing call sites; reactive screens collect [activeStrapIdFlow]. */
-    val activeStrapId: String get() = noopApp.sourceCoordinator.activeDeviceId.value ?: noopApp.activeDeviceId
+    val activeStrapId: String get() = effectiveActiveStrapId(noopApp.sourceCoordinator.activeDeviceId.value, noopApp.activeDeviceId)
     val activeStrapIdFlow: StateFlow<String?> get() = noopApp.sourceCoordinator.activeDeviceId
 
     // MARK: - Devices screen (multi-source Phase 1B)
@@ -520,7 +521,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *
      * Returns an empty list when there is too little to read; the caller treats that as "no estimate".
      */
-    private suspend fun circadianActivityBins(): Pair<List<CircadianEngine.ActivityBin>, Int> {
+    private suspend fun circadianActivityBins(source: String = activeStrapId): Pair<List<CircadianEngine.ActivityBin>, Int> {
         val nowMs = System.currentTimeMillis()
         val now = nowMs / 1000L
         val from = now - 14L * 86_400L
@@ -528,7 +529,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // strap with the canonical "my-whoop" (#814 read spine). Reading one id here would give Android
         // strictly less data than Apple after a strap re-add — enough to miss the 24-bucket floor and
         // render no estimate where Swift renders one. Single-WHOOP install resolves to one id either way.
-        val buckets = runCatching { repository.hrBucketsUnion(deviceId, from, now, 3_600L) }
+        val buckets = runCatching { repository.hrBucketsUnion(source, from, now, 3_600L) }
             .getOrDefault(emptyList())
         val tz = TimeZone.getDefault().getOffset(nowMs) / 1000L
         return circadianBinsFrom(buckets, tz)
@@ -748,20 +749,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * rows (from [IntelligenceEngine]) gap-fill, so recovery/strain/sleep populate from
      * the strap with no WHOOP import.
      */
+    private val selectedDays = com.noop.data.selectedDayReadings(
+        activeStrapIdFlow.map { effectiveActiveStrapId(it, deviceId) },
+        repository::recentDaysMergedFlow,
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.noop.data.SelectedDays(deviceId, emptyList()))
+
     val recentDays: StateFlow<List<DailyMetric>> =
         // #797: bound the dashboard merge window. The unbounded daysMergedFlow re-merged the WHOLE daily
         // history on every DB change; a years-deep import made that a heavy refresh feeding Today / Trends /
         // illness watch. recentDaysMergedFlow caps each source to RECENT_DAYS_CAP most-recent days first, so
         // the merge stays bounded while every current surface (deepest Trends range, 7-day Fitness Age /
         // Vitality windows) keeps its data. Same oldest-first ordering as before.
-        repository.recentDaysMergedFlow(deviceId)
+        selectedDays.map { it.days }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // Share the indexed, day-bounded read across Today and Stress. Let Room signal
     // series-only writes and drop the subscription when neither screen is visible.
     internal val dashboardReadings: StateFlow<DashboardReadings?> = observeDashboardReadings(
         devices = activeStrapIdFlow.map { effectiveActiveStrapId(it, deviceId) },
-        daysFor = { id -> if (id == deviceId) recentDays else repository.recentDaysMergedFlow(id) },
+        daysFor = { id -> selectedDays.filter { it.source == id }.map { it.days } },
         rowsFor = repository::dashboardReadingsFlow,
     ).flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), null)
@@ -776,28 +782,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * window start, so it only ever covers MORE days than the window; [ChargeBaselines.history] trims to the
      * current one. Mirrors the Swift `Repository.chargeBaselines`.
      */
-    val chargeBaselines: StateFlow<ChargeBaselines.Resolved?> = run {
-        val startSec = System.currentTimeMillis() / 1000L
-        val startTz = java.util.TimeZone.getDefault().getOffset(startSec * 1000L) / 1000L
-        val from = Baselines.cutoffKey(AnalyticsEngine.dayString(startSec, startTz), ChargeBaselines.windowDays - 1)
-        combine(
-            repository.importedDailyUnionFlow(deviceId, from, "9999-12-31"),
-            repository.computedDailyUnionFlow(deviceId, from, "9999-12-31"),
-        ) { imported, own ->
-            val nowSec = System.currentTimeMillis() / 1000L
-            val tz = java.util.TimeZone.getDefault().getOffset(nowSec * 1000L) / 1000L
-            val prefs = NoopPrefs.of(appContext)
-            ChargeBaselines.resolve(
-                imported = imported,
-                own = own,
-                anchorDay = AnalyticsEngine.dayString(nowSec, tz),
-                hrvEpoch = prefs.getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
-                recoveryEpoch = prefs.getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
-            )
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val chargeBaselines: StateFlow<ChargeBaselines.Resolved?> = activeStrapIdFlow
+        .map { effectiveActiveStrapId(it, deviceId) }
+        .distinctUntilChanged()
+        .flatMapLatest { source ->
+            val startSec = System.currentTimeMillis() / 1000L
+            val startTz = java.util.TimeZone.getDefault().getOffset(startSec * 1000L) / 1000L
+            val from = Baselines.cutoffKey(AnalyticsEngine.dayString(startSec, startTz), ChargeBaselines.windowDays - 1)
+            combine(
+                repository.importedDailyUnionFlow(source, from, "9999-12-31"),
+                repository.computedDailyUnionFlow(source, from, "9999-12-31"),
+            ) { imported, own ->
+                val nowSec = System.currentTimeMillis() / 1000L
+                val tz = java.util.TimeZone.getDefault().getOffset(nowSec * 1000L) / 1000L
+                val prefs = NoopPrefs.of(appContext)
+                ChargeBaselines.resolve(
+                    imported = imported,
+                    own = own,
+                    anchorDay = AnalyticsEngine.dayString(nowSec, tz),
+                    hrvEpoch = prefs.getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
+                    recoveryEpoch = prefs.getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
+                )
+            }
         }
-            .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), null)
 
     /**
      * Today's measured steps follow the newest confirmed sleep-onset cycle, independently of the fixed
@@ -809,7 +819,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         .map { effectiveActiveStrapId(it, deviceId) }
         .distinctUntilChanged()
         .flatMapLatest { activeId ->
-            repository.recentDaysMergedFlow(activeId).flatMapLatest days@{ days ->
+            selectedDays.filter { it.source == activeId }.map { it.days }.flatMapLatest days@{ days ->
                 if (days.isEmpty()) return@days flowOf(null)
                 val from = days.first().day
                 val to = days.last().day
@@ -833,12 +843,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Mirrors the iOS HealthView loading `spo2_candidate` from the repository.
      */
     val spo2CandidateByDay: StateFlow<Map<String, Double>> =
-        combine(recentDays, NoopPrefs.spo2CandidateDisplayFlow(appContext)) { days, toggleOn ->
+        combine(selectedDays, NoopPrefs.spo2CandidateDisplayFlow(appContext)) { (source, days), toggleOn ->
             if (!toggleOn || days.isEmpty()) emptyMap()
             else {
                 val from = days.first().day
                 val to = days.last().day
-                repository.metricSeriesComputedUnion(deviceId, "spo2_candidate", from, to)
+                repository.metricSeriesComputedUnion(source, "spo2_candidate", from, to)
                     .associate { it.day to it.value }
             }
         }.flowOn(Dispatchers.IO)
@@ -851,9 +861,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * unlike the SpO₂ candidate). Mirrors iOS HealthView loading `hrv_rr_overcount`.
      */
     val hrvOverCountByDay: StateFlow<Map<String, Double>> =
-        recentDays.map { days ->
+        selectedDays.map { (source, days) ->
             if (days.isEmpty()) emptyMap()
-            else repository.metricSeriesComputedUnion(deviceId, "hrv_rr_overcount", days.first().day, days.last().day)
+            else repository.metricSeriesComputedUnion(source, "hrv_rr_overcount", days.first().day, days.last().day)
                 .associate { it.day to it.value }
         }.flowOn(Dispatchers.IO)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -1023,7 +1033,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Recompute the illness banner + today's row whenever cached days change.
         viewModelScope.launch {
-            recentDays.collect { days ->
+            selectedDays.collect { (source, days) ->
+                if (source != activeStrapId) return@collect
                 // Only treat a row as "today" if its date is the phone's ACTUAL local calendar day.
                 // Was days.lastOrNull() — the newest stored row regardless of date — so after importing
                 // historical data the newest import (e.g. months old) showed as today's synthesis (#23).
@@ -1099,14 +1110,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // so the contract the notification path relies on is untouched. Best-effort — never let a
                 // signals hiccup kill the collector.
                 runCatching {
-                    lastCircadianBins = circadianActivityBins()
+                    val bins = circadianActivityBins(source)
                     val loggedPeriodStarts = CycleTrackingStore(repository).starts()
+                    val context = illnessJournalContext(days)
+                    if (source != activeStrapId) return@runCatching
+                    lastCircadianBins = bins
                     _periodStarts.value = loggedPeriodStarts
                     _v5Signals.value = V5HealthSignals.evaluate(
                         days = days,
                         cycleOptedIn = _cycleTrackingEnabled.value,
                         loggedPeriodStarts = loggedPeriodStarts,
-                        journalContext = illnessJournalContext(days),
+                        journalContext = context,
                         activityBins = lastCircadianBins.first,
                         daysObserved = lastCircadianBins.second,
                     )
@@ -1115,25 +1129,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // the background service off (the service is the widget's heartbeat otherwise).
                 // Throttled + no-op without a placed widget; never let a Glance hiccup kill the collector.
                 runCatching {
-                    val live = ble.state.value
-                    // #911: resolve the widget anchor through the SHARED `widgetAnchorRow`, the SAME
-                    // selector the background-service producer (WhoopConnectionService) uses, so the two
-                    // producers can never drift. It anchors on today's logical-day row (rolls at 04:00,
-                    // #304 carve-out) and, when today isn't scored yet, carries over the freshest
-                    // STRICTLY-PRIOR scored day for the recovery-derived fields so the widget doesn't blank
-                    // right after the rollover and never re-surfaces a stale scored row AS today. Only the
-                    // widget reads the anchor here (the notification's honest-null contract lives in the
-                    // service), keeping the two symmetric.
-                    val anchorRow = widgetAnchorRow(days, logicalKey, localKey)
+                    if (source != activeStrapId) return@runCatching
+                    // This undated widget must not borrow yesterday's scores. Keep a real
+                    // Effort reading even while tonight's recovery is still unscored.
+                    val anchorRow = resolveTodayRow(days, logicalKey, localKey)
                     // #2040: today's stress curve for the stress widget. Do not even fingerprint the
                     // day's HR when nobody has placed one; scoring is the only expensive widget field.
                     // Null also leaves whatever curve is already stored alone, so a newly placed widget
                     // fills on the next pass without disturbing the other widget snapshots.
                     val stressCurve = if (WidgetSnapshotStore.hasStressWidget(appContext)) {
-                        com.noop.widget.StressWidgetProducer.todayCurve(repo, activeStrapId)
+                        com.noop.widget.StressWidgetProducer.todayCurve(repo, source)
                     } else {
                         null
                     }
+                    if (source != activeStrapId || logicalDayKeyNow() != logicalKey ||
+                        java.time.LocalDate.now().toString() != localKey
+                    ) return@runCatching
+                    val live = ble.state.value
                     WidgetSnapshotStore.push(
                         appContext,
                         WidgetSnapshot(
@@ -1142,7 +1154,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             // (pure, honest-null until last night is scored); Effort = the 0–100 strain. (#516)
                             restPct = anchorRow?.let { RestScorer.composite(it, needHours = SleepNeed.currentHours(), consistency = SleepRegularity.consistency)?.roundToInt() },
                             effortPct = anchorRow?.strain?.roundToInt(),
+                            source = source,
+                            scoreDay = anchorRow?.day,
                             heartRate = live.heartRate,
+                            heartSampleAtMs = live.heartSampleAtMs,
                             // The ACTIVE device's charge (#2075): a ring reports its own and does not
                             // funnel into live.batteryPct, so publishing that put the strap's number on
                             // the widget while a ring was active.

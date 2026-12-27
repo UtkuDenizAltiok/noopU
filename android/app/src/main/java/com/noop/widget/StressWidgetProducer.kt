@@ -135,7 +135,7 @@ internal object StressWidgetProducer {
      * interval, so the first tick after a launch always scores rather than waiting out a window.
      */
     fun shouldRescore(nowMs: Long, lastScoreAtMs: Long, intervalMs: Long): Boolean =
-        nowMs - lastScoreAtMs >= intervalMs
+        nowMs < lastScoreAtMs || nowMs - lastScoreAtMs >= intervalMs
 
     /**
      * Today's curve, recomputed only when today's heart rate has moved since the last call.

@@ -305,7 +305,27 @@ data class LiveState(
      *  a connected strap that keeps handing over nothing has this true regardless of live-HR status.
      *  Cleared on disconnect; re-derived from the next offload. Twin of macOS LiveState.sustainedEmptyOffload. */
     val sustainedEmptyOffload: Boolean = false,
+    /** Last live reading published to observers. A keepalive or history frame cannot renew it. */
+    val heartSampleAtMs: Long = 0L,
 ) {
+    /** Offer a steady pulse at most once a minute. Changed values still publish immediately.
+     * A cached state can be observed long after the band last sent heart rate. */
+    internal fun receivingHeart(
+        bpm: Int,
+        atMs: Long,
+        replay: Boolean = false,
+        external: Boolean = false,
+    ): LiveState {
+        if (replay || bpm !in 30..220 || atMs <= 0L) return this
+        if (heartRate == bpm && (!external || (connected && streamingLiveHR)) &&
+            heartSampleAtMs in 1..atMs && atMs - heartSampleAtMs < 60_000L
+        ) return this
+        return copy(
+            heartRate = bpm, heartSampleAtMs = atMs,
+            connected = connected || external, streamingLiveHR = streamingLiveHR || external,
+        )
+    }
+
     /** Set the fresh-packet [rr] AND append the valid intervals onto the bounded [rrRecent] rolling
      *  buffer (oldest fall off first). Non-positive sentinels are dropped from the rolling buffer.
      *  Twin of macOS LiveState.setRRIntervals (PR#191). */
@@ -320,7 +340,7 @@ data class LiveState(
     /** Blank all live biometric readouts (HR + R-R + the rolling buffer) so a stale heart rate or R-R
      *  strip can't outlive the link. Applied on disconnect alongside the charging/bond clears. Twin of
      *  macOS LiveState.clearBiometrics (PR#191). */
-    fun clearedBiometrics(): LiveState = copy(heartRate = null, rr = emptyList(), rrRecent = emptyList(),
+    fun clearedBiometrics(): LiveState = copy(heartRate = null, heartSampleAtMs = 0L, rr = emptyList(), rrRecent = emptyList(),
                                               streamingLiveHR = false)   // #56: a dropped link is no longer streaming
 }
 
@@ -2296,14 +2316,8 @@ class WhoopBleClient(
             // paused, so it never sets the flag for a WHOOP. `bonded` stays false (no encrypted bond), so
             // the buzz/alarm/HRV feature gates keep keying off the WHOOP bond. Twin of iOS OuraLiveSource
             // → LiveState.streamingLiveHR (PR #56).
-            // Skip the per-frame it.copy() once HR is steady AND both flags are already set — StateFlow drops
-            // the equal state anyway, so this only avoids the throwaway LiveState allocation. The guard still
-            // fires whenever ANY of the three isn't at its target, so the connected/streamingLiveHR
-            // transitions are never missed (matches the WHOOP live-HR paths).
-            val s = _state.value
-            if (s.heartRate != hr || !s.connected || !s.streamingLiveHR) {
-                _state.update { it.copy(heartRate = hr, connected = true, streamingLiveHR = true) }
-            }
+            val atMs = System.currentTimeMillis()
+            _state.update { it.receivingHeart(hr, atMs, external = true) }
         }
     }
 
@@ -8722,7 +8736,8 @@ class WhoopBleClient(
                     // a dead realtime stream — which is the very shape of the bug this recovers from:
                     // healthy-looking traffic hiding the absence of HR.
                     if (hr in 30..220 && !replayedOffload) noteLiveHr()
-                    if (hr in 30..220 && _state.value.heartRate != hr) _state.update { it.copy(heartRate = hr) }
+                    val atMs = System.currentTimeMillis()
+                    _state.update { it.receivingHeart(hr, atMs, replay = replayedOffload) }
                 }
                 // The realtime stream usually reports rr_count=0; only update R-R when this frame
                 // actually carries intervals, so we don't wipe R-R sourced from the 0x2A37 profile.
@@ -9262,7 +9277,8 @@ class WhoopBleClient(
             // this only avoids the per-frame throwaway LiveState allocation (matches FrameRouter). The bonded
             // transition below stays UNCONDITIONAL: it must still fire once even while HR sits steady.
             noteLiveHr()
-            if (_state.value.heartRate != hr) _state.update { it.copy(heartRate = hr) }
+            val atMs = System.currentTimeMillis()
+            _state.update { it.receivingHeart(hr, atMs) }
             // EXPERIMENTAL WHOOP 5.0/MG: there is no confirmed-write bond for a 5/MG strap, so once
             // live HR actually streams over the standard profile we treat the link as established —
             // otherwise the UI sits on "Connecting…" forever even though data is flowing (issue #8).
