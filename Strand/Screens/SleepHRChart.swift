@@ -60,7 +60,7 @@ struct SleepHRChart: View {
                     var line = Path()
                     line.move(to: CGPoint(x: 0, y: y)); line.addLine(to: CGPoint(x: size.width, y: y))
                     ctx.stroke(line, with: .color(StrandPalette.hairline.opacity(0.5)), lineWidth: 1)
-                    ctx.draw(Text(verbatim: "\(Int(grid))").font(.system(size: 9)).foregroundColor(StrandPalette.textTertiary),
+                    ctx.draw(Text(verbatim: "\(Int(grid))").font(.system(size: 9)).foregroundColor(StrandPalette.readingCaption),
                              at: CGPoint(x: 10, y: y - 7))
                     grid += step
                 }
@@ -133,7 +133,7 @@ struct SleepHRChart: View {
         } else {
             Text("No heart-rate detail for this night")
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
     }

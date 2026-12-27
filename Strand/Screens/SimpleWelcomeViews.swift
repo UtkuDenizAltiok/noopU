@@ -59,7 +59,7 @@ struct SimpleWelcomeSteps: View {
         } else {
             Image(systemName: "circle.fill")
                 .font(.system(size: 6, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .frame(width: 14)
         }
     }
@@ -100,7 +100,7 @@ struct SimpleGettingToKnowYou: View {
                 Button(action: onGuide) {
                     Image(systemName: "info.circle")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("What the numbers mean")
@@ -118,7 +118,7 @@ struct SimpleGettingToKnowYou: View {
                 }
             }
             .font(StrandFont.footnote)
-            .foregroundStyle(StrandPalette.textTertiary)
+            .foregroundStyle(StrandPalette.readingCaption)
             .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -143,7 +143,7 @@ struct SimpleWelcomeSheet: View {
                     whoopCard
                     Text("noopU is not a medical device. If you feel unwell, trust how you feel and talk to a doctor.")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 4)
                 }
@@ -176,7 +176,7 @@ struct SimpleWelcomeSheet: View {
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 22))
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close")
@@ -257,7 +257,7 @@ struct SimpleWelcomeSheet: View {
                                    showsProgress: false)
                 Text("Until then it shows a dash instead of guessing. While noopU is still learning, Getting to know you on Today shows how far it has got.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

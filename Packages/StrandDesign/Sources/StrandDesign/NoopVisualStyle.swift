@@ -21,6 +21,8 @@ public enum NoopVisualStyle {
     public static let primaryText = Color(light: "#17181C", dark: "#F7F7FA")
     public static let secondaryText = Color(light: "#555861", dark: "#C3C4CA")
     public static let tertiaryText = Color(light: "#7D808A", dark: "#7D7F88")
+    /// Small text that explains a reading needs 4.5:1 even on the inset and raised surfaces.
+    public static let readingCaption = Color(light: "#60636C", dark: "#A0A3AF")
 
     public static let mint = Color(light: "#149A78", dark: "#69DDB8")
     public static let mintDeep = Color(light: "#0D765C", dark: "#13A982")

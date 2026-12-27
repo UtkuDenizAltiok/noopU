@@ -261,20 +261,20 @@ struct SimpleWorkoutWeekCard: View {
                 let bpm = SimpleWorkoutRules.thresholdBPM(maxHR: maxHR)
                 Text("Counted from the minutes your heart rate spent at each level during workouts (a workout without its own readings by its average): moderate from \(bpm.moderate) bpm, vigorous from \(bpm.vigorous) bpm, for your maximum of \(Int(maxHR.rounded())).")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
                 if week.withoutHeartRate > 0 {
                     Text(week.withoutHeartRate == 1
                          ? String(localized: "1 workout had no heart rate and is not counted.")
                          : String(localized: "\(week.withoutHeartRate) workouts had no heart rate and are not counted."))
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text("Add your date of birth in Settings, under Profile, so noopU can judge how hard each workout was.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(strengthLine)

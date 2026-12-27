@@ -203,7 +203,7 @@ private struct SyncStatusSection: View {
 
                     Text(helperText)
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -405,9 +405,9 @@ private struct HeartRateSection: View {
                     } else {
                         Text("—")
                             .font(StrandFont.display(72))
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
-                    Text("bpm").font(StrandFont.subhead).foregroundStyle(StrandPalette.textTertiary)
+                    Text("bpm").font(StrandFont.subhead).foregroundStyle(StrandPalette.readingCaption)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -517,14 +517,14 @@ private struct LiveTimeChart: View {
             AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine().foregroundStyle(StrandPalette.hairline.opacity(0.4))
                 AxisValueLabel(format: .dateTime.hour().minute().second())
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .font(StrandFont.footnote)
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine().foregroundStyle(StrandPalette.hairline.opacity(0.4))
-                AxisValueLabel().foregroundStyle(StrandPalette.textTertiary)
+                AxisValueLabel().foregroundStyle(StrandPalette.readingCaption)
                     .font(StrandFont.footnote)
             }
         }
@@ -843,7 +843,7 @@ private struct FitnessAgeSection: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             .contentShape(Rectangle())
         }
@@ -892,17 +892,17 @@ private struct FitnessAgeSection: View {
                                 .foregroundStyle(StrandPalette.metricCyan)
                             Text("ml/kg/min")
                                 .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                             if !simple {
                                 Text("\(String(localized: "On-device")) · \(vo2MaxEstimatorDisplayName(vo2maxEstimator))")
                                     .font(StrandFont.footnote)
-                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .foregroundStyle(StrandPalette.readingCaption)
                             }
                         }
                     }
                     Image(systemName: "chevron.right")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
@@ -925,7 +925,7 @@ private struct FitnessAgeSection: View {
             if !bound.isEmpty, vo2max != nil {
                 Text("Fitness Age stops here. VO₂max keeps moving.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
 
             // Simple mode says what the age compares and how rough it is, without the "± 5 yr": that band is a
@@ -934,12 +934,12 @@ private struct FitnessAgeSection: View {
             if simple {
                 Text("Compares your resting heart rate and how active you are with people your age. A rough estimate: watch how it moves over months, not the exact number.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("± \(Int(FitnessAgeEngine.displayBandYears)) yr · a fitness comparison, not a biological age")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
 
             Divider().overlay(StrandPalette.hairline)
@@ -958,7 +958,7 @@ private struct FitnessAgeSection: View {
                     Spacer()
                     Image(systemName: showReadiness ? "chevron.up" : "chevron.down")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
@@ -1070,7 +1070,7 @@ private struct ReadinessChecklistCard: View {
                 group(title: "Sharpens your VO₂max", items: unlocksVO2)
                 Text("Built from published methods (Nes/HUNT) on \(Platform.deviceNounPhrase). It's a fitness comparison against an average peer your age, not a biological or medical age.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1116,7 +1116,7 @@ private struct ReadinessChecklistCard: View {
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text(item.detail)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             Spacer(minLength: 0)
             if fixable {
@@ -1278,11 +1278,11 @@ private struct VitalitySection: View {
             }
             if simple {
                 Text("A weekly score of your sleep, activity and heart readings.")
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("A wellness estimate from your habits, not a clinical biological age.")
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.readingCaption)
             }
         }
         .padding(NoopMetrics.space5)
@@ -1382,7 +1382,7 @@ private struct VitalsSection: View {
                 }
                 Text("Once noopU has 14 nights of history, in-range compares each vital to your own baseline (approximate, not medical advice); until then, typical adult ranges apply.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1451,7 +1451,7 @@ private struct LiquidVitalTile: View {
                 }
                 #endif
                 Text(reading.stateCaption)
-                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary).lineLimit(1)
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.readingCaption).lineLimit(1)
                     .padding(.top, 4)
             }
         }
@@ -1606,13 +1606,13 @@ private struct HealthHubLinksSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
                         Text(subtitle)
-                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.readingCaption)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                 }
             }

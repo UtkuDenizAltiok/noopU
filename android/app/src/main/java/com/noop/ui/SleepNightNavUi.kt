@@ -102,7 +102,7 @@ internal fun SleepWindowRow(onsetTs: Long, wakeTs: Long, clock: SleepClockTimes?
                 uiString(R.string.sleep_window_in_bed_from_to, clockTimeLabel(clock.inBed, is24h),
                     clockTimeLabel(clock.up, is24h)),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
         }
         }
@@ -122,7 +122,7 @@ private fun SleepTime(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
             modifier = Modifier.size(20.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
-            Overline(label, color = Palette.textTertiary)
+            Overline(label, color = Palette.readingCaption)
             Text(value, style = NoopType.number(22f), color = Palette.textPrimary, maxLines = 1)
         }
     }
@@ -224,7 +224,7 @@ internal fun NightNavHeader(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Overline("Bedtime", color = Palette.textTertiary)
+                            Overline("Bedtime", color = Palette.readingCaption)
                             Spacer(Modifier.height(Metrics.space4))
                             Text(bedText, style = NoopType.headline, color = Palette.textPrimary)
                         }
@@ -240,7 +240,7 @@ internal fun NightNavHeader(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Overline("Wake-up", color = Palette.textTertiary)
+                            Overline("Wake-up", color = Palette.readingCaption)
                             Spacer(Modifier.height(Metrics.space4))
                             Text(wakeText, style = NoopType.headline, color = Palette.textPrimary)
                         }
@@ -606,7 +606,7 @@ internal fun NightNavHeader(
             Text(
                 uiString(R.string.l10n_sleep_screen_no_earlier_night_stored_yet_earlier_ab637d4c),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -644,7 +644,7 @@ internal fun NightNavHeader(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(uiString(R.string.l10n_sleep_screen_cancel_77dfd213), style = NoopType.subhead, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_sleep_screen_cancel_77dfd213), style = NoopType.subhead, color = Palette.readingCaption)
                 }
             },
         )

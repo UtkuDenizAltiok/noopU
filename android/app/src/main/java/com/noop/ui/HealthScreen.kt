@@ -370,7 +370,7 @@ private fun SyncStatusSection(vm: AppViewModel, onSyncNow: () -> Unit) {
                 Text(
                     syncHelperText(live),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
         }
@@ -464,7 +464,7 @@ private fun RecordRow(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
                 Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(subtitle, style = NoopType.footnote, color = Palette.readingCaption)
             }
             Icon(
                 Icons.Filled.ChevronRight,
@@ -545,7 +545,7 @@ private fun SkinTempSuiteSection(
         Text(
             uiString(R.string.l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4),
             style = NoopType.footnote,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
         )
     }
 }
@@ -797,7 +797,7 @@ private fun VitalityHero(
                         tint = Palette.chargeColor,
                         diameter = 96.dp,
                     )
-                    Text(uiString(R.string.l10n_health_screen_out_of_100_da0953a8), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_health_screen_out_of_100_da0953a8), style = NoopType.footnote, color = Palette.readingCaption)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Overline("Body Age")
@@ -824,7 +824,7 @@ private fun VitalityHero(
             }
             Text(
                 uiString(R.string.l10n_health_screen_a_wellness_estimate_from_your_habits_d00f36de),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = NoopType.footnote, color = Palette.readingCaption,
             )
         }
     }
@@ -989,7 +989,7 @@ private fun FitnessAgeHero(
                         Text(
                             text = uiString(vo2MaxAttributionLabelRes(vo2maxEstimator)),
                             style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            color = Palette.readingCaption,
                         )
                     }
                 }
@@ -1010,13 +1010,13 @@ private fun FitnessAgeHero(
                 Text(
                     text = uiString(R.string.l10n_health_screen_fitness_age_stops_here_vo_max_383d989a),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
             Text(
                 text = uiString(R.string.l10n_health_screen_5_yr_a_fitness_comparison_not_418aa11d),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
 
             // "How accurate is this?" affordance — toggles the readiness checklist below the hero.
@@ -1131,7 +1131,7 @@ private fun FitnessReadinessCard(
             Text(
                 uiString(R.string.l10n_health_screen_weight_height_and_waist_add_a_fd2699f5),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
         }
     }
@@ -1200,7 +1200,7 @@ private fun ReadinessRow(item: FitnessReadinessItem, onOpenSettings: (() -> Unit
             Text(
                 item.detail,
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1385,10 +1385,10 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                                 Text(
                                     text = "—",
                                     style = NoopType.display(72f),
-                                    color = Palette.textTertiary,
+                                    color = Palette.readingCaption,
                                 )
                             }
-                            Text("bpm", style = NoopType.subhead, color = Palette.textTertiary)
+                            Text("bpm", style = NoopType.subhead, color = Palette.readingCaption)
                         }
                     }
 
@@ -1620,7 +1620,7 @@ private fun VitalsSection(
             Text(
                 text = uiString(R.string.l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
         }
     }
@@ -1664,7 +1664,7 @@ private fun VitalTile(
             Text(
                 text = caption,
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = Metrics.space2),
@@ -1995,7 +1995,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                         Text(
                             text = uiString(R.string.l10n_health_screen_as_of_one_first_2b409612, one.first),
                             style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            color = Palette.readingCaption,
                         )
                         Text(
                             text = uiString(R.string.l10n_health_screen_one_reading_so_far_your_trend_eaad57f2),
@@ -2076,13 +2076,13 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                         Text(
                             text = uiString(if (isStepsDetail) R.string.steps_as_of else R.string.l10n_health_screen_as_of_latest_first_726f20bb, latestLabel),
                             style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            color = Palette.readingCaption,
                         )
                         detail.fallbackNote?.let { note ->
                             Text(
                                 text = note,
                                 style = NoopType.footnote,
-                                color = Palette.textTertiary,
+                                color = Palette.readingCaption,
                                 modifier = Modifier.padding(top = 6.dp),
                             )
                         }
@@ -2100,7 +2100,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                     Text(
                         uiString(if (isStepsDetail) R.string.steps_ranges_hint else R.string.l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee),
                         style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
                 // BARS or a line is the user's chart-style setting, and nothing else. #2008's follow-up
@@ -2217,7 +2217,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                     Text(
                         text = uiString(R.string.vo2max_method_change_caption),
                         style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
                 Box(
@@ -2233,7 +2233,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                         uiString(R.string.steps_max) to max,
                     ).forEach { (label, metric) ->
                         Column(modifier = Modifier.weight(1f)) {
-                            Overline(label, color = Palette.textTertiary)
+                            Overline(label, color = Palette.readingCaption)
                             Text(
                                 text = metric?.let { "${detail.format(it)} ${detail.unit}".trim() } ?: "—",
                                 style = NoopType.bodyNumber,

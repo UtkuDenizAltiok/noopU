@@ -455,14 +455,14 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                         Text(
                             uiString(R.string.l10n_stress_screen_of_3_46203495),
                             style = NoopType.number(14f, FontWeight.Medium),
-                            color = Palette.textTertiary,
+                            color = Palette.readingCaption,
                             modifier = Modifier.padding(start = 6.dp, bottom = 5.dp),
                         )
                     }
                     Text(
                         uiString(R.string.l10n_stress_screen_on_the_0_3_autonomic_load_8a0d5107),
                         style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
             }
@@ -513,7 +513,7 @@ private fun StressAdvancedCard(
                 Text(
                     uiString(R.string.l10n_stress_screen_on_demand_today_s_r_r_17d716e1),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
 
@@ -570,7 +570,7 @@ private fun StressAdvancedCard(
             Text(
                 uiString(R.string.l10n_stress_screen_these_are_extra_on_demand_hrv_9303f1de),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
         }
     }
@@ -645,11 +645,11 @@ private fun StressDaytimeSection(
                 val hi = day.timeline.lastOrNull()?.hour
                 if (lo != null && hi != null) {
                     Row(modifier = Modifier.fillMaxWidth().padding(start = stressYAxisWidth)) {
-                        Text(hourLabel(lo), style = NoopType.footnote, color = Palette.textTertiary)
+                        Text(hourLabel(lo), style = NoopType.footnote, color = Palette.readingCaption)
                         Spacer(Modifier.weight(1f))
-                        Text(hourLabel((lo + hi) / 2), style = NoopType.footnote, color = Palette.textTertiary)
+                        Text(hourLabel((lo + hi) / 2), style = NoopType.footnote, color = Palette.readingCaption)
                         Spacer(Modifier.weight(1f))
-                        Text(hourLabel(hi), style = NoopType.footnote, color = Palette.textTertiary)
+                        Text(hourLabel(hi), style = NoopType.footnote, color = Palette.readingCaption)
                     }
                 }
 
@@ -662,7 +662,7 @@ private fun StressDaytimeSection(
                         }
                     ),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
                 if (day.activityMaskedHours > 0) {
                     Text(
@@ -672,7 +672,7 @@ private fun StressDaytimeSection(
                             day.activityMaskedHours,
                         ),
                         style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
                 // Where the curve actually stops, said plainly, and only when it is far enough behind
@@ -691,7 +691,7 @@ private fun StressDaytimeSection(
                             pointTimeLabel(lastScored),
                         ),
                         style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
             }
@@ -1442,7 +1442,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                             Text(
                                 uiString(R.string.l10n_stress_screen_daily_0_3_proxy_63247929),
                                 style = NoopType.footnote,
-                                color = Palette.textTertiary,
+                                color = Palette.readingCaption,
                             )
                         }
                         Text(
@@ -1495,7 +1495,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                     Text(
                         uiString(R.string.l10n_stress_screen_not_enough_recent_days_to_chart_c072bade),
                         style = NoopType.subhead,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -1558,7 +1558,7 @@ private fun androidx.compose.foundation.layout.RowScope.BandLegend(range: String
         )
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(label, style = NoopType.captionNumber, color = Palette.textPrimary)
-            Text(range, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(range, style = NoopType.footnote, color = Palette.readingCaption)
         }
     }
 }
@@ -1590,7 +1590,7 @@ private fun StressDaytimeLoading(modifier: Modifier = Modifier) {
                 Text(
                     uiString(R.string.l10n_stress_screen_reading_today_s_heart_rate_7491835a),
                     style = NoopType.subhead,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -1610,7 +1610,7 @@ private fun StressLoading() {
             Text(
                 uiString(R.string.l10n_stress_screen_reading_your_heart_rate_variability_and_c0249246),
                 style = NoopType.subhead,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 textAlign = TextAlign.Center,
             )
         }

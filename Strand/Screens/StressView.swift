@@ -329,7 +329,7 @@ struct StressView: View {
             NoopCard(tint: StressRamp.calm) {
                 Text("Reading today's heart rate…")
                     .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .frame(maxWidth: .infinity, minHeight: 160, alignment: .center)
                     .multilineTextAlignment(.center)
             }
@@ -372,13 +372,13 @@ struct StressView: View {
                     if let lo = day.timeline.first?.hour, let hi = day.timeline.last?.hour {
                         HStack {
                             Text(hourLabel(lo)).font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                             Spacer()
                             Text(hourLabel((lo + hi) / 2)).font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                             Spacer()
                             Text(hourLabel(hi)).font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                         }
                     }
 
@@ -390,12 +390,12 @@ struct StressView: View {
 
                     Text(daytimeTimelineCaption)
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                     if let maskedCaption = stressActivityMaskedHoursCaption(day.activityMaskedHours) {
                         Text(maskedCaption)
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -543,7 +543,7 @@ struct StressView: View {
                      ? String(localized: "Worked out from the night's resting heart rate and HRV in your WHOOP import, compared with your average across it: 1.5 is your normal. These are the readings behind your Charge too, so a high Charge usually comes with low stress.")
                      : String(localized: "Worked out from the night's resting heart rate and HRV, compared with the 30 days before: 1.5 is your normal. These are the readings behind your Charge too, so a high Charge usually comes with low stress."))
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("How hard to train today is on Today, under Your day.")
                     .font(StrandFont.footnote.weight(.semibold))
@@ -653,7 +653,7 @@ struct StressView: View {
                     Spacer()
                     Text("on demand · today's R-R")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
 
                 LazyVGrid(
@@ -694,7 +694,7 @@ struct StressView: View {
 
                 Text("These are extra, on-demand HRV lenses computed from today's R-R intervals. They are informational and do not change the stress score above.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -833,7 +833,7 @@ struct StressView: View {
                 NoopCard(tint: StressRamp.calm) {
                     Text("Not enough recent days to chart a trend yet. Import a history or keep wearing your strap.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, minHeight: 120, alignment: .center)
                         .multilineTextAlignment(.center)
                 }
@@ -880,12 +880,12 @@ struct StressView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                         Text("Every score and reading, explained simply.")
                             .font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                 }
             }
@@ -921,7 +921,7 @@ struct StressView: View {
             Circle().fill(color).frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 1) {
                 Text(label).font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textPrimary)
-                Text(range).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                Text(range).font(StrandFont.footnote).foregroundStyle(StrandPalette.readingCaption)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1496,7 +1496,7 @@ struct StressTotalsBar: View {
                         Spacer()
                         Text(durationLabel(totals.hours(b.band)))
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                     // The signature liquid tube: fills to the band's share of the scored day, tinted to the
                     // band colour. Static (posed) — a row of small bars shouldn't each run a live Canvas.

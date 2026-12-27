@@ -137,7 +137,7 @@ struct SimpleSleepRow<Content: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(StrandFont.overline).tracking(1.6).textCase(.uppercase)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                 content()
             }
         }
@@ -179,7 +179,7 @@ struct SimpleTonightCard: View {
                         Button(action: onGuide) {
                             Image(systemName: "info.circle")
                                 .font(StrandFont.subhead.weight(.semibold))
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("What the numbers mean")

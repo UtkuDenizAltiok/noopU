@@ -417,7 +417,7 @@ fun TrendsExploreScreen(vm: AppViewModel) {
                     Text(
                         blurb,
                         style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                         modifier = Modifier.padding(top = Metrics.space2),
                     )
                 }
@@ -486,7 +486,7 @@ private fun DeepTimelineEntry(onClick: () -> Unit) {
                 Text(
                     stringResource(R.string.explore_deep_timeline_hint),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
             Icon(
@@ -528,7 +528,7 @@ private fun MetricDropdown(
         ) {
             Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(selected.accent))
             Column(modifier = Modifier.weight(1f)) {
-                Overline(selected.category, color = Palette.textTertiary)
+                Overline(selected.category, color = Palette.readingCaption)
                 Text(selected.title, style = NoopType.headline, color = Palette.textPrimary)
             }
             Icon(
@@ -626,11 +626,11 @@ private fun HeroChartCard(
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Overline(metric.title)
-                    Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(subtitle, style = NoopType.footnote, color = Palette.readingCaption)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(heroValue, style = NoopType.number(20f), color = metric.accent)
-                    Text(asOf, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(asOf, style = NoopType.footnote, color = Palette.readingCaption)
                 }
             }
 
@@ -653,9 +653,9 @@ private fun HeroChartCard(
                             modifier = Modifier.height(Metrics.chartHeight),
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(fmtY(maxV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                            Text(fmtY(avgV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                            Text(fmtY(minV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                            Text(fmtY(maxV), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
+                            Text(fmtY(avgV), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
+                            Text(fmtY(minV), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
                         }
                         // The shared LineChart with a glowing "now" end-cap on its latest sample ,
                         // the Bevel idiom from Today's OverviewHRChart.
@@ -684,7 +684,7 @@ private fun HeroChartCard(
                             Text(
                                 prettyExploreDate(d),
                                 style = NoopType.footnote,
-                                color = Palette.textTertiary,
+                                color = Palette.readingCaption,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -706,7 +706,7 @@ private fun HeroChartCard(
                             stringResource(R.string.explore_single_reading)
                         },
                         style = NoopType.subhead,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
             }
@@ -731,7 +731,7 @@ private fun prettyExploreDate(day: String?): String =
 @Composable
 private fun ChartFootItem(label: String, value: String) {
     Column {
-        Overline(label, color = Palette.textTertiary)
+        Overline(label, color = Palette.readingCaption)
         Text(value, style = NoopType.captionNumber, color = Palette.textSecondary)
     }
 }

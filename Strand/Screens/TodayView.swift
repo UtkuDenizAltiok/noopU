@@ -1729,7 +1729,7 @@ struct TodayView: View {
         Button { withAnimation(StrandMotion.interactive) { action() } } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .padding(8)
                 .contentShape(Rectangle())
         }
@@ -1763,7 +1763,7 @@ struct TodayView: View {
                             if let acwr = r.acwr {
                                 Text("load \(String(format: "%.2f", locale: AppLanguage.activeLocale, acwr))")
                                     .font(StrandFont.captionNumber)
-                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .foregroundStyle(StrandPalette.readingCaption)
                             }
                         }
                         // #1405: mark this as a DIFFERENT axis from the home Synthesis word (the Charge-%
@@ -1771,7 +1771,7 @@ struct TodayView: View {
                         // doesn't read as one value contradicting itself. Keep parity with Kotlin.
                         Text("A training read, separate from your Charge score.")
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(summary).font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
@@ -1796,13 +1796,13 @@ struct TodayView: View {
                                             .foregroundStyle(StrandPalette.textSecondary)
                                         if let evidence {
                                             Text(evidence).font(StrandFont.captionNumber)
-                                                .foregroundStyle(StrandPalette.textTertiary)
+                                                .foregroundStyle(StrandPalette.readingCaption)
                                                 .fixedSize(horizontal: false, vertical: true)
                                         }
                                     }
                                         .frame(width: 104, alignment: .leading)
                                     Text(detail).font(StrandFont.caption)
-                                        .foregroundStyle(StrandPalette.textTertiary)
+                                        .foregroundStyle(StrandPalette.readingCaption)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
                                 }
@@ -2012,7 +2012,7 @@ struct TodayView: View {
                         .strandOverline()
                     Image(systemName: "chevron.right")
                         .font(StrandFont.caption.weight(.semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                 }
             }
@@ -2157,14 +2157,14 @@ struct TodayView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text(progress)
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                     // #731: when the countdown restarted because the user tapped "Recalibrate baseline",
                     // say so — otherwise the natural response to a fresh countdown is to tap it again,
                     // which resets it once more. nil (and no line) for anyone who never recalibrated.
                     if let restarted = ChargeBreakdownFormat.currentCalibrationRestartCause() {
                         Text(restarted)
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -2232,12 +2232,12 @@ struct TodayView: View {
                                 Text("How Charge is calculated")
                                     .font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
                                 Text("The method behind the score, not today's values.")
-                                    .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                                    .font(StrandFont.caption).foregroundStyle(StrandPalette.readingCaption)
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                         }
                         .padding(14)
                         .background(NoopPanelSurface(cornerRadius: 14))
@@ -2340,7 +2340,7 @@ struct TodayView: View {
                         .foregroundStyle(StrandPalette.effortColor)
                     Text(note)
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 2)
@@ -2416,7 +2416,7 @@ struct TodayView: View {
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -2530,13 +2530,13 @@ struct TodayView: View {
                         // rate, so early morning is empty by construction rather than by failure.
                         Text("Calibrating")
                             .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                     }
                     if let maskedCaption = stressActivityMaskedHoursCaption(hostedStressActivityMaskedHours) {
                         Text(maskedCaption)
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -2553,7 +2553,7 @@ struct TodayView: View {
                     SectionHeader("Stages vs typical", overline: "Last night")
                     Text("Not enough nights yet.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                         .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
                 }
@@ -2568,7 +2568,7 @@ struct TodayView: View {
                     SectionHeader("Night detail", overline: "Metrics")
                     Text("Not enough nights yet.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                         .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
                 }
@@ -2583,7 +2583,7 @@ struct TodayView: View {
                     SectionHeader("Sleep-debt ledger", overline: "Last 14 nights")
                     Text("Not enough nights yet.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                         .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
                 }
@@ -2599,7 +2599,7 @@ struct TodayView: View {
                     SectionHeader("Stages", overline: "Last night")
                     Text("Not enough nights yet.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                         .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
                 }
@@ -2615,7 +2615,7 @@ struct TodayView: View {
                     SectionHeader("Hours vs Needed", overline: "Sleep")
                     Text("Not enough nights yet.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                         .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
                 }
@@ -2631,7 +2631,7 @@ struct TodayView: View {
                     SectionHeader("Consistency", overline: "Sleep")
                     Text("Not enough nights yet.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                         .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
                 }
@@ -2861,7 +2861,7 @@ struct TodayView: View {
                     .lineLimit(1)
                 Text(subtitle)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -2871,7 +2871,7 @@ struct TodayView: View {
             Text(value).font(StrandFont.rounded(18, weight: .semibold))
                 .foregroundStyle(isPlaceholder ? StrandPalette.textTertiary : StrandPalette.textPrimary)
             Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
         }
         .padding(.horizontal, 13).padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -2899,7 +2899,7 @@ struct TodayView: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: symbol)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -2907,7 +2907,7 @@ struct TodayView: View {
                         .foregroundStyle(StrandPalette.textSecondary)
                     Text(detail)
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -3022,11 +3022,11 @@ struct TodayView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "clock.arrow.circlepath")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .accessibilityHidden(true)
                         Text(carriedCaption(prior))
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                         Spacer(minLength: 0)
                     }
                     .padding(.top, 10)
@@ -3081,12 +3081,12 @@ struct TodayView: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text(unit)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             // Only when the row goes somewhere: a row that cannot navigate must not imply it can.
             if linked {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .accessibilityHidden(true)
             }
         }
@@ -3407,7 +3407,7 @@ struct TodayView: View {
                 // the same allowance the domain label above it already uses.
                 Text(caption)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center)
@@ -3495,7 +3495,7 @@ struct TodayView: View {
     @ViewBuilder
     private func ringNeedsTrackedNight() -> some View {
         VStack(spacing: 3) {
-            Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.textTertiary)
+            Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.readingCaption)
                 .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
             Text("needs a tracked night").font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
                 .lineLimit(1).minimumScaleFactor(0.6).fixedSize()
@@ -3692,7 +3692,7 @@ struct TodayView: View {
                 ) {
                     Text(hrEmptyDetail)
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .multilineTextAlignment(.center)
                 }
@@ -3729,7 +3729,7 @@ struct TodayView: View {
             }
         }
         .font(StrandFont.footnote)
-        .foregroundStyle(StrandPalette.textTertiary)
+        .foregroundStyle(StrandPalette.readingCaption)
         .padding(.top, NoopMetrics.space1 / 2)
     }
 
@@ -3895,7 +3895,7 @@ struct TodayView: View {
                 if !metricsExpanded {
                     Text("\(hidden)")
                         .font(StrandFont.captionNumber)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 Image(systemName: metricsExpanded ? "chevron.up" : "chevron.down")
                     .font(.system(size: 11, weight: .bold))
@@ -4243,7 +4243,7 @@ struct TodayView: View {
                                 Spacer()
                                 Image(systemName: "chevron.up")
                                     .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .foregroundStyle(StrandPalette.readingCaption)
                             }
                             .contentShape(Rectangle())
                         }
@@ -4322,7 +4322,7 @@ struct TodayView: View {
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -4376,7 +4376,7 @@ struct TodayView: View {
         } label: {
             Image(systemName: "info.circle")
                 .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .padding(8)
                 .contentShape(Rectangle())
         }
@@ -4394,7 +4394,7 @@ struct TodayView: View {
         } label: {
             Image(systemName: "slider.horizontal.3")
                 .font(.system(size: 12, weight: .regular))
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .padding(8)
                 .contentShape(Rectangle())
         }
@@ -5713,7 +5713,7 @@ private struct StrapSyncRow: View {
                     } else {
                         Text("Not synced yet")
                             .font(StrandFont.captionNumber)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                 }
             }
@@ -5782,10 +5782,10 @@ private struct StrapBatteryRow: View {
                     if let estimateText {
                         Text("·")
                             .font(StrandFont.captionNumber)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                         Text(estimateText)
                             .font(StrandFont.captionNumber)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                 }
                 .accessibilityElement(children: .ignore)

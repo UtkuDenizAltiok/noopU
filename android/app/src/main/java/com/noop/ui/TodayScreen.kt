@@ -1729,7 +1729,7 @@ fun TodayScreen(
                                     Text(
                                         uiString(R.string.l10n_today_screen_no_cardio_load_yet_effort_builds_e952006c),
                                         style = NoopType.footnote,
-                                        color = Palette.textTertiary,
+                                        color = Palette.readingCaption,
                                     )
                                 }
                             }
@@ -2287,7 +2287,7 @@ private fun LiveSessionEntryCard(onOpen: () -> Unit) {
                     Text(title, style = NoopType.headline, color = Palette.textPrimary)
                     StatePill(uiString(R.string.today_beta), tone = StrandTone.Accent, showsDot = false)
                 }
-                Text(detail, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(detail, style = NoopType.footnote, color = Palette.readingCaption)
             }
             if (running) {
                 Text(elapsed, style = NoopType.number(15f), color = Palette.textPrimary)
@@ -3271,7 +3271,7 @@ private fun HeroRingColumn(
             Text(
                 text = caption,
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -3521,7 +3521,7 @@ private fun SynthesisHeroCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(uiString(R.string.l10n_today_screen_synthesis_876bc749), style = NoopType.overline, color = Palette.textTertiary)
+                        Text(uiString(R.string.l10n_today_screen_synthesis_876bc749), style = NoopType.overline, color = Palette.readingCaption)
                         Text(
                             status,
                             style = NoopType.headline,
@@ -3592,7 +3592,7 @@ private fun RingEmptyOverlay(
             AutoSizeValue(
                 uiString(R.string.l10n_today_screen_calibrating_37c2c9bd),
                 style = NoopType.headline,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 minScale = 0.7f,
             )
             AutoSizeValue(
@@ -3612,7 +3612,7 @@ private fun RingNoData(diameter: Dp) {
         Text(
             text = uiString(R.string.today_no_data),
             style = NoopType.headline,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
             modifier = Modifier.width(diameter * 0.78f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             maxLines = 2,
@@ -3635,7 +3635,7 @@ private fun RingNeedsTrackedNight() {
         AutoSizeValue(
             uiString(R.string.l10n_today_screen_calibrating_37c2c9bd),
             style = NoopType.headline,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
             minScale = 0.7f,
         )
         AutoSizeValue(
@@ -3724,7 +3724,7 @@ private fun HeroMetricRows(
                 Text(
                     if (carriedFromVitals) carriedCaption(vitalsDay!!.day).localized() else heroVitalsLastNightLine(),
                     style = NoopType.caption,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
             HeroVitalRow(
@@ -3755,7 +3755,7 @@ private fun HeroMetricRows(
                 Text(
                     uiString(R.string.l10n_today_screen_this_night_was_staged_from_heart_rate_4d0f1f9b),
                     style = NoopType.caption,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
         }
@@ -4573,7 +4573,7 @@ private fun DashboardCardRow(
             Text(
                 subtitleOverride ?: uiString(card.subtitleRes),
                 style = NoopType.caption,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -4742,7 +4742,7 @@ internal fun <T> EditableVisibilityRows(
             .heightIn(max = Metrics.editorListMaxHeight)
             .verticalScroll(rememberScrollState()),
     ) {
-        Text(stringResource(R.string.today_customize_shown), style = NoopType.overline, color = Palette.textTertiary)
+        Text(stringResource(R.string.today_customize_shown), style = NoopType.overline, color = Palette.readingCaption)
         shown.forEachIndexed { index, item ->
             val title = itemTitle(item)
             Row(
@@ -4799,12 +4799,12 @@ internal fun <T> EditableVisibilityRows(
         }
 
         Spacer(Modifier.height(Metrics.space16))
-        Text(stringResource(R.string.today_customize_hidden), style = NoopType.overline, color = Palette.textTertiary)
+        Text(stringResource(R.string.today_customize_hidden), style = NoopType.overline, color = Palette.readingCaption)
         if (hidden.isEmpty()) {
             Text(
                 stringResource(R.string.today_customize_nothing_hidden),
                 style = NoopType.body,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 modifier = Modifier.padding(vertical = Metrics.space12),
             )
         } else if (hiddenGroup != null) {
@@ -4816,7 +4816,7 @@ internal fun <T> EditableVisibilityRows(
                 Text(
                     groupName,
                     style = NoopType.overline,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                     modifier = Modifier.padding(top = if (gi == 0) Metrics.space4 else Metrics.space12),
                 )
                 val itemsIn = buckets.getValue(groupName)
@@ -5368,7 +5368,7 @@ internal fun ChargeBreakdownSheet(
                             Text(
                                 uiString(R.string.l10n_today_screen_every_day_s_score_over_time_a00ea7c7),
                                 style = NoopType.caption,
-                                color = Palette.textTertiary,
+                                color = Palette.readingCaption,
                             )
                         }
                         Icon(
@@ -5417,7 +5417,7 @@ internal fun ChargeBreakdownSheet(
                         Text(
                             uiString(R.string.l10n_today_screen_the_method_behind_the_score_not_5bc68508),
                             style = NoopType.caption,
-                            color = Palette.textTertiary,
+                            color = Palette.readingCaption,
                         )
                     }
                     Icon(
@@ -5484,7 +5484,7 @@ internal fun RecoveryDriversSection(
                 Text(
                     uiString(R.string.charge_point_comparison),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
         }
@@ -5613,7 +5613,7 @@ private fun DriverRow(driver: ChargeDriver) {
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(valueText, style = NoopType.captionNumber, color = Palette.textPrimary)
-            Text(baselineText, style = NoopType.footnote, color = Palette.textTertiary)
+            Text(baselineText, style = NoopType.footnote, color = Palette.readingCaption)
         }
     }
 }
@@ -5707,7 +5707,7 @@ private fun ScoreStateNote(state: ScoreState, restartCause: String? = null) {
                 // baseline", say so - otherwise the natural response to a fresh countdown is to
                 // tap it again, resetting it once more. null (no line) if never recalibrated.
                 restartCause?.let {
-                    Text(it, style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(it, style = NoopType.footnote, color = Palette.readingCaption)
                 }
             }
         }
@@ -6221,7 +6221,7 @@ private fun LiquidKeyTile(
             Text(
                 data.label.uppercase(),
                 style = NoopType.overline.copy(fontSize = 9.sp, letterSpacing = 1.2.sp),
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -6251,7 +6251,7 @@ private fun LiquidKeyTile(
             Text(
                 cap,
                 style = NoopType.caption,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -6518,7 +6518,7 @@ private fun HeartRateTrendCard(
                         uiString(emptyRes)
                     },
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
         }
@@ -6582,7 +6582,7 @@ private fun HeartRateTrendCard(
                     Text(
                         subtitle,
                         style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
                 Text(uiString(R.string.l10n_today_screen_latest_bpm_e7bec767, latest), style = NoopType.chartValueLarge, color = Palette.metricRose)
@@ -6603,9 +6603,9 @@ private fun HeartRateTrendCard(
                     modifier = Modifier.height(Metrics.chartHeight),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(uiString(R.string.l10n_today_screen_vismax_80b2c2fc, visMax), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                    Text(uiString(R.string.l10n_today_screen_visavg_8c9a4746, visAvg), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-                    Text(uiString(R.string.l10n_today_screen_vismin_5d665ceb, visMin), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                    Text(uiString(R.string.l10n_today_screen_vismax_80b2c2fc, visMax), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
+                    Text(uiString(R.string.l10n_today_screen_visavg_8c9a4746, visAvg), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
+                    Text(uiString(R.string.l10n_today_screen_vismin_5d665ceb, visMin), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
                 }
                 // The HR line, with the Overview marker layers (sleep band · Charge · Effort · sport
                 // glyphs) overlaid on top, markers are positioned by mapping each event's wall-clock
@@ -6665,7 +6665,7 @@ private fun HeartRateTrendCard(
                     uiString(R.string.today_hr_max) to max,
                 ).forEach { (label, value) ->
                     Column(modifier = Modifier.weight(1f)) {
-                        Overline(label, color = Palette.textTertiary)
+                        Overline(label, color = Palette.readingCaption)
                         Text(uiString(R.string.l10n_today_screen_value_bpm_8f3a90c3, value), style = NoopType.bodyNumber, color = Palette.textPrimary)
                     }
                 }
@@ -6680,7 +6680,7 @@ private fun HeartRateTrendCard(
                     if (hrZoom == null) uiString(R.string.timeline_pinch_to_zoom)
                     else uiString(R.string.today_hr_zoomed_hint),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                     modifier = Modifier.weight(1f),
                 )
                 if (hrZoom != null) {
@@ -6713,10 +6713,10 @@ private fun HrTimeAxisLabels(
         modifier = Modifier.fillMaxWidth(),
         content = {
             ticks.forEach { (_, label) ->
-                Text(label, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                Text(label, style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
             }
             if (showNow) {
-                Text(uiString(R.string.l10n_today_screen_now_e3b82040), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                Text(uiString(R.string.l10n_today_screen_now_e3b82040), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
             }
         },
     ) { measurables, constraints ->
@@ -7285,7 +7285,7 @@ private fun TodaySourcesSection(
                     .clickable(onClickLabel = uiString(R.string.today_action_hide_sources), onClick = onToggle),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(uiString(R.string.l10n_today_screen_synced_from_2aa7258b), style = NoopType.overline, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                Text(uiString(R.string.l10n_today_screen_synced_from_2aa7258b), style = NoopType.overline, color = Palette.readingCaption, modifier = Modifier.weight(1f))
                 Icon(
                     Icons.Filled.KeyboardArrowUp,
                     contentDescription = null,
@@ -7354,7 +7354,7 @@ private fun SourceRow(
                 Text(
                     text = est,
                     style = NoopType.captionNumber,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                     maxLines = 1,
                 )
             }
@@ -7470,7 +7470,7 @@ private fun ReadinessSection(days: List<DailyMetric>, anchorKey: String) {
                     Text(
                         uiString(R.string.today_load_ratio, String.format(Locale.getDefault(), "%.2f", acwr)),
                         style = NoopType.captionNumber,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
             }
@@ -7481,7 +7481,7 @@ private fun ReadinessSection(days: List<DailyMetric>, anchorKey: String) {
             Text(
                 uiString(R.string.today_training_read_explanation),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
 
             // Plain-English summary.
@@ -7522,14 +7522,14 @@ private fun ReadinessSection(days: List<DailyMetric>, anchorKey: String) {
                             Text(
                                 readinessCopy(signal.detailRes),
                                 style = NoopType.caption,
-                                color = Palette.textTertiary,
+                                color = Palette.readingCaption,
                             )
                             // The numbers behind the read (e.g. "48 vs 55 ms"), as a small mono caption,                             // mirrors the macOS readiness card and the "load X.XX" numeric readout above.
                             signal.evidence?.let { evidence ->
                                 Text(
                                     readinessEvidenceText(evidence),
                                     style = NoopType.captionNumber,
-                                    color = Palette.textTertiary,
+                                    color = Palette.readingCaption,
                                 )
                             }
                         }
@@ -7651,7 +7651,7 @@ private fun SparkStatTile(
                         Text(
                             caption,
                             style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            color = Palette.readingCaption,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = Metrics.space2),

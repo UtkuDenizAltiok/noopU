@@ -421,10 +421,10 @@ struct ChargeDriverRow: View {
                     .font(StrandFont.captionNumber)
                     .foregroundStyle(StrandPalette.textSecondary)
                 if !driver.baselineText.isEmpty {
-                    Text("·").font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                    Text("·").font(StrandFont.caption).foregroundStyle(StrandPalette.readingCaption)
                     Text(driver.baselineText)
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 Spacer(minLength: 0)
             }
@@ -438,7 +438,7 @@ struct ChargeDriverRow: View {
             }
             Text(LocalizedStringKey(driver.verdict))
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
@@ -508,7 +508,7 @@ struct SkinTempDeviationRow: View {
                 }
                 Text(tierWord)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             Spacer(minLength: 0)
             // The relative tier is a reliable read of a measured deviation, so it carries the REL. tag.

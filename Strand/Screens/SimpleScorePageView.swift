@@ -229,9 +229,9 @@ struct SimpleScorePageView: View {
                             .font(StrandFont.number(52))
                             .foregroundStyle(StrandPalette.textPrimary)
                         if kind == .effort && effortScale == .whoop {
-                            Text("of 21").font(StrandFont.subhead).foregroundStyle(StrandPalette.textTertiary)
+                            Text("of 21").font(StrandFont.subhead).foregroundStyle(StrandPalette.readingCaption)
                         } else {
-                            Text("of 100").font(StrandFont.subhead).foregroundStyle(StrandPalette.textTertiary)
+                            Text("of 100").font(StrandFont.subhead).foregroundStyle(StrandPalette.readingCaption)
                         }
                         Spacer(minLength: 8)
                         Text(SimpleScoreWords.word(kind, stored: stored, scale: effortScale))
@@ -294,7 +294,7 @@ struct SimpleScorePageView: View {
                      ? String(localized: "Your usual range is where the middle half of the 30 days before this one fell.")
                      : String(localized: "noopU needs a week of scores before it can say what is usual for you."))
                     .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -373,7 +373,7 @@ struct SimpleScorePageView: View {
                 movedHeading()
                 Text(SimpleScorePageView.chargeRowsIntro(carriedDayKey: snapshot.isCarried ? snapshot.scoreDayKey : nil))
                     .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
                 // Every reading, in the breakdown's own order. One bar scale for all rows, as on Today.
                 let maxMagnitude = snapshot.drivers.map { abs($0.deltaPoints) }.max() ?? 1
@@ -408,7 +408,7 @@ struct SimpleScorePageView: View {
                 movedHeading()
                 Text("Effort adds up everything your heart did through the day: workouts and everyday movement.")
                     .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
                 if snapshot.workouts.isEmpty {
                     Text("No workouts recorded on this day.")
@@ -424,7 +424,7 @@ struct SimpleScorePageView: View {
                                     .foregroundStyle(StrandPalette.textPrimary)
                                 Text(verbatim: SimpleScoreFormat.workoutSub(workout))
                                     .font(StrandFont.caption)
-                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .foregroundStyle(StrandPalette.readingCaption)
                             }
                             Spacer(minLength: 8)
                             if let strain = workout.strain {
@@ -453,14 +453,14 @@ struct SimpleScorePageView: View {
                 case .success(let breakdown):
                     Text("Rest is built from four parts. Each one shows the points it earned.")
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(breakdown.parts, id: \.kind) { part in
                         restPartRow(part, breakdown: breakdown)
                     }
                     Text("Your strap estimates sleep stages, so read the deep and REM part loosely.")
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 case .failure(let gap):
                     Text(gap == .importedScore
@@ -528,7 +528,7 @@ struct SimpleScorePageView: View {
             ForEach(lines, id: \.self) { line in
                 Text(line)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -624,7 +624,7 @@ struct SimpleScorePageView: View {
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, 16)

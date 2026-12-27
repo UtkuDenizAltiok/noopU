@@ -66,6 +66,7 @@ object Palette {
     val textPrimary get() = active.textPrimary
     val textSecondary get() = active.textSecondary
     val textTertiary get() = active.textTertiary
+    val readingCaption get() = active.readingCaption
 
     // #1160/#1161: the Liquid hero card surface, now theme-aware — near-black in dark, frosted white in
     // light so the hero fits in with the other cards; the border flips with it. The hero's own text uses

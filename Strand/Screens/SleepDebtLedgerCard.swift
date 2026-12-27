@@ -33,7 +33,7 @@ struct SleepDebtLedgerCard: View {
                 if ledger.nightCount == 0 {
                     Text("No nights with sleep data yet. Your ledger fills in as you wear the strap to bed.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else if historical != nil || history != nil {
                     // Keep the readings available, without giving bedtime advice from a past
@@ -125,12 +125,12 @@ struct SleepDebtLedgerCard: View {
             debtDeltaBars(ledger)
             Text("Each bar is one night: up when you slept more than you needed, down when you slept less.")
                 .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
             Text(ledger.nightCount == 1 ? String(localized: "1 night counted.")
                                         : String(localized: "\(ledger.nightCount) nights counted."))
                 .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
         }
     }
 

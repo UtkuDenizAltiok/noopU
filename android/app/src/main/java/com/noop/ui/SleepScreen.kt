@@ -451,7 +451,7 @@ fun SleepScreen(
                     onClick = { showJournalPrompt = false },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(uiString(R.string.l10n_sleep_screen_maybe_later_27ad1d83), style = NoopType.subhead, color = Palette.textTertiary)
+                    Text(uiString(R.string.l10n_sleep_screen_maybe_later_27ad1d83), style = NoopType.subhead, color = Palette.readingCaption)
                 }
             }
         }
@@ -1038,7 +1038,7 @@ internal fun SleepMarkCard(onMark: (SleepMarkType) -> Unit) {
                 Text(
                     uiString(R.string.l10n_sleep_screen_tap_when_you_re_heading_to_1f401690),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                     Button(
@@ -1216,7 +1216,7 @@ private fun DeletedSleepWindowsCard(
             Text(
                 uiString(R.string.l10n_sleep_screen_if_this_sleep_came_only_from_d0892088),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
         }
     }
@@ -1402,7 +1402,7 @@ private fun Hero(
                 Text(
                     uiString(R.string.l10n_sleep_screen_no_stage_data_recorded_for_this_93a86806),
                     style = NoopType.subhead,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
         } else {
@@ -1515,7 +1515,7 @@ private fun Hero(
                         Text(
                             uiString(R.string.l10n_sleep_screen_no_stage_breakdown_for_this_night_b74bf9c3),
                             style = NoopType.subhead,
-                            color = Palette.textTertiary,
+                            color = Palette.readingCaption,
                         )
                     }
                 }
@@ -1625,7 +1625,7 @@ private fun NapsCard(
     val napMin = naps.sumOf { (it.endTs - it.effectiveStartTs) / 60.0 }
     NoopCard(padding = Metrics.space14, tint = Palette.restColor) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-            Text(uiString(R.string.l10n_sleep_screen_daytime_sleep_871c03ca), style = NoopType.overline, color = Palette.textTertiary)
+            Text(uiString(R.string.l10n_sleep_screen_daytime_sleep_871c03ca), style = NoopType.overline, color = Palette.readingCaption)
             Text(uiString(R.string.l10n_sleep_screen_naps_2f83e350), style = NoopType.subhead, color = Palette.textPrimary)
             if (naps.isNotEmpty()) {
                 // Main / Nap(s) / Total split — only meaningful once a nap exists. Total = main + naps.
@@ -1639,7 +1639,7 @@ private fun NapsCard(
                 Text(
                     uiString(R.string.l10n_sleep_screen_no_naps_recorded_for_this_day_b17c148f),
                     style = NoopType.caption,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             } else {
                 naps.forEachIndexed { i, nap ->
@@ -1678,7 +1678,7 @@ private fun OuraRawStagesNote() {
                 "stages the Oura app shows. Expect more Awake and less Deep/REM here than in the Oura app " +
                 "for the same night.",
             style = NoopType.caption,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
         )
     }
 }
@@ -1740,7 +1740,7 @@ private fun SleepLowConfidenceNote() {
         Text(
             uiString(R.string.l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb),
             style = NoopType.caption,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
         )
     }
 }
@@ -1817,7 +1817,7 @@ private fun SleepIncompleteNote() {
         Text(
             uiString(R.string.l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4),
             style = NoopType.caption,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
         )
     }
 }
@@ -1848,7 +1848,7 @@ private fun SleepPartialNote(coverage: Double) {
             uiString(R.string.l10n_sleep_screen_only_of_this_night_s_window_9660332a,
                      floor(coverage * 100.0).toInt()),
             style = NoopType.caption,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
         )
     }
 }
@@ -1938,7 +1938,7 @@ internal fun mainSleepReasonText(blocks: List<SleepSession>, habitualMidsleepSec
 @Composable
 private fun NapSummaryCell(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(label, style = NoopType.overline, color = Palette.textTertiary)
+        Text(label, style = NoopType.overline, color = Palette.readingCaption)
         Text(value, style = NoopType.captionNumber, color = Palette.textPrimary)
     }
 }
@@ -1984,7 +1984,7 @@ private fun NapRow(
                 Spacer(Modifier.width(Metrics.space10))
                 Column {
                     Text(window, style = NoopType.body, color = Palette.textPrimary)
-                    Text(durationText(durMin), style = NoopType.overline, color = Palette.textTertiary)
+                    Text(durationText(durMin), style = NoopType.overline, color = Palette.readingCaption)
                 }
             }
             // Each action gets a 48dp IconButton touch target and keeps its own contentDescription.
@@ -2018,7 +2018,7 @@ private fun NapRow(
             Text(
                 uiString(R.string.l10n_sleep_screen_logged_as_a_nap_wrong_tap_4285d23e),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
         }
     }
@@ -2273,7 +2273,7 @@ private fun StageInsight(selectedStage: String?, s: Stages) {
         modifier = Modifier.fillMaxWidth().height(Metrics.stageInsightHeight),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 2)
+        Text(text, style = NoopType.footnote, color = Palette.readingCaption, maxLines = 2)
     }
 }
 
@@ -2320,7 +2320,7 @@ private fun MotionStrip(epochs: List<Double>) {
     Text(
         uiString(R.string.l10n_sleep_screen_move_relative_to_tonight_fd71d87b),
         style = NoopType.footnote,
-        color = Palette.textTertiary,
+        color = Palette.readingCaption,
     )
     if (epochs.size < 2) {
         // No explicit contentDescription: a Compose `Text` already exposes its own content to
@@ -2329,7 +2329,7 @@ private fun MotionStrip(epochs: List<Double>) {
         Text(
             uiString(R.string.l10n_sleep_screen_no_movement_detail_for_this_night_a6f9736a),
             style = NoopType.footnote,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
         )
         return
     }

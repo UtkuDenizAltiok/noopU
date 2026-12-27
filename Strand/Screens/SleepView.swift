@@ -387,7 +387,7 @@ struct SleepView: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                 }
             }
@@ -518,7 +518,7 @@ struct SleepView: View {
                 ForEach(deletedSleepWindows) { window in deletedSleepRow(window) }
                 Text("If this sleep came only from an import and no raw samples are stored, it may not reappear.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -702,7 +702,7 @@ struct SleepView: View {
                     Button { plainGuideTerm = .sleepNeed } label: {
                         Image(systemName: "info.circle")
                             .font(StrandFont.subhead.weight(.semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("What the numbers mean")
@@ -782,7 +782,7 @@ struct SleepView: View {
             } label: {
                 Label("Customize", systemImage: "slider.horizontal.3")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             .buttonStyle(.plain)
         }
@@ -904,7 +904,7 @@ struct SleepView: View {
                     if imported?.performancePct != nil {
                         Text("Imported from WHOOP")
                             .font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                 }
                 .multilineTextAlignment(.center)
@@ -1106,7 +1106,7 @@ struct SleepView: View {
                 if naps.isEmpty {
                     Text("No naps recorded for this day.")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 } else {
                     ForEach(naps, id: \.startTs) { nap in
                         napRow(nap)
@@ -1295,7 +1295,7 @@ struct SleepView: View {
                     Text("Stage breakdown").strandOverline()
                     Text(subtitle)
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 stageTimeline(stages, intervals: intervals, night: night)
             }
@@ -1366,14 +1366,14 @@ struct SleepView: View {
                 }
             }
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
             if night.motionEpochs.count >= 2 {
                 MotionTrace(epochs: night.motionEpochs, height: 40, tint: StrandPalette.restColor)
                     .padding(.horizontal, 10)
             } else {
                 Text("No movement detail for this night")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
                     .accessibilityLabel(Text("No movement detail recorded for this night"))
             }
@@ -1481,7 +1481,7 @@ struct SleepView: View {
             SourceBadge("Low confidence", tint: StrandPalette.statusWarning)
             Text("This night scored high efficiency but very little deep or REM, more likely a staging estimate miss than a real restorative shortfall. The totals are kept as-is; read the split with care.")
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 2)
@@ -1497,7 +1497,7 @@ struct SleepView: View {
             SourceBadge("May be incomplete", tint: StrandPalette.statusWarning)
             Text("Your strap recorded little movement overnight (common on WHOOP 4.0), so this night may be under-detected and the sleep total can read short. Make sure the strap fully synced; the numbers are kept as-is.")
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 2)
@@ -1533,7 +1533,7 @@ struct SleepView: View {
                 }
             }
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 2)
@@ -1549,7 +1549,7 @@ struct SleepView: View {
             SourceBadge("Raw on-device stages", tint: StrandPalette.restColor)
             Text("This split is the ring's raw on-device classification read over Bluetooth, not the adjusted stages the Oura app shows. Expect more Awake and less Deep/REM here than in the Oura app for the same night.")
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 2)
@@ -1581,7 +1581,7 @@ struct SleepView: View {
                 if let note = night.inBedNote {
                     Text(note)
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // Provenance (C4) + the "why this is your main sleep" explainer (C1). The badge names the
@@ -1655,7 +1655,7 @@ struct SleepView: View {
             if napSuffix {
                 Text("Logged as a nap. Wrong? Tap Edit to adjust your sleep and wake times.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1757,7 +1757,7 @@ struct SleepView: View {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(StrandPalette.sleepStageColor(stage))
                 .frame(width: 9, height: 9)
-            Text(label).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+            Text(label).font(StrandFont.footnote).foregroundStyle(StrandPalette.readingCaption)
         }
     }
 
@@ -1884,7 +1884,7 @@ struct SleepView: View {
                 Text(Self.stageAxisFormatter.string(from: night.onsetDate.addingTimeInterval(span)))
             }
             .font(StrandFont.footnote)
-            .foregroundStyle(StrandPalette.textTertiary)
+            .foregroundStyle(StrandPalette.readingCaption)
             .padding(.horizontal, 10)
             .accessibilityHidden(true)
             // WHOOP's per-stage insight: with a stage selected, tonight vs the 30-day typical
@@ -1910,12 +1910,12 @@ struct SleepView: View {
                 Text("HOURS OF SLEEP")
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                 if let t = stageTypical(nil) {
                     Text(simpleMode ? simpleVersusUsual(s.asleep, t.mean)
                                     : String(localized: "typically \(durationText(t.mean))"))
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -1928,12 +1928,12 @@ struct SleepView: View {
                 }
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                 if let t = restorativeTypical() {
                     Text(simpleMode ? simpleVersusUsual(restorative, t)
                                     : String(localized: "typically \(durationText(t))"))
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
             }
             Spacer()
@@ -1993,7 +1993,7 @@ struct SleepView: View {
                 }
             }
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -2487,7 +2487,7 @@ struct SleepView: View {
             if nightOffset >= lastIndex {
                 Text("No earlier night stored yet. Earlier nights sync in the morning.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
         }
@@ -2522,7 +2522,7 @@ struct SleepView: View {
     private var noStagePlaceholder: some View {
         Text("No stage data recorded for this night.")
             .font(StrandFont.footnote)
-            .foregroundStyle(StrandPalette.textTertiary)
+            .foregroundStyle(StrandPalette.readingCaption)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
     }
@@ -2942,7 +2942,7 @@ struct SleepMarkCard: View {
                 VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
                     Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time. It doesn't change tonight's detected sleep.")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: NoopMetrics.gap) {
                         // Routed through the unified NoopButton system so the two marks sit identically

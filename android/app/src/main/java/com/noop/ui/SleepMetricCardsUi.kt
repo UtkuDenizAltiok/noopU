@@ -181,7 +181,7 @@ internal fun SleepDebtLedgerHostCard(m: SleepModel) {
                 Text(
                     uiString(R.string.l10n_sleep_screen_no_nights_with_sleep_data_yet_fa71b6b3),
                     style = NoopType.subhead,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
@@ -357,7 +357,7 @@ internal fun StagesHostCard(m: SleepModel) {
                     Text(
                         uiString(R.string.l10n_sleep_screen_no_stage_breakdown_for_this_night_b74bf9c3),
                         style = NoopType.subhead,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
             }
@@ -625,7 +625,7 @@ private fun TrendLegend(items: List<Pair<String, Color>>) {
                         .clip(RoundedCornerShape(Metrics.cornerPill))
                         .background(color),
                 )
-                Text(label, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(label, style = NoopType.footnote, color = Palette.readingCaption)
             }
         }
     }
@@ -645,7 +645,7 @@ internal fun DateAxisRow(days: List<String>) {
             Text(
                 text = label,
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -693,7 +693,7 @@ private fun SleepChartFooter(items: List<Pair<String, String>>) {
     Row(modifier = Modifier.fillMaxWidth()) {
         items.forEach { (label, value) ->
             Column(modifier = Modifier.weight(1f)) {
-                Overline(label, color = Palette.textTertiary)
+                Overline(label, color = Palette.readingCaption)
                 // Stage-breakdown values like "1h 23m (24%)" wrapped to a second line in a narrow column,
                 // pushing the row taller and clipping against the card edge (#406). Hold them to one line.
                 Text(
@@ -751,7 +751,7 @@ private fun SparkTile(
                 Text(
                     caption,
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                     // Full card width now, so the "-3% vs typical" caption fits; ellipsis stays as a
                     // safety net for extreme localized strings.
                     maxLines = 1,
@@ -879,7 +879,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
                     "Debt" to if (debtH > 0.05) durationText(debtH * 60.0) else "None",   // #691: h+m, not "0.6 h"
                 ).forEach { (lbl, v) ->
                     Column(modifier = Modifier.weight(1f)) {
-                        Overline(lbl, color = Palette.textTertiary)
+                        Overline(lbl, color = Palette.readingCaption)
                         Text(v, style = NoopType.captionNumber, color = Palette.textPrimary)
                     }
                 }
@@ -892,7 +892,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
 private fun SleepLegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
         Box(modifier = Modifier.size(Metrics.space6).clip(RoundedCornerShape(50)).background(color))
-        Text(label, style = NoopType.footnote, color = Palette.textTertiary)
+        Text(label, style = NoopType.footnote, color = Palette.readingCaption)
     }
 }
 
@@ -1107,7 +1107,7 @@ internal fun SleepConsistencyCard(
                     timings.lastOrNull()?.label.orEmpty(),
                 )
                 xLabels.forEach { lbl ->
-                    Text(lbl, style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+                    Text(lbl, style = NoopType.footnote, color = Palette.readingCaption, modifier = Modifier.weight(1f))
                 }
             }
 
@@ -1124,7 +1124,7 @@ internal fun SleepConsistencyCard(
                     "Nights" to "${timings.size}",
                 ).forEach { (lbl, v) ->
                     Column(modifier = Modifier.weight(1f)) {
-                        Overline(lbl, color = Palette.textTertiary)
+                        Overline(lbl, color = Palette.readingCaption)
                         Text(v, style = NoopType.captionNumber, color = Palette.textPrimary)
                     }
                 }

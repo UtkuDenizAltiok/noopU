@@ -513,7 +513,7 @@ struct MetricExplorerView: View {
                     ProgressView().controlSize(.small)
                     Text("Scanning your data…")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -602,12 +602,12 @@ struct MetricExplorerView: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                     Text("Every second of your day, zoomable.")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
         }
         .contentShape(Rectangle())
@@ -676,7 +676,7 @@ private struct MetricRow: View {
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text(metric.sourceLabel)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
 
             Spacer(minLength: 8)
@@ -695,7 +695,7 @@ private struct MetricRow: View {
             }
             Image(systemName: "chevron.right")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
@@ -1020,7 +1020,7 @@ struct MetricDetailView: View {
                             HStack(alignment: .top, spacing: 10) {
                                 Image(systemName: "info.circle")
                                     .font(.system(size: 14, weight: .medium))
-                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .foregroundStyle(StrandPalette.readingCaption)
                                     .accessibilityHidden(true)
                                 Text(note)
                                     .font(StrandFont.footnote)
@@ -1337,7 +1337,7 @@ struct MetricDetailView: View {
                             }
                             Text(asOf)
                                 .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                         }
                         // One VoiceOver stop for the hero read-out (the vessel is decorative above).
                         .accessibilityElement(children: .ignore)
@@ -1351,7 +1351,7 @@ struct MetricDetailView: View {
                                 .minimumScaleFactor(0.5)
                             Text(asOf)
                                 .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                         }
                         .padding(.vertical, 18)
                     } else {
@@ -1361,7 +1361,7 @@ struct MetricDetailView: View {
                                 .foregroundStyle(StrandPalette.textPrimary)
                             Text(asOf)
                                 .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                         }
                         .padding(.vertical, 18)
                     }
@@ -1382,7 +1382,7 @@ struct MetricDetailView: View {
                 if hasLockedRanges {
                     Text("Longer ranges unlock as more history builds.")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
             }
         .padding(NoopMetrics.cardPadding)
@@ -1537,7 +1537,7 @@ struct MetricDetailView: View {
                    vo2MaxTrendHasBreak(days: windowed.map(\.day), sourceByDay: sourceByDay) {
                     Text("The line breaks where the estimation method changed or was not recorded.")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ChartFooter([
@@ -1787,7 +1787,7 @@ struct MetricDetailView: View {
                     Text("What correlates").strandOverline()
                     Text("Pearson r over the visible window · |r| ≥ 0.30, n ≥ 10")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 if !correlationsLoaded {
                     // The scan now lands after the rest of the screen, so this card has a real "still
@@ -1798,7 +1798,7 @@ struct MetricDetailView: View {
                 } else if rows.isEmpty {
                     Text("Nothing in the catalog moves clearly with \(metric.title.lowercased()) over this window. Widen the range to surface relationships.")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -1829,7 +1829,7 @@ struct MetricDetailView: View {
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text("\(MetricCatalog.categoryDisplayName(row.metric.category)) · n = \(row.n)")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             Spacer(minLength: 8)
             HStack(spacing: 10) {

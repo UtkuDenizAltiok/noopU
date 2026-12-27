@@ -231,7 +231,7 @@ struct TrendsView: View {
                 Text("Trend")
                     .textCase(.uppercase)
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                 TrendChip(text: deltaText, color: color)
             }
             .accessibilityElement(children: .ignore)
@@ -700,7 +700,7 @@ struct TrendsView: View {
                     Text("Export trends report").strandOverline()
                     Text("A shareable one-page PDF of recovery, sleep, HRV, resting HR and strain over a range, saved on your \(Platform.deviceNoun).")
                         .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: NoopMetrics.space2)
@@ -786,7 +786,7 @@ struct TrendsView: View {
                         // better recovered, not fitter: say where fitness shows instead.
                         Text("Charge shows how recovered you have been, compared with your own recent normal. For fitness, watch resting heart rate and HRV over months.")
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
@@ -903,7 +903,7 @@ struct TrendsView: View {
             if simpleMode {
                 Text("Each chart compares the later half of the period with the earlier half, and calls it a change only when the difference is bigger than your normal day-to-day ups and downs.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1005,7 +1005,7 @@ struct TrendsView: View {
                              ? String(localized: "Each square is one day, coloured by its Charge. 1 day has a Charge.")
                              : String(localized: "Each square is one day, coloured by its Charge. \(scored) days have a Charge."))
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -1017,7 +1017,7 @@ struct TrendsView: View {
         HStack(spacing: NoopMetrics.space2) {
             Group { if simpleMode { Text("Low") } else { Text("Depleted") } }
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize()
             LinearGradient(gradient: StrandPalette.recoveryGradient, startPoint: .leading, endPoint: .trailing)
                 .frame(maxWidth: .infinity)
@@ -1026,7 +1026,7 @@ struct TrendsView: View {
                 .accessibilityHidden(true)
             Group { if simpleMode { Text("High") } else { Text("Peaked") } }
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize()
         }
         .frame(maxWidth: .infinity)
@@ -1066,7 +1066,7 @@ struct TrendsView: View {
     private var sparsePlaceholder: some View {
         Text("Not enough data for this window.")
             .font(StrandFont.subhead)
-            .foregroundStyle(StrandPalette.textTertiary)
+            .foregroundStyle(StrandPalette.readingCaption)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .background(NoopPanelSurface(cornerRadius: 12))
     }

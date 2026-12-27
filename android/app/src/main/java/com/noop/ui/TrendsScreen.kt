@@ -572,7 +572,7 @@ private enum class TrendsRange(val days: Int?, val label: String, val longName: 
 private fun TrendsRangeCaption(range: TrendsRange, fullSubtitle: String) {
     val days = range.days
     if (days == null) {
-        Overline(fullSubtitle, color = Palette.textTertiary)
+        Overline(fullSubtitle, color = Palette.readingCaption)
     } else {
         // Keep both lines leading-aligned while the row's weighted spacer pins this
         // intrinsic-width column to the shared trailing content edge.
@@ -582,10 +582,10 @@ private fun TrendsRangeCaption(range: TrendsRange, fullSubtitle: String) {
             },
             horizontalAlignment = Alignment.Start,
         ) {
-            Overline(stringResource(R.string.trends_trailing), color = Palette.textTertiary)
+            Overline(stringResource(R.string.trends_trailing), color = Palette.readingCaption)
             Overline(
                 pluralStringResource(R.plurals.trends_n_days, days, days),
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
         }
     }
@@ -715,7 +715,7 @@ private fun ChartCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Overline(title)
                     if (subtitle != null) {
-                        Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
+                        Text(subtitle, style = NoopType.footnote, color = Palette.readingCaption)
                     }
                 }
                 if (liquidHero && headlineValue != null) {
@@ -824,7 +824,7 @@ private fun ChangeChip(change: Double?, higherIsBetter: Boolean?, fmt: (Double) 
         modifier = Modifier.clearAndSetSemantics { contentDescription = trendA11y },
         horizontalAlignment = Alignment.Start,
     ) {
-        Overline(trendLabel, color = Palette.textTertiary)
+        Overline(trendLabel, color = Palette.readingCaption)
         TrendChip(text = deltaText, color = color)
     }
 }
@@ -857,9 +857,9 @@ private fun ChartWithAxes(
             modifier = Modifier.height(Metrics.chartHeight),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(formatY(maxV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-            Text(formatY(avgV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-            Text(formatY(minV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+            Text(formatY(maxV), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
+            Text(formatY(avgV), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
+            Text(formatY(minV), style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
         }
         Column(
             modifier = Modifier.weight(1f),
@@ -915,7 +915,7 @@ private fun ChartWithAxes(
                         Text(
                             prettyAxisDate(label.day),
                             style = NoopType.footnote,
-                            color = Palette.textTertiary,
+                            color = Palette.readingCaption,
                             modifier = Modifier.weight(1f),
                             textAlign = when (label.anchor) {
                                 TrendAxisAnchor.START -> TextAlign.Start
@@ -1061,7 +1061,7 @@ private fun ChartFooter(items: List<Pair<String, String>>) {
         Row(modifier = Modifier.fillMaxWidth()) {
             items.forEach { (label, value) ->
                 Column(modifier = Modifier.weight(1f)) {
-                    Overline(label, color = Palette.textTertiary)
+                    Overline(label, color = Palette.readingCaption)
                     Text(value, style = NoopType.bodyNumber, color = Palette.textPrimary)
                 }
             }
@@ -1112,7 +1112,7 @@ private fun RecoveryHistoryCard(days: List<DailyMetric>, range: TrendsRange) {
             Text(
                 stringResource(R.string.trends_calendar_footnote),
                 style = NoopType.footnote,
-                color = Palette.textTertiary,
+                color = Palette.readingCaption,
             )
         }
     }
@@ -1162,7 +1162,7 @@ private fun SparsePlaceholder(height: Dp = Metrics.chartHeight) {
         Text(
             stringResource(R.string.trends_not_enough_data),
             style = NoopType.subhead,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
             textAlign = TextAlign.Center,
         )
     }

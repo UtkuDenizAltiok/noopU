@@ -488,7 +488,7 @@ private fun HypnogramTimeAxis(ticks: List<Pair<Float, String>>) {
         modifier = Modifier.fillMaxWidth(),
         content = {
             ticks.forEach { (_, label) ->
-                Text(label, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                Text(label, style = NoopType.footnote, color = Palette.readingCaption, maxLines = 1)
             }
         },
     ) { measurables, constraints ->
@@ -523,7 +523,7 @@ internal fun ClockLabelRow(onsetTs: Long, wakeTs: Long) {
         Text(
             onset,
             style = NoopType.footnote,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
             textAlign = TextAlign.Start,
             maxLines = 1,
             modifier = Modifier.weight(1f),
@@ -531,7 +531,7 @@ internal fun ClockLabelRow(onsetTs: Long, wakeTs: Long) {
         Text(
             mid,
             style = NoopType.footnote,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
             textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
@@ -540,7 +540,7 @@ internal fun ClockLabelRow(onsetTs: Long, wakeTs: Long) {
         Text(
             wake,
             style = NoopType.footnote,
-            color = Palette.textTertiary,
+            color = Palette.readingCaption,
             textAlign = TextAlign.End,
             maxLines = 1,
             modifier = Modifier.weight(1f),

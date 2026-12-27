@@ -103,6 +103,7 @@ public enum StrandPalette {
     public static let textPrimary    = NoopVisualStyle.primaryText
     public static let textSecondary  = NoopVisualStyle.secondaryText
     public static let textTertiary   = NoopVisualStyle.tertiaryText
+    public static let readingCaption = NoopVisualStyle.readingCaption
 
     // MARK: Text ON a permanently-dark surface (scheme-invariant)
     // Use these — NOT textPrimary/Secondary/Tertiary — for labels/pills drawn over a fill that is pinned

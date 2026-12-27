@@ -243,7 +243,7 @@ struct SimpleVitalRowsCard: View {
             }
             Text("Your normal range is where most of your own nights fall, weighted toward recent weeks. Tap a reading to see what it means and what moves it.")
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .sheet(item: $openTerm) { term in
@@ -295,7 +295,7 @@ private struct SimpleVitalRowView: View {
                 if row.printedValue == nil {
                     Text(SimpleHealthWords.missingLine(reading))
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let sentence = SimpleHealthWords.rangeSentence(row) {
                     Text(sentence)
@@ -308,30 +308,30 @@ private struct SimpleVitalRowView: View {
                 if row.key == "skin", let value = reading.value, !VitalBands.isAbsoluteSkinTemp(value) {
                     Text("The change from your average skin temperature.")
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if row.printedValue != nil, reading.isUnverifiedEstimate {
                     Text("A strap estimate, not checked against a medical device.")
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if row.printedValue != nil, reading.caveat != nil {
                     Text("This night's HRV may be off: the strap counted extra beats.")
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let day = row.carriedDayKey {
                     Text("From \(TodayView.lastChargeDateFmt(day))")
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
             }
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .padding(.top, 5)
                 .accessibilityHidden(true)
         }
