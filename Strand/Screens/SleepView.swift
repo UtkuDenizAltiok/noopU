@@ -2149,9 +2149,7 @@ struct SleepView: View {
         // #today-hosted-cards: the card view was extracted to AsleepDurationCard so Today can host it.
         // The memoized model values keep the Sleep-tab perf (no per-render recompute); the Today host
         // builds AsleepDurationData itself from the same source, so the two render identical numbers.
-        AsleepDurationCard(data: AsleepDurationData(points: model.trendPoints,
-                                                    typicalTotalMin: model.typicalTotalMin),
-                           plain: simpleMode)
+        AsleepDurationCard(data: model.asleepDuration, plain: simpleMode)
     }
 
     /// Compare only after the screen has loaded the refreshed blocks and scoring has settled.
@@ -2495,7 +2493,7 @@ struct SleepView: View {
 
     // The typical/need values, the per-tile `Metric` series (performance / efficiency / consistency /
     // hoursVsNeeded / restorative / respiratory / sleepDebt), the `napSleepMinutesByDay` credit map,
-    // `durationTrendPoints`, and the `mean` helper moved to SleepModel.swift as pure statics over
+    // the shared duration chart, and the `mean` helper moved to SleepModel.swift as pure statics over
     // explicit inputs. `buildModel()` calls them via `SleepModel.build(_:)`; the renderers read the
     // resulting `SleepModel` fields.
 

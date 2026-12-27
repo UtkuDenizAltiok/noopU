@@ -122,9 +122,9 @@ final class SimpleSleepV6Tests: XCTestCase {
 
     /// The average is the mean of the nights the chart shows, in minutes.
     func testAverageIsOfTheNightsShown() {
-        XCTAssertEqual(SimpleDayPlan.averageMinutes(hours: [7, 8]), 450)
-        XCTAssertEqual(SimpleDayPlan.averageMinutes(hours: [7.25]), 435)
-        XCTAssertNil(SimpleDayPlan.averageMinutes(hours: []))
+        XCTAssertEqual(SimpleDayPlan.averageMinutes(total: 420 + 480, nights: 2), 450)
+        XCTAssertEqual(SimpleDayPlan.averageMinutes(total: 435, nights: 1), 435)
+        XCTAssertNil(SimpleDayPlan.averageMinutes(total: 0, nights: 0))
     }
 
     // MARK: - Tonight, one answer for two screens

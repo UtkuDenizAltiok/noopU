@@ -65,7 +65,7 @@ object Baselines {
     const val vitalCarryDays: Int = 7
 
     /** The caller bounds a display window first. The carry helper below only checks its lower edge.
-     * Reject impossible calendar dates and signed fields that string ordering alone would accept. */
+     * Reject impossible calendar dates and signed fields that string ordering alone would accept. Swift twin `Baselines.isReadingDay`. */
     fun isReadingDay(day: String, through: String): Boolean =
         day.length == 10 && day <= through && day.all { it == '-' || it in '0'..'9' } &&
             TrainingLoadEngine.dayOrdinal(day) != null

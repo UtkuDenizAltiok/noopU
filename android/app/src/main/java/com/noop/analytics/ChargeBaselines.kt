@@ -122,11 +122,13 @@ object ChargeBaselines {
      *  short window can be explained with the current dashboard references. */
     data class SavedCharge(val value: Double, val imported: Boolean)
 
+    /** Swift twin `ChargeBaselines.savedCharges`. */
     private fun savedCharges(
         imported: List<DailyMetric>, own: List<DailyMetric>, anchorDay: String,
     ): Map<String, SavedCharge> {
         val oldest = Baselines.cutoffKey(anchorDay, windowDays - 1)
         val result = mutableMapOf<String, SavedCharge>()
+        /** Swift twin `ChargeBaselines.include`. */
         fun include(rows: List<DailyMetric>, fromImport: Boolean) {
             for (row in rows) {
                 if (row.day < oldest || row.day > anchorDay) continue

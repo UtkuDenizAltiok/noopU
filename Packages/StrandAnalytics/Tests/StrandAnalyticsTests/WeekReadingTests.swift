@@ -28,6 +28,7 @@ final class WeekReadingTests: XCTestCase {
         let sparse = WeeklyDigestEngine.build(byMetric: [.charge: days(8, 3, 20), .effort: days(11, 3, 80)],
                                               anchorDay: "2026-06-14")
         XCTAssertEqual(sparse.balance, .insufficient)
+        XCTAssertFalse(sparse.hasComparableReading)
         let disjoint = WeeklyDigestEngine.build(byMetric: [.charge: days(8, 5, 20), .effort: days(1, 5, 80)],
                                                 anchorDay: "2026-06-14")
         XCTAssertFalse(disjoint.focalPoints.joined().contains("steady"))

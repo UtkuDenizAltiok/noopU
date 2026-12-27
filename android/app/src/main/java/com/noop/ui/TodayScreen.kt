@@ -4049,8 +4049,7 @@ private fun HostedCardsSection(
                 // it matches the Sleep tab's hours chart. The card composable lives in SleepScreen.kt
                 // (internal) where its ChartCard/BarChart siblings are in-file.
                 HostedCard.ASLEEP_DURATION -> {
-                    val (hours, dates) = sleepDurationTrend(days)
-                    AsleepDurationHostCard(hours = hours, dates = dates)
+                    AsleepDurationHostCard(sleepDurationTrend(days))
                 }
                 // #today-hosted-cards: last night's stages vs the wearer's personal per-stage means, rendered
                 // from the SAME shared SleepModel the Sleep tab uses (mirror, not copy). Until the async build

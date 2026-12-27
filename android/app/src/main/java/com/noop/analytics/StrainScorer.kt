@@ -49,7 +49,7 @@ import kotlin.math.roundToInt
  * its own Edwards %HRR thresholds).
  */
 object StrainScorer {
-    /** The existing Today reference bands, in display units. This is a comparison only. */
+    /** The existing Today reference bands, in display units. This is a comparison only. Swift twin `StrainScorer.chargeBand21`. */
     fun chargeBand21(charge: Double?): IntRange? = when {
         charge == null || charge !in 0.0..100.0 -> null
         charge >= 67 -> 14..18
@@ -57,7 +57,7 @@ object StrainScorer {
         else -> 4..10
     }
 
-    /** Allow the one-ULP drift in the display projection (55 → 11.55). */
+    /** Allow the one-ULP drift in the display projection (55 → 11.55). Swift twin `StrainScorer.roundedEffortTenth`. */
     fun roundedEffortTenth(projected: Double): Double =
         kotlin.math.floor(Math.nextUp(projected * 10.0) + 0.5) / 10.0
 
@@ -380,6 +380,7 @@ object StrainScorer {
         return out
     }
 
+    /** Swift twin `StrainScorer.gapMinutes`. */
     private fun gapMinutes(from: Long, to: Long): Double {
         val seconds = abs((to - from).toDouble())
         return if (seconds > 0.0) minOf(seconds / 60.0, maxSampleGapMin) else fallbackSampleMin
@@ -818,7 +819,7 @@ object StrainScorer {
 
         /** Pass the SAME append-only session once per accepted sample. Start a
          *  new accumulator on session replacement. A restore, missed update or
-         *  changed setting replays the array once. The array stays with the app. */
+         *  changed setting replays the array once. The array stays with the app. Swift twin `LiveWorkout.appending`. */
         fun appending(samples: List<HrSample>, maxHR: Double, method: Method, sex: String): LiveStats {
             val sexF = sex.lowercase().startsWith("f")
             if (count > 0 && count == samples.size - 1 && last == samples[count - 1] &&
@@ -846,6 +847,7 @@ object StrainScorer {
             return LiveStats(avg, trimpToStrain(load, logMapDenominator(method, sex)))
         }
 
+        /** Swift twin `LiveWorkout.addPulse`. */
         private fun addPulse(sample: HrSample) {
             last?.let { previous ->
                 gap = gapMinutes(previous.ts, sample.ts)

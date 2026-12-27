@@ -162,10 +162,12 @@ enum class BalanceRead {
 data class WeeklyEffortComparison(val above: Int = 0, val below: Int = 0, val within: Int = 0) {
     val count: Int get() = above + below + within
 
+    /** Swift twin `WeeklyEffortComparison.adding`. */
     fun adding(charge: Double?, effort: Double?, on21: Boolean): WeeklyEffortComparison {
         val band = StrainScorer.chargeBand21(charge) ?: return this
         if (effort == null || effort !in 0.0..100.0) return this
         val value = if (on21) StrainScorer.roundedEffortTenth(effort * 0.21) else effort.roundToInt().toDouble()
+        /** Swift twin `WeeklyEffortComparison.limit`. */
         fun limit(n: Int) = if (on21) n.toDouble()
             else StrainScorer.effortValueFromWhoopStrain(n.toDouble()).roundToInt().toDouble()
         return when {
@@ -205,9 +207,19 @@ data class WeeklyDigest(
 
     /** True when no metric carried a single reading this week. */
     val isEmpty: Boolean get() = daysWithData == 0
+    val hasComparableReading: Boolean get() = WeeklyDigestEngine.hasComparableReading(metrics)
 }
 
 object WeeklyDigestEngine {
+    /** Retain the old public API for clients. The current comparison uses daily Effort ranges. */
+    @Deprecated("Use WeeklyEffortComparison for daily ranges.")
+    const val BALANCE_BAND = 10.0
+
+    /** Swift twin `WeeklyDigestEngine.hasComparableReading`. */
+    internal fun hasComparableReading(summaries: List<WeeklyMetricSummary>): Boolean =
+        summaries.any { it.weekOverWeek.current.n >= MIN_DAYS_FOR_FOCUS &&
+            it.weekOverWeek.previous.n >= MIN_DAYS_FOR_FOCUS }
+
     const val NO_PREVIOUS_READINGS = "There are no readings from the previous week to compare."
     const val NO_SHARED_READINGS = "A comparison needs the same reading on at least three days in each week."
 
@@ -229,6 +241,7 @@ object WeeklyDigestEngine {
      * 0–21 Effort scale (#268) never reads a stored 0–100 mean in prose. Percent changes
      * are scale-invariant and stay untouched. Defaults to 1.0 (stored scale) so existing
      * callers keep the same units. Supply asOfDay to omit unfinished days from daily comparisons.
+     * Swift twin `WeeklyDigestEngine.build`.
      */
     fun build(
         byMetric: Map<WeeklyMetric, Map<String, Double>>,
@@ -239,6 +252,7 @@ object WeeklyDigestEngine {
         val monday = mondayOfWeek(anchorDay) ?: return emptyDigest(anchorDay, anchorDay)
         val sunday = addDays(monday, 6)
         // Query only the target 42 days, in order. Missing or malformed keys never enter the arrays.
+        /** Swift twin `WeeklyDigestEngine.dates`. */
         fun dates(offsets: IntRange) = offsets.map { addDays(monday, it) }.filter { asOfDay == null || it <= asOfDay }
         val current = dates(0..6)
         val previous = dates(-7..-1)
@@ -343,6 +357,7 @@ object WeeklyDigestEngine {
 
     // MARK: - Week-over-week changes
 
+    /** Swift twin `WeeklyDigestEngine.focalPoints`. */
     private fun focalPoints(
         summaries: List<WeeklyMetricSummary>,
         consistencySD: Double?,
@@ -388,8 +403,7 @@ object WeeklyDigestEngine {
                 )
             } else if (prevDays == 0) {
                 lines.add(NO_PREVIOUS_READINGS)
-            } else if (summaries.none { it.weekOverWeek.current.n >= MIN_DAYS_FOR_FOCUS &&
-                    it.weekOverWeek.previous.n >= MIN_DAYS_FOR_FOCUS }) {
+            } else if (!hasComparableReading(summaries)) {
                 lines.add(NO_SHARED_READINGS)
             } else if (consistencySD != null && consistencySD <= 6.0) {
                 lines.add("A steady week: Rest held even (±${round1(consistencySD)} pts) and nothing moved much.")
@@ -421,6 +435,7 @@ object WeeklyDigestEngine {
             -1 -> ", worth a look"
             else -> ""
         }
+        /** Swift twin `WeeklyDigestEngine.average`. */
         fun average(mean: Double): String = if (f == 0.21) StrainScorer.roundedEffortTenth(mean * f).toString()
             else (mean * f).roundToInt().toString()
         val thisAvg = average(s.thisWeek.mean)
@@ -430,6 +445,7 @@ object WeeklyDigestEngine {
 
     // MARK: - Range extraction
 
+    /** Swift twin `WeeklyDigestEngine.values`. */
     private fun values(
         series: Map<String, Double>,
         metric: WeeklyMetric,

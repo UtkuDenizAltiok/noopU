@@ -4,6 +4,7 @@ import com.noop.analytics.AnalyticsEngine
 import com.noop.analytics.Baselines
 import com.noop.analytics.RestScorer
 import com.noop.analytics.SleepDebt
+import com.noop.analytics.SleepDurationTrend
 import com.noop.analytics.SleepStageTotals
 import com.noop.data.DailyMetric
 import com.noop.data.SleepSession
@@ -93,16 +94,13 @@ internal fun parseSessionStages(stagesJSON: String?): StageMins? {
     }.getOrNull()
 }
 
-/**
- * #today-hosted-cards: the pure trailing-14-night sleep-hours trend — hours + index-aligned day keys, the
- * SAME rows [buildSleepModel] derives `trendHours`/`trendDates` from. Nap-free (no debt/session data), so a
- * Today host can build it from `days` alone. Kept byte-identical to the inline logic in [buildSleepModel].
- */
-internal fun sleepDurationTrend(days: List<DailyMetric>): Pair<List<Double>, List<String>> {
-    val trendRows = days.filter { (it.totalSleepMin ?: 0.0) > 0.0 }.takeLast(14)
-    val hours = trendRows.mapNotNull { it.totalSleepMin?.let { minutes -> minutes / 60.0 } }
-    val dates = trendRows.map { it.day }
-    return hours to dates
+/** The displayed nights for both Today and Sleep, including their exact minutes before rounding. */
+internal fun sleepDurationTrend(
+    days: List<DailyMetric>,
+    todayKey: String = readingDayKey(days),
+): SleepDurationWindow {
+    val rows = SleepDurationTrend.recorded(days, todayKey, { it.day }, { it.totalSleepMin })
+    return SleepDurationWindow(rows.map { it.first }, rows.map { it.second })
 }
 
 /**
@@ -188,9 +186,7 @@ internal fun buildSleepModel(
     val stages = Stages(awake = awake, light = light, deep = deep, rem = rem)
     if (stages.total <= 0.0) return null
 
-    // Typical = mean across ALL nights with data (full history, latest-anchored — never bounded
-    // to the browsed night), mirroring iOS typicalTotalMin / typicalStageMin over repo.days.
-    val typicalTotalMin = mean(days.mapNotNull { it.totalSleepMin }.filter { it > 0.0 })
+    // Stage comparisons retain their full-history baseline. The duration chart uses only its own bars.
     val typicalDeepMin = mean(days.mapNotNull { it.deepMin }.filter { it > 0.0 })
     val typicalRemMin = mean(days.mapNotNull { it.remMin }.filter { it > 0.0 })
     val typicalLightMin = mean(days.mapNotNull { it.lightMin }.filter { it > 0.0 })
@@ -254,15 +250,12 @@ internal fun buildSleepModel(
     val sleepDebtFromWhoop = days.lastOrNull { localDebtByDay[it.day] != null }
         ?.let { imported.debtMin[it.day] != null } ?: false
 
-    // Trend set = the most-recent nights with data (asleep totals, full history — latest-anchored,
-    // not the browsed night). Mirrors iOS's trailing trend over repo.days.
-    val trendRows = days.filter { (it.totalSleepMin ?: 0.0) > 0.0 }.takeLast(14)
-    val trendHours = trendRows.mapNotNull { it.totalSleepMin?.let { minutes -> minutes / 60.0 } }
-    val trendNeedHours = trendRows.map { row -> ((imported.needMin[row.day] ?: debtNeedMin) / 60.0) }
-    val trendDebtHours = trendRows.map { row ->
-        (localDebtByDay[row.day] ?: 0.0) / 60.0
+    val duration = sleepDurationTrend(days, todayKey)
+    val trendNeedHours = duration.dates.map { (imported.needMin[it] ?: debtNeedMin) / 60.0 }
+    // Keep this separate ledger on its existing 14-night window and label exactly those dates.
+    val debtRows = duration.dates.takeLast(SleepDebt.DEFAULT_WINDOW_NIGHTS).mapNotNull { date ->
+        localDebtByDay[date]?.takeIf { it.isFinite() }?.let { date to it / 60.0 }
     }
-    val trendDates = trendRows.map { it.day }
 
     // Real per-epoch timeline only when the merged session IS this night — UTC OR local-tz
     // end-day match (imported DailyMetric.day is local-tz while dayString is UTC, so a
@@ -304,14 +297,13 @@ internal fun buildSleepModel(
         respiratory = respiratory,
         sleepDebt = sleepDebt,
         sleepDebtFromWhoop = sleepDebtFromWhoop,
-        typicalTotalMin = typicalTotalMin,
         typicalDeepMin = typicalDeepMin,
         typicalRemMin = typicalRemMin,
         typicalLightMin = typicalLightMin,
-        trendHours = trendHours,
+        duration = duration,
         trendNeedHours = trendNeedHours,
-        trendDebtHours = trendDebtHours,
-        trendDates = trendDates,
+        trendDebtHours = debtRows.map { it.second },
+        trendDebtDates = debtRows.map { it.first },
         realSegments = realSegments,
         hypnogramSegments = hypnogramSegments,
         sleepDebtLedger = sleepDebtLedger,

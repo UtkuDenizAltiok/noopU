@@ -69,6 +69,7 @@ class WeekReadingTest {
         val sparse = WeeklyDigestEngine.build(mapOf(WeeklyMetric.CHARGE to days(8, 3, 20.0),
             WeeklyMetric.EFFORT to days(11, 3, 80.0)), "2026-06-14")
         assertEquals(BalanceRead.INSUFFICIENT, sparse.balance)
+        assertEquals(false, sparse.hasComparableReading)
         val disjoint = mapOf(WeeklyMetric.CHARGE to days(8, 5, 20.0), WeeklyMetric.EFFORT to days(1, 5, 80.0))
         val line = WeeklyDigestEngine.build(disjoint, "2026-06-14").focalPoints.joinToString()
         assertFalse(line.contains("steady"))

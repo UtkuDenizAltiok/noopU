@@ -236,6 +236,10 @@ public struct WeeklyEffortComparison: Equatable, Sendable {
 }
 
 public enum WeeklyDigestEngine {
+    /// Kept for compatibility with earlier clients. Weekly summaries now use daily Effort ranges.
+    @available(*, deprecated, message: "Use WeeklyEffortComparison for daily ranges.")
+    static let balanceBand: Double = 10.0
+
     public static let noPreviousReadings = "There are no readings from the previous week to compare."
     public static let noSharedReadings = "A comparison needs the same reading on at least three days in each week."
 

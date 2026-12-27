@@ -234,12 +234,11 @@ struct SleepModel {
     /// tab's debt ledger always shows NOOP's own, and without a label the two read as one fact disagreeing.
     let sleepDebtFromWhoop: Bool
 
-    let typicalTotalMin: Double?
     let typicalDeepMin: Double?
     let typicalRemMin: Double?
     let typicalLightMin: Double?
 
-    let trendPoints: [TrendPoint]
+    let asleepDuration: AsleepDurationData
 
     /// Recency-weighted sleep-debt estimate across the latest 14 usable nights, with
     /// raw per-night deltas for context. Computed once per data change.
@@ -381,11 +380,6 @@ extension SleepModel {
     static func mean(_ vals: [Double]) -> Double? {
         guard !vals.isEmpty else { return nil }
         return vals.reduce(0, +) / Double(vals.count)
-    }
-
-    /// Mean total sleep duration (minutes) across nights with data — the "typical".
-    static func typicalTotalMin(days: [DailyMetric]) -> Double? {
-        mean(days.compactMap { $0.totalSleepMin }.filter { $0 > 0 })
     }
 
     /// Mean of a per-stage minutes column across days with data.
@@ -543,14 +537,6 @@ extension SleepModel {
         return importedSleep[day]?.debtMin != nil
     }
 
-    // MARK: Trend points
-
-    /// Trailing total-sleep trend, plotted in HOURS. Single source of truth shared with the Today
-    /// host (`AsleepDurationCard`), so the Sleep-tab trend and the hosted copy are byte-identical.
-    static func durationTrendPoints(days: [DailyMetric]) -> [TrendPoint] {
-        AsleepDurationData.build(days: days).points
-    }
-
     // MARK: Sleep-debt ledger
 
     /// The 14-night recency-weighted estimate from cached daily metrics. It measures against the
@@ -657,11 +643,10 @@ extension SleepModel {
             respiratory: respiratorySeries(days: inputs.days),
             sleepDebt: sleepDebt,
             sleepDebtFromWhoop: debtLatestIsImported(sleepDebt, importedSleep: inputs.importedSleep),
-            typicalTotalMin: typicalTotalMin(days: inputs.days),
             typicalDeepMin: typicalStageMin(days: inputs.days, \.deepMin),
             typicalRemMin: typicalStageMin(days: inputs.days, \.remMin),
             typicalLightMin: typicalStageMin(days: inputs.days, \.lightMin),
-            trendPoints: durationTrendPoints(days: inputs.days),
+            asleepDuration: AsleepDurationData.build(days: inputs.days),
             sleepDebtLedger: debtLedger(days: inputs.days, napSleepMinByDay: napSleepMinByDay),
             normativeNeedMin: debtNeedMin(days: inputs.days))
     }

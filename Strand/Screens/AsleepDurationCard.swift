@@ -1,54 +1,48 @@
 import SwiftUI
 import StrandDesign
+import StrandAnalytics
 import WhoopStore
 
-// MARK: - Asleep duration trend (#today-hosted-cards)
-//
-// The Sleep tab's "Asleep duration" card, extracted into a standalone view so it can ALSO be hosted in
-// the Today tab. Both the Sleep tab and the Today host render THIS view from the SAME `AsleepDurationData`,
-// so the number can never diverge between the two surfaces (the parity contract). The card body is a
-// verbatim lift of the former `SleepView.durationTrend`; the data builder is a verbatim lift of
-// `SleepView.durationTrendPoints` + `typicalTotalMin`.
-
-/// Pure inputs for the asleep-duration card: trailing-30-night sleep hours + the typical mean minutes.
-/// Built identically by the Sleep tab and by a Today host so the two never diverge.
+/// One dated set of asleep durations for Today and Sleep. A missing reading has no bar or weight.
 struct AsleepDurationData {
     let points: [TrendPoint]
     let typicalTotalMin: Double?
 
-    /// yyyy-MM-dd → Date (en_US_POSIX, UTC) — matches `SleepView.dayParser`.
-    private static let dayParser: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "UTC")
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
+    /// A single recorded night can be months old. Name the actual date or range, even in Simple mode.
+    var dateLabel: String {
+        guard let first = points.first?.date, let last = points.last?.date else { return "—" }
+        let format = Date.FormatStyle.dateTime.day().month(.abbreviated).year(.twoDigits)
+        let start = first.formatted(format)
+        return first == last ? start : "\(start) – \(last.formatted(format))"
+    }
 
-    /// Trailing 30 days of total sleep in HOURS, falling back to all nights with data when the trailing
-    /// window is too sparse (verbatim of `SleepView.durationTrendPoints`). `typicalTotalMin` is the mean
-    /// asleep minutes across nights with data (verbatim of `SleepView.typicalTotalMin`).
-    static func build(days: [DailyMetric]) -> AsleepDurationData {
-        func mk(_ slice: ArraySlice<DailyMetric>) -> [TrendPoint] {
-            slice.compactMap { d -> TrendPoint? in
-                guard let mins = d.totalSleepMin, mins > 0,
-                      let date = dayParser.date(from: d.day) else { return nil }
-                return TrendPoint(date: date, value: mins / 60.0)
-            }
+    /// Daily rows carry calendar keys. Build each bar at local noon so that a tap west of
+    /// Greenwich shows the recorded wake date. Omit a civil date if that time zone skipped it.
+    static func build(days: [DailyMetric], now: Date = Date(), timeZone: TimeZone = .current) -> AsleepDurationData {
+        let through = BodyVitalSigns.readingDayKey(now, days: days)
+        let nights = SleepDurationTrend.recorded(in: days, through: through, day: \.day, minutes: \.totalSleepMin)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        var total = 0.0
+        let points = nights.compactMap { night -> TrendPoint? in
+            let fields = night.day.split(separator: "-").compactMap { Int($0) }
+            guard fields.count == 3 else { return nil }
+            let key = DateComponents(year: fields[0], month: fields[1], day: fields[2])
+            var noon = key
+            noon.hour = 12
+            guard let date = calendar.date(from: noon), calendar.date(date, matchesComponents: key) else { return nil }
+            total += night.minutes
+            return TrendPoint(date: date, value: night.minutes / 60)
         }
-        let recent = mk(days.suffix(30))
-        let points = recent.count >= 2 ? recent : mk(days[...])
-        let totals = days.compactMap { $0.totalSleepMin }.filter { $0 > 0 }
-        let typical = totals.isEmpty ? nil : totals.reduce(0, +) / Double(totals.count)
-        return AsleepDurationData(points: points, typicalTotalMin: typical)
+        let average = SimpleDayPlan.averageMinutes(total: total, nights: points.count)
+        return AsleepDurationData(points: points, typicalTotalMin: average)
     }
 }
 
 /// The "Asleep duration" trend card. Renders [AsleepDurationData] with the shared chart components.
 struct AsleepDurationCard: View {
     let data: AsleepDurationData
-    /// Simple mode: the same nights, said in hours and minutes, with the average of the nights shown and
-    /// the change across them in a sentence. The full view (Today and Sleep) keeps its own figures.
+    /// Both views show the same nights and average. Simple mode uses hours and minutes.
     var plain = false
 
     var body: some View {
@@ -61,7 +55,7 @@ struct AsleepDurationCard: View {
     private var plainBody: some View {
         let pts = data.points
         let hours = pts.map(\.value)
-        let average = SimpleDayPlan.averageMinutes(hours: hours)
+        let average = data.typicalTotalMin
         func text(_ minutes: Double?) -> String { minutes.map { SimpleDayPlan.durationText($0) } ?? "—" }
         let change: String?
         switch SimpleDayPlan.nightlyChange(hours: hours) {
@@ -78,8 +72,7 @@ struct AsleepDurationCard: View {
             SectionHeader("Asleep duration", overline: "Trend")
             ChartCard(
                 title: "Hours asleep",
-                subtitle: pts.count == 1 ? String(localized: "Last night")
-                                         : String(localized: "Last \(pts.count) nights"),
+                subtitle: data.dateLabel,
                 trailing: average.map { String(localized: "average \(SimpleDayPlan.durationText($0))") },
                 height: NoopMetrics.chartHeight,
                 tint: StrandPalette.restColor,
@@ -99,7 +92,7 @@ struct AsleepDurationCard: View {
                 footer: {
                     VStack(alignment: .leading, spacing: NoopMetrics.space2) {
                         ChartFooter([
-                            ("Average", text(average)),
+                            ("Nights", "\(pts.count)"),
                             ("Lowest", text(hours.min().map { $0 * 60 })),
                             ("Highest", text(hours.max().map { $0 * 60 })),
                         ])
@@ -117,12 +110,12 @@ struct AsleepDurationCard: View {
 
     private var fullBody: some View {
         let pts = data.points
-        let avg = data.typicalTotalMin.map { $0 / 60.0 }
+        let avg = data.typicalTotalMin.map { SleepDurationTrend.decimalHours(minutes: $0) }
         return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Asleep duration", overline: "Trend")
             ChartCard(
                 title: "Hours asleep",
-                subtitle: String(localized: "Per night, trailing 30 days"),
+                subtitle: data.dateLabel,
                 trailing: avg.map { String(localized: "\(String(format: "%.1f", $0)) h avg") },
                 height: NoopMetrics.chartHeight,
                 tint: StrandPalette.restColor,
@@ -133,7 +126,7 @@ struct AsleepDurationCard: View {
                                    valueRange: Self.trendRange(pts),
                                    showsBars: true,
                                    height: NoopMetrics.chartHeight,
-                                   valueFormat: { String(format: "%.1f h", $0) },
+                                   valueFormat: { Self.hoursText($0) },
                                    accessibilityLabel: String(localized: "Hours asleep trend"))
                     } else {
                         Self.sparsePlaceholder
@@ -143,8 +136,8 @@ struct AsleepDurationCard: View {
                     HStack {
                         ChartFooter([
                             ("Avg",    avg.map { String(format: "%.1f h", $0) } ?? "—"),
-                            ("Min",    pts.map(\.value).min().map { String(format: "%.1f h", $0) } ?? "—"),
-                            ("Max",    pts.map(\.value).max().map { String(format: "%.1f h", $0) } ?? "—"),
+                            ("Min",    pts.map(\.value).min().map(Self.hoursText) ?? "—"),
+                            ("Max",    pts.map(\.value).max().map(Self.hoursText) ?? "—"),
                             ("Nights", "\(pts.count)"),
                         ])
                         durationTrendStat(pts)
@@ -152,6 +145,10 @@ struct AsleepDurationCard: View {
                 }
             )
         }
+    }
+
+    private static func hoursText(_ hours: Double) -> String {
+        String(format: "%.1f h", SleepDurationTrend.decimalHours(minutes: hours * 60))
     }
 
     /// A padded value range so the line isn't flat against the axis (verbatim of `SleepView.trendRange`).
@@ -186,8 +183,9 @@ struct AsleepDurationCard: View {
     private func durationTrendStat(_ points: [TrendPoint]) -> some View {
         let delta = Self.durationTrendChange(points)
         let deltaText = delta.map {
-            let sign = $0 >= 0 ? "+" : "−"
-            return "\(sign)\(String(format: "%.1f h", abs($0)))"
+            let rounded = SleepDurationTrend.decimalHours(minutes: $0 * 60)
+            let sign = rounded == 0 ? "" : (rounded > 0 ? "+" : "−")
+            return "\(sign)\(String(format: "%.1f h", abs(rounded)))"
         }
         VStack(alignment: .leading, spacing: NoopMetrics.spaceHalf) {
             Text("Trend")

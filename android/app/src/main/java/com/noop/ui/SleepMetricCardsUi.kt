@@ -1,6 +1,10 @@
 package com.noop.ui
 
 import com.noop.R
+import com.noop.analytics.SleepDurationTrend
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -463,46 +467,49 @@ private fun DrawScope.drawRoundRectFill(color: Color, frac: Float) {
     )
 }
 
-// MARK: - 4. 14-day asleep-hours trend
+// MARK: - 4. Asleep duration
 
-/**
- * #today-hosted-cards P1: the hosted "Asleep duration" card — the hours-asleep BarChart from [DurationTrend],
- * hours-only (no debt sub-chart, so no nap/session data needed), built from the pure [sleepDurationTrend].
- * `internal` so the Today host (TodayScreen) can render it; lives here so its SleepChartCard/BarChart siblings
- * are in-file. Twin of the iOS `AsleepDurationCard`.
- */
+/** Shared by Today and Sleep. Dates can be sparse, so use the actual first and last dates. */
 @Composable
-internal fun AsleepDurationHostCard(hours: List<Double>, dates: List<String>) {
-    val avg = hours.sleepAverageOrNull()
+internal fun AsleepDurationHostCard(trend: SleepDurationWindow) {
+    val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
+    fun label(key: String) = LocalDate.parse(key).format(format)
+    val dates = trend.dates
+    val span = when (dates.size) {
+        0 -> "—"
+        1 -> label(dates.first())
+        else -> "${label(dates.first())} – ${label(dates.last())}"
+    }
+    fun hoursText(minutes: Double) = String.format(Locale.US, "%.1f h", SleepDurationTrend.decimalHours(minutes))
+    val avg = trend.averageMinutes?.let { hoursText(it) }
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Asleep duration", overline = "Sleep", trailing = "Last 14 days")
+        SectionHeader(uiString(R.string.l10n_sleep_screen_asleep_duration_3638413f), overline = "Sleep")
         SleepChartCard(
             title = uiString(R.string.l10n_sleep_screen_hours_asleep_06f68993),
-            subtitle = "Per night, trailing 14 days",
-            trailing = avg?.let { String.format(Locale.US, "%.1f h avg", it) },
+            subtitle = span,
+            trailing = avg?.let { "$it avg" },
             tint = Palette.restColor,
             footer = {
                 SleepChartFooter(
                     listOf(
-                        "Avg" to (avg?.let { String.format(Locale.US, "%.1f h", it) } ?: "—"),
-                        "Min" to (hours.minOrNull()?.let { String.format(Locale.US, "%.1f h", it) } ?: "—"),
-                        "Max" to (hours.maxOrNull()?.let { String.format(Locale.US, "%.1f h", it) } ?: "—"),
-                        "Nights" to "${hours.size}",
+                        "Avg" to (avg ?: "—"),
+                        "Min" to (trend.minutes.minOrNull()?.let { hoursText(it) } ?: "—"),
+                        "Max" to (trend.minutes.maxOrNull()?.let { hoursText(it) } ?: "—"),
+                        "Nights" to dates.size.toString(),
                     ),
                 )
             },
         ) {
-            if (hours.size >= 2) {
+            if (dates.size >= 2) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BarChart(
-                        values = hours,
+                        values = trend.hours,
                         modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
                             .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_sleep_hours_trend_chart_a6fbc46d) },
                         color = Palette.restColor,
                         selectionEnabled = true,
-                        selectionLabels = dates.map(::shortDayLabel),
-                        // #1662: hours with one decimal and the unit, matching the Avg/Min/Max row above.
-                        formatValue = { String.format(Locale.US, "%.1f h", it) },
+                        selectionLabels = dates.map(::label),
+                        formatValue = { hoursText(it * 60.0) },
                     )
                     DateAxisRow(dates)
                 }
@@ -515,50 +522,8 @@ internal fun AsleepDurationHostCard(hours: List<Double>, dates: List<String>) {
 
 @Composable
 internal fun DurationTrend(m: SleepModel) {
-    val pts = m.trendHours
-    val avg = pts.sleepAverageOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Trend", overline = "Sleep", trailing = "Last 14 days")
-        SleepChartCard(
-            title = uiString(R.string.l10n_sleep_screen_hours_asleep_06f68993),
-            subtitle = "Per night, trailing 14 days",
-            trailing = avg?.let { String.format(Locale.US, "%.1f h avg", it) },
-            tint = Palette.restColor,
-            footer = {
-                SleepChartFooter(
-                    listOf(
-                        "Avg" to (avg?.let { String.format(Locale.US, "%.1f h", it) } ?: "—"),
-                        "Min" to (pts.minOrNull()?.let { String.format(Locale.US, "%.1f h", it) } ?: "—"),
-                        "Max" to (pts.maxOrNull()?.let { String.format(Locale.US, "%.1f h", it) } ?: "—"),
-                        "Nights" to "${pts.size}",
-                    ),
-                )
-            },
-        ) {
-            if (pts.size >= 2) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // #85: sleep duration reads as a per-night histogram (zero-based bars), matching the
-                    // iOS Sleep tab's TrendChart(showsBars:) — a BarMark is proportional to hours slept,
-                    // clearer than a line for a nightly total. BarChart floors at 0 like the iOS bar domain.
-                    BarChart(
-                        values = pts,
-                        modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
-                            .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_sleep_hours_trend_chart_a6fbc46d) },
-                        color = Palette.restColor,
-                        selectionEnabled = true,
-                        // #691: on tap, show the DATE alongside the value (the shared chart's tooltip),
-                        // matching the other trend graphs. trendDates is index-aligned with the values.
-                        selectionLabels = m.trendDates.map(::shortDayLabel),
-                        // #1662: same hours format as the Avg/Min/Max row above.
-                        formatValue = { String.format(Locale.US, "%.1f h", it) },
-                    )
-                    DateAxisRow(m.trendDates)
-                }
-            } else {
-                TrendPlaceholder()
-            }
-        }
-
+        AsleepDurationHostCard(m.duration)
         SleepChartCard(
             title = uiString(R.string.l10n_sleep_screen_sleep_debt_3aec7d9c),
             subtitle = "Sleep debt per day",
@@ -569,8 +534,8 @@ internal fun DurationTrend(m: SleepModel) {
             footer = {
                 SleepChartFooter(
                     listOf(
-                        "Avg" to (m.trendDebtHours.sleepAverageOrNull()?.let { durationText(it * 60.0) } ?: "â€”"),
-                        "Max" to (m.trendDebtHours.maxOrNull()?.let { durationText(it * 60.0) } ?: "â€”"),
+                        "Avg" to (m.trendDebtHours.sleepAverageOrNull()?.let { durationText(it * 60.0) } ?: "—"),
+                        "Max" to (m.trendDebtHours.maxOrNull()?.let { durationText(it * 60.0) } ?: "—"),
                         "Days" to "${m.trendDebtHours.size}",
                     ),
                 )
@@ -584,13 +549,13 @@ internal fun DurationTrend(m: SleepModel) {
                             .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_sleep_debt_trend_chart_9e178776) },
                         color = Palette.metricRose,
                         selectionEnabled = true,
-                        selectionLabels = m.trendDates.map(::shortDayLabel),   // #691: hover shows date + value
+                        selectionLabels = m.trendDebtDates.map(::shortDayLabel),   // #691: hover shows date + value
                         // #1662: debt is shown as a DURATION ("7h 20m") in the card's trailing value and
                         // its Avg/Max row, so a bare "7.3" on tap was a different unit, not just a
                         // different precision.
                         formatValue = { durationText(it * 60.0) },
                     )
-                    DateAxisRow(m.trendDates)
+                    DateAxisRow(m.trendDebtDates)
                 }
             } else {
                 TrendPlaceholder()

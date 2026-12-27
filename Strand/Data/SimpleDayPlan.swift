@@ -493,9 +493,8 @@ enum SimpleDayPlan {
         return NightlyChange.none
     }
 
-    /// The mean of a run of nightly durations (hours) in minutes: the average of the nights a chart shows,
-    /// so the figure beside it describes those nights and no others. Nil for no nights.
-    static func averageMinutes(hours: [Double]) -> Double? {
-        hours.isEmpty ? nil : hours.reduce(0, +) / Double(hours.count) * 60
+    /// Average the minutes behind the bars before converting to decimal hours for display.
+    static func averageMinutes(total: Double, nights: Int) -> Double? {
+        nights > 0 ? total / Double(nights) : nil
     }
 }

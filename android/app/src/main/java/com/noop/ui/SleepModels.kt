@@ -81,14 +81,13 @@ internal data class SleepModel(
     /** True when [sleepDebt]'s latest value is WHOOP's exported figure for that night rather than NOOP's
      *  ledger; the tile then says so. Swift twin: `SleepModel.sleepDebtFromWhoop`. */
     val sleepDebtFromWhoop: Boolean,
-    val typicalTotalMin: Double?,
     val typicalDeepMin: Double?,
     val typicalRemMin: Double?,
     val typicalLightMin: Double?,
-    val trendHours: List<Double>,
+    val duration: SleepDurationWindow,
     val trendNeedHours: List<Double>,
     val trendDebtHours: List<Double>,
-    val trendDates: List<String>,
+    val trendDebtDates: List<String>,
     /** Persisted per-epoch segments as ordered (stage, minutes) weights — the REAL
      *  hypnogram (on-device APPROXIMATE staging) — or null → synthesized fallback. */
     val realSegments: List<Pair<String, Float>>?,
@@ -99,7 +98,16 @@ internal data class SleepModel(
     /** Rolling 14-night sleep-debt ledger: Σ(slept − personal need) across the recent
      *  fortnight, with the per-night deltas behind it. Computed once per data change. (#242) */
     val sleepDebtLedger: SleepDebtLedger,
-)
+) {
+    val typicalTotalMin: Double? get() = duration.averageMinutes
+    val trendHours: List<Double> get() = duration.hours
+}
+
+/** Keep the original minutes and calendar dates together for chart values and selections. */
+internal data class SleepDurationWindow(val dates: List<String>, val minutes: List<Double>) {
+    val hours = minutes.map { it / 60.0 }
+    val averageMinutes = minutes.takeIf { it.isNotEmpty() }?.average()
+}
 
 /** The night the ◀/▶ chevrons selected: its MAIN session, the day-metric key it resolves to, its
  *  persisted per-epoch weights (or null), the "EEE d MMM · HH:mm–HH:mm" clock, and the day's other
