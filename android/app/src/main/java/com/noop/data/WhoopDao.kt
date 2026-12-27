@@ -26,13 +26,10 @@ internal const val STRESS_HR_COUNT_SQL = "SELECT (SELECT COUNT(*) FROM hrSample 
 internal const val STRESS_HR_LAST_SQL = "(SELECT COALESCE(MAX(ts), 0) FROM hrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val OPTICAL_HR_COUNT_SQL = "(SELECT COUNT(*) FROM ppgHrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val OPTICAL_HR_LAST_SQL = "(SELECT COALESCE(MAX(ts), 0) FROM ppgHrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to)"
-internal const val HR_SERIES_SQL = STRESS_HR_COUNT_SQL + STRESS_HR_LAST_SQL + OPTICAL_HR_COUNT_SQL + OPTICAL_HR_LAST_SQL
 internal const val STRESS_RR_COUNT_SQL = "(SELECT COUNT(*) FROM rrInterval WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val STRESS_RR_LAST_SQL = "(SELECT COALESCE(MAX(ts), 0) FROM rrInterval WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val STRESS_MOTION_COUNT_SQL = "(SELECT COUNT(*) FROM gravitySample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
 internal const val STRESS_MOTION_LAST_SQL = "(SELECT COALESCE(MAX(ts), 0) FROM gravitySample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to)"
-internal const val STRESS_SOURCE_SQL = HR_SERIES_SQL + " || ':' || " + STRESS_RR_COUNT_SQL + STRESS_RR_LAST_SQL +
-    STRESS_MOTION_COUNT_SQL + STRESS_MOTION_LAST_SQL
 
 // The primary key is (deviceId, ts). Seek each source's last sample, including retired and
 // unregistered sources. MAX(ts) alone walks all samples. Count each tagged channel once and
@@ -842,10 +839,11 @@ interface WhoopDao : DeviceRegistryDao {
     suspend fun batterySamples(deviceId: String, from: Long, to: Long, limit: Int): List<BatterySample>
 
     /** Watch both sources of hrSamples in a single snapshot. Swift twin: WhoopStore.hrSeriesFingerprint. */
-    @Query(HR_SERIES_SQL)
+    @Query(STRESS_HR_COUNT_SQL + STRESS_HR_LAST_SQL + OPTICAL_HR_COUNT_SQL + OPTICAL_HR_LAST_SQL)
     suspend fun hrSeriesFingerprint(deviceId: String, from: Long, to: Long): String
 
-    @Query(STRESS_SOURCE_SQL)
+    @Query(STRESS_HR_COUNT_SQL + STRESS_HR_LAST_SQL + OPTICAL_HR_COUNT_SQL + OPTICAL_HR_LAST_SQL +
+        " || ':' || " + STRESS_RR_COUNT_SQL + STRESS_RR_LAST_SQL + STRESS_MOTION_COUNT_SQL + STRESS_MOTION_LAST_SQL)
     suspend fun stressSourceFingerprint(deviceId: String, from: Long, to: Long): String
 
     @Query(RECENT_BATTERY_SQL)

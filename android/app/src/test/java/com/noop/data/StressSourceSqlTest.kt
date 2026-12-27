@@ -7,7 +7,8 @@ import org.junit.Test
 
 class StressSourceSqlTest {
     @Test fun lateRowsBehindTheNewestPulseMatchSwiftAndUseIndexRanges() {
-        val sql = STRESS_SOURCE_SQL
+        val sql = STRESS_HR_COUNT_SQL + STRESS_HR_LAST_SQL + OPTICAL_HR_COUNT_SQL + OPTICAL_HR_LAST_SQL +
+            " || ':' || " + STRESS_RR_COUNT_SQL + STRESS_RR_LAST_SQL + STRESS_MOTION_COUNT_SQL + STRESS_MOTION_LAST_SQL
         DriverManager.getConnection("jdbc:sqlite::memory:").use { db ->
             db.createStatement().use { s ->
                 for (name in listOf("hrSample", "ppgHrSample", "rrInterval", "gravitySample")) {

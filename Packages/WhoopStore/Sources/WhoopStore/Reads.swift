@@ -194,7 +194,6 @@ extension WhoopStore {
     static let stressHrLastSQL = "(SELECT COALESCE(MAX(ts), 0) FROM hrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
     static let opticalHrCountSQL = "(SELECT COUNT(*) FROM ppgHrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
     static let opticalHrLastSQL = "(SELECT COALESCE(MAX(ts), 0) FROM ppgHrSample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to)"
-    static let hrSeriesSQL = stressHrCountSQL + stressHrLastSQL + opticalHrCountSQL + opticalHrLastSQL
     static let stressRrCountSQL = "(SELECT COUNT(*) FROM rrInterval WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
     static let stressRrLastSQL = "(SELECT COALESCE(MAX(ts), 0) FROM rrInterval WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
     static let stressMotionCountSQL = "(SELECT COUNT(*) FROM gravitySample WHERE deviceId = :deviceId AND ts BETWEEN :from AND :to) || ':' || "
@@ -205,14 +204,16 @@ extension WhoopStore {
     /// Kotlin twin: `WhoopDao.hrSeriesFingerprint`.
     public func hrSeriesFingerprint(deviceId: String, from: Int, to: Int) async throws -> String {
         try syncRead { db in
-            try String.fetchOne(db, sql: Self.hrSeriesSQL,
-                                arguments: ["deviceId": deviceId, "from": from, "to": to]) ?? ""
+            let sql = Self.stressHrCountSQL + Self.stressHrLastSQL + Self.opticalHrCountSQL + Self.opticalHrLastSQL
+            return try String.fetchOne(db, sql: sql,
+                                       arguments: ["deviceId": deviceId, "from": from, "to": to]) ?? ""
         }
     }
 
     /// Kotlin twin: `WhoopDao.stressSourceFingerprint`.
     static func stressSourceFingerprint(_ db: Database, deviceId: String, from: Int, to: Int) throws -> String {
-        let sql = hrSeriesSQL + " || ':' || " + stressRrCountSQL + stressRrLastSQL
+        let sql = stressHrCountSQL + stressHrLastSQL + opticalHrCountSQL + opticalHrLastSQL
+            + " || ':' || " + stressRrCountSQL + stressRrLastSQL
             + stressMotionCountSQL + stressMotionLastSQL
         return try String.fetchOne(db, sql: sql,
                                    arguments: ["deviceId": deviceId, "from": from, "to": to]) ?? ""
