@@ -112,7 +112,7 @@ class HrUnionFingerprintTest {
             maxTs = mapOf("whoop-active" to 500L, "my-whoop" to 800L),
         ).hrUnionFingerprint("whoop-active", 0L, 9_999L)
 
-        assertEquals("whoop-active=5:500,my-whoop=0:0", before)
+        assertEquals("whoop-active=5:500:0:0,my-whoop=0:0:0:0", before)
         assertNotEquals(before, after)
     }
 
