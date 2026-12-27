@@ -3,6 +3,7 @@ package com.noop.analytics
 import com.noop.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,8 +84,51 @@ class ReadinessTrainingLoadTest {
         val days = (1..28).map { day -> metric(day, if (day <= 20) 10.0 else 100.0) }
         val paired = ReadinessEngine.evaluateWithTrainingLoad(days, today = "2026-01-20")
 
+        assertEquals(ReadinessEngine.evaluate(days.take(20)), paired.readiness)
+        assertEquals(1.0, paired.readiness.acwr!!, 0.0)
         assertEquals("2026-01-20", paired.trainingLoad.endDay)
         assertEquals(20, paired.trainingLoad.contiguousDays)
         assertEquals(10.0, paired.trainingLoad.points.last().load, 0.0)
+    }
+
+    @Test
+    fun observedCalendarDays() {
+        val days = (1..28).map { metric(it, 5.0) }
+        val control = ReadinessEngine.evaluate(days)
+        assertEquals(ReadinessEngine.Level.BALANCED, control.level)
+        assertEquals(1.0, control.acwr!!, 0.0)
+        assertEquals(control, ReadinessEngine.evaluate(days.reversed()))
+        val week = days.takeLast(7).map { it.copy(day = it.day.replace("-01-", "-03-")) }
+        assertNull(ReadinessEngine.evaluate(days.take(21) + week).acwr)
+        val zero = days.dropLast(1) + metric(28, 0.0)
+        assertEquals(8.0 / 9, ReadinessEngine.evaluate(zero).acwr!!, 1e-12)
+        val varied = days.dropLast(1) + metric(28, 10.0)
+        assertEquals(ReadinessEngine.evaluate(varied), ReadinessEngine.evaluate(varied + varied.last()))
+    }
+
+    @Test
+    fun conflictingOrMissingLoadsBreakTheWeek() {
+        val days = (1..28).map { metric(it, (it % 5).toDouble()) }
+        val hole = days.filter { it.day != "2026-01-26" }
+        for (rows in listOf(hole, hole + metric(26, null), days + metric(26, 10.0), hole + metric(26, -1.0))) {
+            val read = ReadinessEngine.evaluate(rows)
+            assertNull(read.acwr)
+            assertNull(read.monotony)
+            assertEquals(ReadinessEngine.Level.BALANCED, read.level)
+            assertEquals(read, ReadinessEngine.evaluate(rows.reversed()))
+        }
+    }
+
+    @Test
+    fun loadAloneCannotSupplyOvernightEvidence() {
+        val days = (1..27).map { metric(it, 5.0) }
+        val last = metric(28, 5.0)
+        val missing = last.copy(avgHrv = null, restingHr = null)
+        val stale = last.copy(day = "2026-03-28")
+        for (rows in listOf(days + missing, days + stale, days + last.copy(avgHrv = 0.0, restingHr = 0))) {
+            val read = ReadinessEngine.evaluate(rows)
+            assertEquals(ReadinessEngine.Level.INSUFFICIENT, read.level)
+            assertEquals(ScoreConfidence.CALIBRATING, read.confidence)
+        }
     }
 }
