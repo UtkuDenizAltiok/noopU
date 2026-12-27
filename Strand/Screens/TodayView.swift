@@ -5496,12 +5496,7 @@ struct TodayDayScopedCache {
 // ~1 Hz publish re-renders only the affected dot / note / row, never the rings, scene, sparklines,
 // HR chart or cards. They render byte-for-byte what the inline code did before the extraction.
 
-/// #245: the sync-status state used by the Devices screen's larger sync card, resolved once from
-/// `LiveState`. THREE states mean the ABSENCE of active syncing reads as "caught up", not
-/// "missing indicator" (the real #245 confusion): actively offloading → `⟳ N`; idle with a known
-/// last-sync → `✓ Xm`; a 5/MG whose history sync is experimental (live-connected, no completed offload
-/// yet) → `✓ live`. `.hidden` only on a true cold start (the building-scores note owns that case). Twin
-/// of Android `SyncStatusChip`.
+/// History status for Devices and Today. A previous completion does not clear a newer problem.
 enum SyncChipState: Equatable {
     /// #689/#815 follow-up: `pagesBehind` is the strap's GET_DATA_RANGE ring backlog, sampled once at
     /// connect (`LiveState.pagesBehindAtConnect`) and never re-polled, so the copy reports it "at
@@ -5512,19 +5507,33 @@ enum SyncChipState: Equatable {
     /// `SyncChipState.Syncing`.
     case syncing(chunks: Int, pagesBehind: Int?)
     case synced(agoText: String)
-    case experimentalLive
+    case empty
+    case pending
+    case issue
     case hidden
+
+    var notice: String? {
+        switch self {
+        case .empty: return String(localized: "No new strap history")
+        case .pending: return String(localized: "Pending sync")
+        case .issue: return String(localized: "Sync needs attention")
+        default: return nil
+        }
+    }
 
     @MainActor
     static func resolve(live: LiveState) -> SyncChipState {
+        guard live.activeIsWhoop else { return .hidden }
         if live.backfilling {
             // The zero rule above. Negative cannot come off the wire (the decoder returns a ring delta),
             // but the bound reads the same either way. Android spells this `?.takeIf { it > 0 }`.
             return .syncing(chunks: live.syncChunksThisSession,
                             pagesBehind: live.pagesBehindAtConnect.flatMap { $0 > 0 ? $0 : nil })
         }
+        if live.sustainedEmptyOffload || live.historySyncExperimental { return .empty }
+        if live.lastSyncError != nil { return .issue }
+        if live.historyPendingSync { return .pending }
         if let ts = live.lastSyncedAt { return .synced(agoText: shortAgo(ts)) }
-        if live.historySyncExperimental { return .experimentalLive }
         return .hidden
     }
 
@@ -5676,16 +5685,17 @@ private struct BackfillFlagBridge: View {
 private struct StrapSyncRow: View {
     @EnvironmentObject private var live: LiveState
     var body: some View {
-        if !live.backfilling {
+        if live.activeIsWhoop && !live.backfilling {
             TimelineView(.periodic(from: .now, by: 60)) { context in
+                let notice = live.lastSyncError ?? SyncChipState.resolve(live: live).notice
                 HStack(alignment: .top, spacing: 10) {
                     SourceBadge("Strap sync",
-                                tint: live.lastSyncError != nil ? StrandPalette.statusWarning
+                                tint: notice != nil ? StrandPalette.statusWarning
                                     : live.lastSyncedAt != nil ? StrandPalette.accent
                                     : StrandPalette.textTertiary)
                     Spacer()
-                    if let error = live.lastSyncError {
-                        Text(error)
+                    if let notice {
+                        Text(notice)
                             .font(StrandFont.captionNumber)
                             .foregroundStyle(StrandPalette.statusWarning)
                             .multilineTextAlignment(.trailing)

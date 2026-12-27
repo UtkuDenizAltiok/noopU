@@ -644,7 +644,8 @@ private struct DeviceSyncStatusCard: View {
     @EnvironmentObject private var live: LiveState
 
     var body: some View {
-        switch SyncChipState.resolve(live: live) {
+        let state = SyncChipState.resolve(live: live)
+        switch state {
         case .syncing(let chunks, _):
             statusCard(
                 systemImage: "arrow.triangle.2.circlepath",
@@ -661,13 +662,15 @@ private struct DeviceSyncStatusCard: View {
                 tint: StrandPalette.statusPositive,
                 accessibility: String(localized: "Strap history synced \(agoText) ago")
             )
-        case .experimentalLive:
-            statusCard(
-                systemImage: "checkmark.circle.fill",
-                detail: String(localized: "Connected; strap history sync is experimental on this strap"),
-                tint: StrandPalette.textSecondary,
-                accessibility: String(localized: "Connected; strap history sync is experimental on this strap")
-            )
+        case .empty, .pending, .issue:
+            if let detail = state.notice {
+                statusCard(
+                    systemImage: state == .pending ? "clock" : "exclamationmark.triangle",
+                    detail: detail,
+                    tint: StrandPalette.statusWarning,
+                    accessibility: detail
+                )
+            }
         case .hidden:
             EmptyView()
         }

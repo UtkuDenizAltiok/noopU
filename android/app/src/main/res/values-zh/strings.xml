@@ -1669,6 +1669,8 @@
     <plurals name="sync_chip_pages_behind_count">
         <item quantity="other">连接时落后 %1$d 页</item>
     </plurals>
+    <string name="today_sync_no_new_history">手环没有新的历史记录</string>
+    <string name="today_sync_check_transfer">请检查同步状态</string>
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">手环历史记录已在 %1$s 前同步</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">已连接；此手环的历史同步功能为实验性功能。</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% 充能(Charge)</string>

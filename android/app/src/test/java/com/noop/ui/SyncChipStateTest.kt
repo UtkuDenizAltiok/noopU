@@ -1,19 +1,9 @@
 package com.noop.ui
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * #245: `SyncChipState.resolve` is the one place the Today top bar's `SyncStatusChip` decides which of
- * the four sync states to show. Mirrors the iOS `SyncChipStateTests` 1:1 — same priority order (backfilling
- * wins over a known last-sync, which wins over the 5/MG experimental fallback), same cold-start `Hidden` case.
- *
- * Every case pins [NOW] instead of reading the system clock. There used to be a `NOW_LABEL` parameter too,
- * because the sub-minute branch returned a translated word and resolving it needed an attached
- * `NoopApplication` these plain JVM tests do not have. #1472 removed the word, so the injection went with
- * it — every branch is now digits and symbols.
- */
+/** Mirror the Swift transfer states with a fixed clock. */
 class SyncChipStateTest {
 
     private companion object {
@@ -40,12 +30,12 @@ class SyncChipStateTest {
     }
 
     @Test
-    fun historySyncExperimental_withNoLastSync_isExperimentalLive() {
+    fun historySyncExperimental_withNoLastSync_isEmpty() {
         val state = SyncChipState.resolve(
             backfilling = false, chunks = 0, lastSyncAtSec = null, historySyncExperimental = true,
             nowSec = NOW,
         )
-        assertEquals(SyncChipState.ExperimentalLive, state)
+        assertEquals(SyncChipState.Empty, state)
     }
 
     @Test
@@ -67,12 +57,19 @@ class SyncChipStateTest {
     }
 
     @Test
-    fun lastSyncedAt_takesPriorityOverHistorySyncExperimental() {
-        val state = SyncChipState.resolve(
-            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 5, historySyncExperimental = true,
-            nowSec = NOW,
+    fun transferOutcomeOutranksTheSavedTimeUntilItClears() {
+        fun outcome(active: Boolean = false, experimental: Boolean = false, empty: Boolean = false,
+                    pending: Boolean = false, failed: Boolean = false) = SyncChipState.resolve(
+            backfilling = active, chunks = 0, lastSyncAtSec = NOW - 5,
+            historySyncExperimental = experimental, nowSec = NOW,
+            sustainedEmpty = empty, pending = pending, failed = failed,
         )
-        assertTrue("A known last-sync should win over the experimental fallback", state is SyncChipState.Synced)
+        assertEquals(SyncChipState.Empty, outcome(experimental = true))
+        assertEquals(SyncChipState.Empty, outcome(empty = true))
+        assertEquals(SyncChipState.Pending, outcome(pending = true))
+        assertEquals(SyncChipState.Issue, outcome(pending = true, failed = true))
+        assertEquals(SyncChipState.Syncing(0), outcome(active = true, pending = true, failed = true))
+        assertEquals(SyncChipState.Synced("<1m"), outcome())
     }
 
     /**

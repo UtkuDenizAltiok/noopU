@@ -409,13 +409,7 @@ internal fun recordingStateFor(
     else -> RecordingState.NotRecording
 }
 
-/** #245: the sync-status state the Today top bar's `SyncStatusChip` composable renders. Mirrors Swift
- *  `SyncChipState` 1:1 (same four cases, same priority order) so the twin can't drift on WHEN to show
- *  what. THREE non-hidden states so the ABSENCE of active syncing reads as "caught up", not "missing
- *  indicator": actively offloading -> [Syncing]; idle with a known last-sync -> [Synced]; a 5/MG whose
- *  history sync is experimental (live-connected, no completed offload yet) -> [ExperimentalLive].
- *  [Hidden] only on a true cold start (the building-scores note owns that case). Previously this
- *  priority order lived inline inside the `@Composable`, where it could not be unit-tested. */
+/** Mirrors Swift SyncChipState. An older transfer never overrides a current notice. */
 sealed class SyncChipState {
     /** #689/#815 follow-up: [pagesBehind] is the strap's GET_DATA_RANGE ring backlog, sampled ONCE at
      *  connect (`LiveState.pagesBehindAtConnect`) and never re-polled, so it is a figure "at connect"
@@ -425,21 +419,13 @@ sealed class SyncChipState {
      *  act on. [resolve] applies that rule so both platforms drop the same case. */
     data class Syncing(val chunks: Int, val pagesBehind: Int? = null) : SyncChipState()
     data class Synced(val agoText: String) : SyncChipState()
-    object ExperimentalLive : SyncChipState()
+    object Empty : SyncChipState()
+    object Pending : SyncChipState()
+    object Issue : SyncChipState()
     object Hidden : SyncChipState()
 
     companion object {
-        /** Pure + unit-tested. Mirrors Swift `SyncChipState.resolve` exactly: backfilling wins over a
-         *  known last-sync, which wins over the 5/MG experimental fallback.
-         *
-         *  [nowSec] (unix seconds) is a PARAMETER rather than something this function reaches for, which
-         *  is what keeps "pure" true — same injected-clock style as [recordingStateFor] just above.
-         *
-         *  There used to be a `nowLabel` parameter too, carrying the already-translated "now" word for the
-         *  `< 60s` branch, because resolving it in here goes through `NoopApplication` and throws under a
-         *  plain JVM unit test (no Robolectric, so no Application is ever attached). #1472 removed the
-         *  word itself — see [shortSyncAgo] — so there is no lookup left to inject, and this signature now
-         *  matches Swift's. */
+        /** Time is injected so the stored age can be tested without a device clock. */
         fun resolve(
             backfilling: Boolean,
             chunks: Int,
@@ -447,13 +433,18 @@ sealed class SyncChipState {
             historySyncExperimental: Boolean,
             nowSec: Long,
             pagesBehind: Int? = null,
+            sustainedEmpty: Boolean = false,
+            pending: Boolean = false,
+            failed: Boolean = false,
         ): SyncChipState = when {
             // `takeIf { it > 0 }` is the zero rule from [Syncing.pagesBehind], applied here so the
             // decision is pure and testable rather than sitting in the composable. Negative can't come
             // off the wire (the decoder returns a ring delta), but the bound reads the same either way.
             backfilling -> Syncing(chunks, pagesBehind?.takeIf { it > 0 })
+            sustainedEmpty || historySyncExperimental -> Empty
+            failed -> Issue
+            pending -> Pending
             lastSyncAtSec != null -> Synced(shortSyncAgo(lastSyncAtSec, nowSec))
-            historySyncExperimental -> ExperimentalLive
             else -> Hidden
         }
     }

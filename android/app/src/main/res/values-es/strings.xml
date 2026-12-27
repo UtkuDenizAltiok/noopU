@@ -1531,6 +1531,8 @@
         <item quantity="one">%1$d página de retraso al conectar</item>
         <item quantity="other">%1$d páginas de retraso al conectar</item>
     </plurals>
+    <string name="today_sync_no_new_history">Sin nuevos datos de la pulsera</string>
+    <string name="today_sync_check_transfer">Revisa la sincronización</string>
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">Historial de la pulsera sincronizado hace %1$s</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">Conectado; la sincronización del historial es experimental en esta pulsera.</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%%</string>

@@ -1749,6 +1749,8 @@
         <item quantity="many">%1$d страниц отставания при подключении</item>
         <item quantity="other">%1$d страницы отставания при подключении</item>
     </plurals>
+    <string name="today_sync_no_new_history">Нет новых данных с браслета</string>
+    <string name="today_sync_check_transfer">Проверьте синхронизацию</string>
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">История браслета синхронизирована %1$s назад</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">Подключено; синхронизация истории экспериментальна для этого браслета.</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% Заряда</string>

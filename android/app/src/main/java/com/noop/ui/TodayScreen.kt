@@ -277,6 +277,9 @@ private data class TodayLiveSnapshot(
      *  most once per connection, so it costs the snapshot nothing. */
     val historyReady: Boolean,
     val historySyncExperimental: Boolean,
+    val sustainedEmpty: Boolean,
+    val syncIssue: Boolean,
+    val historyPending: Boolean,
     /** Whether a scan is running, so the header chip can say so and refuse a second tap while it is
      *  (#2169). Flips twice per scan rather than per tick, so it costs this snapshot nothing. */
     val scanning: Boolean,
@@ -418,6 +421,9 @@ fun TodayScreen(
                 syncChunksThisSession = s.syncChunksThisSession,
                 historyReady = s.historyReady,
                 historySyncExperimental = s.historySyncExperimental,
+                sustainedEmpty = s.sustainedEmptyOffload,
+                syncIssue = s.lastSyncError != null,
+                historyPending = s.historyPendingSync,
                 scanning = s.scanning,
                 pagesBehindAtConnect = s.pagesBehindAtConnect,
                 batteryPct = s.batteryPct,
@@ -1377,6 +1383,12 @@ fun TodayScreen(
             modifier = Modifier.fillMaxWidth().staggeredAppear(0),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            val syncState = if (activeIsWhoop) SyncChipState.resolve(
+                backfilling = liveSnap.backfilling, chunks = liveSnap.syncChunksThisSession,
+                lastSyncAtSec = liveSnap.lastSyncAt, historySyncExperimental = liveSnap.historySyncExperimental,
+                nowSec = System.currentTimeMillis() / 1000L, pagesBehind = liveSnap.pagesBehindAtConnect,
+                sustainedEmpty = liveSnap.sustainedEmpty, pending = liveSnap.historyPending, failed = liveSnap.syncIssue,
+            ) else SyncChipState.Hidden
             LiquidTodayHeader(
                 dayTitle = dayTitle,
                 humanDate = humanDate,
@@ -1385,11 +1397,7 @@ fun TodayScreen(
                     activeIsWhoop = activeIsWhoop, connected = liveSnap.connected,
                     strapPct = liveSnap.batteryPct, ringPct = ouraBatteryPct,
                 ),
-                backfilling = liveSnap.backfilling,
-                syncChunksThisSession = liveSnap.syncChunksThisSession,
-                lastSyncAt = liveSnap.lastSyncAt,
-                historySyncExperimental = liveSnap.historySyncExperimental,
-                pagesBehindAtConnect = liveSnap.pagesBehindAtConnect,
+                syncState = syncState,
                 scanning = liveSnap.scanning,
                 // One rule for both affordances: they exist while the strap is away. Connected, the
                 // chip goes back to reporting sync and nothing else, rather than offering a connect to
@@ -1400,6 +1408,13 @@ fun TodayScreen(
                 onOpenSettings = onOpenSettings,
                 onOpenDevices = onOpenDevices,
             )
+            if (syncState == SyncChipState.Empty || syncState == SyncChipState.Issue) {
+                Text(
+                    uiString(if (syncState == SyncChipState.Empty) R.string.today_sync_no_new_history
+                             else R.string.today_sync_check_transfer),
+                    style = NoopType.footnote, color = Palette.statusWarning,
+                )
+            }
             // WORDMARK (iOS LiquidWordmark parity): a subtle centred "N O O P" @ ~50% opacity, with a
             // tap easter egg. Still shares its row with the customization control, as #486 intended,
             // but in a slot of its own rather than underneath it.
@@ -2527,13 +2542,7 @@ private fun LiquidTodayHeader(
      *  charge (or its offline / no-reading-yet glyph) under an active strap, the ring's own charge under an
      *  active ring, and nothing at all when the active device is neither. (#2208) */
     battery: HeaderBatteryDisplay.State,
-    // #245: sync state for the compact header chip (twin of iOS SyncStatusChip).
-    backfilling: Boolean = false,
-    syncChunksThisSession: Int = 0,
-    lastSyncAt: Long? = null,
-    historySyncExperimental: Boolean = false,
-    // #689/#815: the connect-time backlog sample, when known.
-    pagesBehindAtConnect: Int? = null,
+    syncState: SyncChipState,
     // #2169: whether a scan is already running, and how to ask for one.
     scanning: Boolean = false,
     onRescan: (() -> Unit)? = null,
@@ -2628,15 +2637,7 @@ private fun LiquidTodayHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // #245: compact sync-status chip, shown for EVERY user — syncing / last-synced / experimental,
-            // so the absence of active syncing reads as caught-up (the full SyncingHistoryNote is gated on
-            // recovery == null). Twin of iOS SyncStatusChip.
-            SyncStatusChip(
-                backfilling = backfilling, chunks = syncChunksThisSession,
-                lastSyncAt = lastSyncAt, historySyncExperimental = historySyncExperimental,
-                pagesBehind = pagesBehindAtConnect,
-                scanning = scanning, onRescan = onRescan,
-            )
+            SyncStatusChip(state = syncState, scanning = scanning, onRescan = onRescan)
             // (a) Profile avatar (the photo set in Settings, or the NOOP loop mark) → Settings. Mirrors iOS.
             Box(
                 modifier = Modifier
@@ -2672,20 +2673,10 @@ private fun LiquidTodayHeader(
     }
 }
 
-/** #245: compact sync-status chip for the Today top bar, shown to EVERY user. The full-width
- *  SyncingHistoryNote is gated on `recovery == null`, so an established user (and especially a WHOOP 5/MG
- *  owner, whose history offloads are rare) saw no sync feedback on Today. THREE states so the ABSENCE of
- *  active syncing reads as "caught up", not "missing indicator" (the real #245 confusion): actively
- *  offloading → ⟳ N; idle with a known last-sync → ✓ Xm; a 5/MG whose history sync is experimental
- *  (live-connected, no completed offload yet) → ✓ live. Nothing shows only on a true cold start (the
- *  building-scores note owns that). Twin of iOS SyncStatusChip. DRAFT (#245): final styling/wording TBD. */
+/** The current transfer has priority over the saved completion time. */
 @Composable
 private fun SyncStatusChip(
-    backfilling: Boolean,
-    chunks: Int,
-    lastSyncAt: Long?,
-    historySyncExperimental: Boolean,
-    pagesBehind: Int? = null,
+    state: SyncChipState,
     // #2169: the chip is the one thing in the header that reports sync state and took no tap at all,
     // so asking it for a sync is the gesture a reader tries first. Routed through the caller rather
     // than calling connect() here, because the permission gate has to come first: on Android 12+ a
@@ -2694,18 +2685,6 @@ private fun SyncStatusChip(
     scanning: Boolean = false,
     onRescan: (() -> Unit)? = null,
 ) {
-    // The clock and the translated "now" word are resolved HERE, in the composable that already depends
-    // on both, and handed down — so `SyncChipState.resolve` stays a genuinely pure decision that a plain
-    // JVM unit test can call with no attached Application. Reading the clock at composition time (rather
-    // than snapshotting it) is unchanged behaviour: `shortSyncAgo` did exactly this on every recomposition.
-    val state = SyncChipState.resolve(
-        backfilling = backfilling,
-        chunks = chunks,
-        lastSyncAtSec = lastSyncAt,
-        historySyncExperimental = historySyncExperimental,
-        nowSec = System.currentTimeMillis() / 1000L,
-        pagesBehind = pagesBehind,
-    )
     // Offered only when there is an action to run and no scan already running, the same rule the
     // Settings and Live buttons follow. `Syncing` deliberately keeps its tap: a sync in flight is not
     // a scan in flight, and asking to reconnect mid-backfill is a reasonable thing to want.
@@ -2735,10 +2714,13 @@ private fun SyncStatusChip(
             Icons.Filled.Check, state.agoText, Palette.textSecondary,
             uiString(R.string.l10n_today_screen_sync_chip_synced_desc_4d255944, state.agoText),
             onClick = tap)
-        SyncChipState.ExperimentalLive -> ChipCapsule(
-            Icons.Filled.Check, uiString(R.string.l10n_today_screen_sync_chip_live_98aadb37), Palette.textSecondary,
-            uiString(R.string.l10n_today_screen_sync_chip_experimental_desc_3de06a70),
-            onClick = tap)
+        SyncChipState.Pending -> ChipCapsule(
+            Icons.Filled.Autorenew, "…", Palette.statusWarning,
+            uiString(R.string.l10n_today_screen_pending_sync_cbe01f9e), onClick = tap)
+        SyncChipState.Empty, SyncChipState.Issue -> ChipCapsule(
+            Icons.Filled.Warning, "", Palette.statusWarning,
+            uiString(if (state == SyncChipState.Empty) R.string.today_sync_no_new_history
+                     else R.string.today_sync_check_transfer), onClick = tap)
         SyncChipState.Hidden -> Unit
         // cold start — render nothing; the building-scores note covers it.
     }
@@ -2782,7 +2764,7 @@ private fun ChipCapsule(
             .padding(horizontal = 10.dp),
     ) {
         Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(14.dp))
-        Text(text, style = NoopType.caption, color = tint)
+        if (text.isNotEmpty()) Text(text, style = NoopType.caption, color = tint)
         // #689/#815: the optional secondary line (the backlog figure). Dimmer than the count it follows,
         // because the count is the live thing and this is a fixed sample taken at connect. maxLines = 1
         // with ellipsis so a long localisation cannot push the header cluster off a narrow screen

@@ -1694,6 +1694,8 @@
         <item quantity="one">%1$d página em atraso na ligação</item>
         <item quantity="other">%1$d páginas em atraso na ligação</item>
     </plurals>
+    <string name="today_sync_no_new_history">Sem novos dados da pulseira</string>
+    <string name="today_sync_check_transfer">Verifica a sincronização</string>
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">Histórico da bracelete sincronizado há %1$s</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">Ligada; a sincronização do histórico é experimental nesta bracelete.</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% Carga</string>

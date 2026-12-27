@@ -1549,6 +1549,8 @@
         <item quantity="one">%1$d page de retard à la connexion</item>
         <item quantity="other">%1$d pages de retard à la connexion</item>
     </plurals>
+    <string name="today_sync_no_new_history">Aucune nouvelle donnée du bracelet</string>
+    <string name="today_sync_check_transfer">Vérifier la synchronisation</string>
     <string name="l10n_today_screen_sync_chip_synced_desc_4d255944">Historique du bracelet synchronisé il y a %1$s</string>
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">Connecté ; la synchronisation de l\'historique est expérimentale sur ce bracelet.</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">Charge %1$s%%</string>

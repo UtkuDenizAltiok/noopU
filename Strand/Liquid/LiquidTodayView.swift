@@ -2642,6 +2642,11 @@ struct LiquidTodayView: View {
         if !dataLoaded { withAnimation(.easeIn(duration: 0.4)) { dataLoaded = true } }
         #if DEBUG
         let launchArgs = CommandLine.arguments
+        if simpleMode, !demoScoreOpened, launchArgs.contains("--demo-seed"),
+           launchArgs.contains("--demo-day-guide"), simpleGuidance != nil {
+            demoScoreOpened = true
+            plainGuideTerm = .dayPlan
+        }
         if simpleMode, !demoScoreOpened, let flag = launchArgs.firstIndex(of: "--demo-open-score"),
            flag + 1 < launchArgs.count, let kind = SimpleScoreKind(rawValue: launchArgs[flag + 1]) {
             // Wait for a load that has a score: the first loads run before the history is in.
@@ -3908,9 +3913,12 @@ private extension View {
 private struct LiquidSyncStatusRow: View {
     @EnvironmentObject var live: LiveState
     var body: some View {
-        if live.backfilling {
+        let status = SyncChipState.resolve(live: live)
+        if case .syncing = status {
             row(String(localized: "Strap history"), value: chunks, tone: StrandPalette.accent)
-        } else if let ts = live.lastSyncedAt {
+        } else if let notice = status.notice {
+            row(String(localized: "Strap history"), value: notice, tone: StrandPalette.statusWarning)
+        } else if case .synced = status, let ts = live.lastSyncedAt {
             row(String(localized: "Strap history"),
                 value: String(localized: "Synced \(relativeAgo(ts))"), tone: StrandPalette.textPrimary)
         }
