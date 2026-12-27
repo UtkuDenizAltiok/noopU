@@ -74,6 +74,9 @@ final class TodayResolverEffortScaleTests: XCTestCase {
         for (stored, expected) in [(0.0, "0.0"), (25, "5.3"), (38, "8.0"), (67.68, "14.2"),
                                    (55, "11.6"), (68, "14.3"), (75, "15.8"), (85, "17.9"), (100, "21.0")] {
             XCTAssertEqual(UnitFormatter.effortDisplay(stored, scale: .whoop), expected)
+            XCTAssertEqual(SimpleDayPlan.effortText(stored: stored, scale: .whoop), expected)
+            let projected = UnitFormatter.effortValue(stored, scale: .whoop)
+            XCTAssertEqual(SimpleWeekTexts.number(projected, metric: .effort, scale: .whoop), expected)
         }
     }
 

@@ -287,7 +287,7 @@ private struct SimpleVitalRowView: View {
                     // sizes it shrinks rather than being cut off (rule 10).
                     Text(verbatim: SimpleHealthWords.valueText(row, fahrenheit: fahrenheit) ?? "—")
                         .font(StrandFont.number(17))
-                        .foregroundStyle(row.printedValue == nil ? StrandPalette.textTertiary : StrandPalette.textPrimary)
+                        .foregroundStyle(row.printedValue == nil ? StrandPalette.readingCaption : StrandPalette.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .layoutPriority(1)

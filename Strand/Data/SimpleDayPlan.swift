@@ -139,8 +139,8 @@ enum SimpleDayPlan {
     /// Today's Effort as the Effort ring prints it: whole numbers on 0–100, one decimal on 0–21. The same
     /// two expressions as the ring's `CountUpNumber`, so "So far 23" always matches the ring's 23.
     static func effortText(stored: Double, scale: EffortScale) -> String {
-        let value = UnitFormatter.effortValue(stored, scale: scale)
-        return scale == .whoop ? String(format: "%.1f", value) : "\(Int(value.rounded()))"
+        if scale == .whoop { return UnitFormatter.effortDisplay(stored, scale: scale) }
+        return "\(Int(stored.rounded()))"
     }
 
     /// Where today's Effort sits against the range, judged on the number as printed (`effortText`), so a

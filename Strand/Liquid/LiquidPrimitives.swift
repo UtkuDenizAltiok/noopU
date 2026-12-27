@@ -573,11 +573,16 @@ struct LiquidScoreGauge: View {
     /// Optional caption under the number (nil = Home hero: number only).
     var captionText: String? = nil
     var numberColor: Color = StrandPalette.textPrimary
-    var captionColor: Color = StrandPalette.textTertiary
+    var captionColor: Color = StrandPalette.readingCaption
     /// Forwarded to `LiquidVessel` so a gauge inside a link still splashes AND still navigates (#1995).
     var tapPassesThrough: Bool = false
 
     @State private var shown: Double = 0
+
+    // The unrounded value drives the arc. VoiceOver and the centre use the same display rule.
+    static func displayValue(_ projected: Double, maxValue: Double, decimals: Int) -> Double {
+        maxValue == 21 && decimals == 1 ? UnitFormatter.roundedEffortTenth(projected) : projected
+    }
 
     private var frac: Double? { score.map { max(0, min(1, $0 / maxValue)) } }
     private var centerFont: Font { StrandFont.rounded(diameter * 26 / Self.homeHeroDiameter) }
@@ -591,7 +596,8 @@ struct LiquidScoreGauge: View {
             VStack(spacing: captionText == nil ? 0 : 1) {
                 Group {
                     if score != nil {
-                        CountUpNumber(value: shown, font: centerFont, decimals: decimals)
+                        CountUpNumber(value: Self.displayValue(shown, maxValue: maxValue, decimals: decimals),
+                                      font: centerFont, decimals: decimals)
                     } else {
                         Text("–").font(centerFont)
                     }

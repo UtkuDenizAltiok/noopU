@@ -73,7 +73,7 @@ struct SimpleTrendFooter: View {
         switch tone {
         case .good: return StrandPalette.statusPositive
         case .worthWatching: return StrandPalette.statusWarning
-        case .plain: return StrandPalette.textTertiary
+        case .plain: return StrandPalette.readingCaption
         }
     }
 
@@ -126,8 +126,8 @@ enum SimpleWeekTexts {
     static func chip(_ chip: SimpleWeekRules.Chip, metric: WeeklyMetric, scale: EffortScale) -> (text: String, colour: Color)? {
         switch chip {
         case .none: return nil
-        case .tooFewDays: return (String(localized: "Too few days to compare"), StrandPalette.textTertiary)
-        case .same: return (String(localized: "Same as last week"), StrandPalette.textTertiary)
+        case .tooFewDays: return (String(localized: "Too few days to compare"), StrandPalette.readingCaption)
+        case .same: return (String(localized: "Same as last week"), StrandPalette.readingCaption)
         case let .higher(amount, tone):
             return (String(localized: "\(number(amount, metric: metric, scale: scale)) higher than last week"), colour(tone))
         case let .lower(amount, tone):
@@ -139,13 +139,13 @@ enum SimpleWeekTexts {
         switch tone {
         case .good: return StrandPalette.statusPositive
         case .worthWatching: return StrandPalette.statusWarning
-        case .plain: return StrandPalette.textTertiary
+        case .plain: return StrandPalette.readingCaption
         }
     }
 
     /// A weekly figure as the gauges print it: one decimal for Effort on 0–21, whole numbers otherwise.
     static func number(_ value: Double, metric: WeeklyMetric, scale: EffortScale) -> String {
-        metric == .effort && scale == .whoop ? String(format: "%.1f", value) : "\(Int(value.rounded()))"
+        metric == .effort && scale == .whoop ? String(format: "%.1f", UnitFormatter.roundedEffortTenth(value)) : "\(Int(value.rounded()))"
     }
 
     static func line(_ line: SimpleWeekRules.Line, scale: EffortScale) -> String {
@@ -249,7 +249,7 @@ struct SimpleWorkoutWeekCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.space2) {
                     Image(systemName: met ? "checkmark.circle.fill" : "circle.dashed")
                         .font(StrandFont.footnote.weight(.semibold))
-                        .foregroundStyle(met ? StrandPalette.statusPositive : StrandPalette.textTertiary)
+                        .foregroundStyle(met ? StrandPalette.statusPositive : StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                     Text(met
                          ? String(localized: "Your workouts reached about \(reached) minutes, counting each vigorous minute twice: you met the guideline.")

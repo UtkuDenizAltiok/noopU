@@ -725,7 +725,7 @@ struct SimpleScoreWeekBars: View {
                             .foregroundStyle(bar.highlighted ? StrandPalette.textPrimary : StrandPalette.textSecondary)
                         Text(verbatim: bar.label)
                             .font(StrandFont.caption)
-                            .foregroundStyle(bar.highlighted ? StrandPalette.textPrimary : StrandPalette.textTertiary)
+                            .foregroundStyle(bar.highlighted ? StrandPalette.textPrimary : StrandPalette.readingCaption)
                     }
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)

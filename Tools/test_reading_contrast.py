@@ -50,6 +50,12 @@ class CaptionContrastTests(unittest.TestCase):
                     self.assertIn(ink, pairs)
                     self.assertGreaterEqual(ratio(pairs[ink][scheme], pairs["surface"][scheme]), 4.5)
 
+    def test_iphone_score_labels_use_the_tested_ink(self):
+        view = (ROOT / "Strand/Liquid/LiquidTodayView.swift").read_text().split("struct HeroScoreCell:")[1]
+        for caption in ("caption", "subcaption"):
+            block = view.split("Text(" + caption + ")", 1)[1].split(".lineLimit", 1)[0]
+            self.assertIn("StrandPalette.readingCaption", block)
+
     def test_apple_reading_captions(self):
         source = (DESIGN / "NoopVisualStyle.swift").read_text()
         for mode in ["light", "dark"]:

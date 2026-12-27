@@ -789,7 +789,7 @@ struct LiquidTodayView: View {
                         )))
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
@@ -894,7 +894,7 @@ struct LiquidTodayView: View {
         VStack(spacing: 8) {
             HStack {
                 Text("YOUR CARDS").font(StrandFont.overline).tracking(1.6)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                 Spacer()
                 Button { customizationDestination = .yourCards } label: {
                     // #492 item 4 parity: unify the Your Cards / Key Metrics edit affordance to "EDIT" across
@@ -970,13 +970,13 @@ struct LiquidTodayView: View {
                         // rate, so early morning is empty by construction rather than by failure.
                         Text("Calibrating")
                             .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                     }
                     if let maskedCaption = stressActivityMaskedHoursCaption(hostedStressActivityMaskedHours) {
                         Text(maskedCaption)
                             .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -1045,7 +1045,7 @@ struct LiquidTodayView: View {
             SectionHeader("Stages vs typical", overline: "Last night")
             Text("Not enough nights yet.")
                 .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                 .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
         }
@@ -1059,7 +1059,7 @@ struct LiquidTodayView: View {
             SectionHeader("Night detail", overline: "Metrics")
             Text("Not enough nights yet.")
                 .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                 .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
         }
@@ -1073,7 +1073,7 @@ struct LiquidTodayView: View {
             SectionHeader("Sleep-debt ledger", overline: "Last 14 nights")
             Text("Not enough nights yet.")
                 .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                 .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
         }
@@ -1087,7 +1087,7 @@ struct LiquidTodayView: View {
             SectionHeader("Hours vs Needed", overline: "Sleep")
             Text("Not enough nights yet.")
                 .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                 .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
         }
@@ -1101,7 +1101,7 @@ struct LiquidTodayView: View {
             SectionHeader("Consistency", overline: "Sleep")
             Text("Not enough nights yet.")
                 .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .frame(maxWidth: .infinity, minHeight: 60, alignment: .center)
                 .background(NoopPanelSurface(tint: StrandPalette.restColor, cornerRadius: 12))
         }
@@ -1261,12 +1261,12 @@ struct LiquidTodayView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title.uppercased()).font(StrandFont.overlineScaled(11)).tracking(1.0)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text(sub).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                    Text(sub).font(StrandFont.caption).foregroundStyle(StrandPalette.readingCaption)
                 }
                 Spacer(minLength: 8)
                 Text(value).font(StrandFont.number(17)).foregroundStyle(StrandPalette.textPrimary)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
@@ -1325,7 +1325,7 @@ struct LiquidTodayView: View {
                                  ? String(localized: "hide")
                                  : String(localized: "show"))
                                 .font(StrandFont.caption)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                         }
                         // While the baseline calibrates, the honest "N of 4 nights" progress replaces the
                         // readiness one-liner here — the same swap classic makes (`calibrationDetail ??
@@ -1353,7 +1353,7 @@ struct LiquidTodayView: View {
                                     .accessibilityHidden(true)
                                 Text(note)
                                     .font(StrandFont.footnote)
-                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .foregroundStyle(StrandPalette.readingCaption)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -1385,7 +1385,7 @@ struct LiquidTodayView: View {
                         .foregroundStyle(StrandPalette.textSecondary)
                     Spacer()
                     if let line = vitalsProvenanceLine {
-                        Text(line).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                        Text(line).font(StrandFont.caption).foregroundStyle(StrandPalette.readingCaption)
                     }
                 }
                 // #706/#684: the same trends the HRV / Resting HR / Respiratory dashboard cards push. These
@@ -1440,7 +1440,7 @@ struct LiquidTodayView: View {
             Text(value).font(StrandFont.number(15)).foregroundStyle(StrandPalette.textPrimary)
             if linked {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
         }
     }
@@ -1516,7 +1516,7 @@ struct LiquidTodayView: View {
                         Button { plainGuideTerm = .dayPlan } label: {
                             Image(systemName: "info.circle")
                                 .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("What the numbers mean")
@@ -1564,7 +1564,7 @@ struct LiquidTodayView: View {
                                 .accessibilityHidden(true)
                             Text("No effort counted yet. Effort starts once your heart rate climbs about halfway from your resting rate to your maximum, so a calm day honestly reads near zero.")
                                 .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
+                                .foregroundStyle(StrandPalette.readingCaption)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -1727,7 +1727,7 @@ struct LiquidTodayView: View {
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 16)
@@ -1778,7 +1778,7 @@ struct LiquidTodayView: View {
                     Button { plainGuideTerm = .hrv } label: {
                         Image(systemName: "info.circle")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("What the numbers mean")
@@ -1788,7 +1788,7 @@ struct LiquidTodayView: View {
                          ? NightReadingsCard.note(imported: saved?.imported == true && saved?.value == chargeDisplay.pct)
                          : String(localized: "Charge is built mostly from these overnight readings. Once noopU knows your normal, this shows how each one moved your score."))
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                     vitalRow(String(localized: "Heart-rate variability"), unitText(hrv, "ms"),
                              StrandPalette.metricCyan, fracOver(hrv, 120), route: .metric("hrv"),
@@ -1809,7 +1809,7 @@ struct LiquidTodayView: View {
                     // A carried Charge names its night, so earlier readings are never called last night's.
                     Text(SimpleScorePageView.chargeRowsIntro(carriedDayKey: simpleChargeRowsCarriedDay))
                         .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .fixedSize(horizontal: false, vertical: true)
                     // The readings that moved the score most come first; the rest are one tap away. The bar
                     // scale stays the largest of ALL rows, so expanding never re-scales the rows already shown.
@@ -1904,12 +1904,12 @@ struct LiquidTodayView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                         Text("Every score and reading, explained simply.")
                             .font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .accessibilityHidden(true)
                 }
             }
@@ -2103,7 +2103,7 @@ struct LiquidTodayView: View {
                 Text(label.uppercased())
                     .font(StrandFont.overlineScaled(10))
                     .tracking(1.0)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
             }
@@ -2180,7 +2180,7 @@ struct LiquidTodayView: View {
                 card {
                     Text("No workouts yet")
                         .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -2194,7 +2194,7 @@ struct LiquidTodayView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(WorkoutSource.displaySport(w.sport)).font(StrandFont.number(15))
                             .foregroundStyle(StrandPalette.textPrimary)
-                        Text(workoutSub(w)).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                        Text(workoutSub(w)).font(StrandFont.caption).foregroundStyle(StrandPalette.readingCaption)
                     }
                     Spacer()
                     // Simple mode prints a workout's Effort the way the ring prints the day's (whole numbers
@@ -2221,9 +2221,9 @@ struct LiquidTodayView: View {
                             Text("Synced from").font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                             Spacer()
                             HStack(spacing: 4) {
-                                Text("View sources").font(StrandFont.subhead).foregroundStyle(StrandPalette.textTertiary)
+                                Text("View sources").font(StrandFont.subhead).foregroundStyle(StrandPalette.readingCaption)
                                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .foregroundStyle(StrandPalette.readingCaption)
                             }
                         }
                         LiquidStrapBatteryRow()
@@ -2243,16 +2243,16 @@ struct LiquidTodayView: View {
     /// `guide` (Simple mode only) adds an ⓘ that opens that entry of the plain guide, so the card explains itself.
     private func sectionHead(_ title: String, trailing: String? = nil, guide: PlainGuideTerm? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(LocalizedStringKey(title)).font(StrandFont.overline).tracking(1.6).foregroundStyle(StrandPalette.textTertiary)
+            Text(LocalizedStringKey(title)).font(StrandFont.overline).tracking(1.6).foregroundStyle(StrandPalette.readingCaption)
             Spacer()
             if let trailing {
-                Text(LocalizedStringKey(trailing)).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                Text(LocalizedStringKey(trailing)).font(StrandFont.caption).foregroundStyle(StrandPalette.readingCaption)
             }
             if let guide {
                 Button { plainGuideTerm = guide } label: {
                     Image(systemName: "info.circle")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
+                        .foregroundStyle(StrandPalette.readingCaption)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("What the numbers mean")
@@ -3077,7 +3077,8 @@ private struct HeroScoreCell: View {
     private var spokenScore: String {
         guard let score else { return String(localized: "no data yet") }
         let number = decimals > 0
-            ? String(format: "%.\(decimals)f", locale: AppLanguage.activeLocale, score)
+            ? String(format: "%.\(decimals)f", locale: AppLanguage.activeLocale,
+                     LiquidScoreGauge.displayValue(score, maxValue: maxValue, decimals: decimals))
             : String(Int(score.rounded()))
         return [number, subcaption].compactMap { $0 }.joined(separator: ", ")
     }
@@ -3100,13 +3101,13 @@ private struct HeroScoreCell: View {
                     if let caption {
                         Text(caption)
                             .font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     if let subcaption {
                         Text(subcaption)
                             .font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textTertiary)
+                            .foregroundStyle(StrandPalette.readingCaption)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
@@ -3353,7 +3354,7 @@ private struct LiquidLiveHR: View {
             }
             Text(subtitle)
                 .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
             if series.count >= 2 {
                 ZStack {
                     LiquidHeartRateGrid()
@@ -3393,7 +3394,7 @@ private struct LiquidLiveHR: View {
                      ? String(localized: "Waiting for a live heartbeat…")
                      : String(localized: "Connect your strap to see live heart rate"))
                     .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 24)
             }
@@ -3411,7 +3412,7 @@ private struct LiquidLiveHR: View {
 
     private func stat(_ label: String, _ v: Double?) -> some View {
         HStack(spacing: 5) {
-            Text(label).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+            Text(label).font(StrandFont.caption).foregroundStyle(StrandPalette.readingCaption)
             Text(v.map { String(Int($0.rounded())) } ?? "–")
                 .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textSecondary)
         }

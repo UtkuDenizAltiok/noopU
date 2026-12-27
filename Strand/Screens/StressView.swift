@@ -755,7 +755,7 @@ struct StressView: View {
         // the pill only for a non-nil delta, so nil is already the way to say nothing here.
         if delta == nil {
             deltaText = nil
-            deltaColor = StrandPalette.textTertiary
+            deltaColor = StrandPalette.readingCaption
         } else if let delta, abs(delta) >= 0.5 {
             let up = delta > 0
             let isStressful = (up == higherIsStress)
@@ -763,7 +763,7 @@ struct StressView: View {
             deltaColor = isStressful ? StrandPalette.statusWarning : StrandPalette.statusPositive
         } else {
             deltaText = String(localized: "at baseline")
-            deltaColor = StrandPalette.textTertiary
+            deltaColor = StrandPalette.readingCaption
         }
         return StatTile(
             label: label,
