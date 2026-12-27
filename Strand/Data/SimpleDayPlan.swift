@@ -23,7 +23,7 @@ enum SimpleDayPlan {
         enum Action { case push, normal, easy, rest, byFeel }
         enum Reason: Equatable {
             case lessVariation, moreVariation, usualVariation, higherPulse, lowerPulse, usualPulse
-            case breathing, heavierWeek, lighterWeek, similarDays, lowCharge, mixed
+            case breathing, heavierWeek, lowCharge, mixed
         }
         let action: Action
         let reasons: [Reason]
@@ -51,10 +51,10 @@ enum SimpleDayPlan {
             case "hrv": return .lessVariation
             case "rhr": return .higherPulse
             case "respRate": return .breathing
-            case "monotony": return .similarDays
             case "acwr":
-                guard let ratio = read.acwr else { return signal.flag == .bad ? .heavierWeek : nil }
-                return ratio < 1 ? .lighterWeek : .heavierWeek
+                // A lighter week or little day-to-day variation is descriptive context.
+                // Neither alone warrants a new caution or hiding a compatible range.
+                return signal.flag == .bad || (read.acwr ?? 0) > 1 ? .heavierWeek : nil
             default: return nil
             }
         }

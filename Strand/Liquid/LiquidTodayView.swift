@@ -4057,8 +4057,6 @@ private extension SimpleDayPlan.Guidance {
             case .usualPulse: return String(localized: "Your resting heart rate was close to your usual level.")
             case .breathing: return String(localized: "You breathed faster than usual during sleep.")
             case .heavierWeek: return String(localized: "Your effort over the last seven days was higher than usual.")
-            case .lighterWeek: return String(localized: "Your effort over the last seven days was lower than usual.")
-            case .similarDays: return String(localized: "Your effort was similar each day over the last week.")
             case .lowCharge: return String(localized: "Your Charge is low today.")
             case .mixed: return String(localized: "Your overnight readings look good, but your Charge is moderate.")
             }

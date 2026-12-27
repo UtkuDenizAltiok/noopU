@@ -249,7 +249,8 @@ enum PlainGuideTerm: String, CaseIterable, Identifiable {
         case .sleepStages:
             return String(localized: "Light sleep fills most of the night. Deep sleep is the most physically restoring and comes mostly early in the night. REM is dreaming sleep and comes more toward morning. Short wake-ups are normal. The strap estimates stages from heart rate and movement, so treat them as a guide, not a lab result.")
         case .dayPlan:
-            return String(localized: "The headline of Your day and the sentence under it weigh your heart-rate variability, resting heart rate and breathing against your normal, plus how quickly your training has built up. The suggested Effort range comes from your Charge: a high Charge suggests a hard day, a middle one a moderate day, and a low one an easy day. The bar shows the range and how far today's Effort has got. It's a rule of thumb, not a target you must hit. The range is left out when today's Charge isn't ready yet, or when your Charge and your other signals point different ways; then go by the sentence.")
+            return String(localized: "Readiness compares your overnight readings with the previous 30 days. Charge uses a shorter window of 21 days, so the two comparisons can differ. The training figures compare average daily Effort over seven days with the longer period shown.")
+                + "\n\n" + String(localized: "Charge suggests an easy, moderate or hard day. The bar shows your progress. If Charge is missing or the readings disagree, the range stays hidden. Go by how you feel.")
         case .activity:
             return String(localized: "Steps come from your strap or, if connected, Apple Health. Active calories are the energy you burn by moving, on top of what your body uses at rest, so they are far fewer than a whole day's calories. Both are estimates. Each bar is full at your usual day, the middle of your last 30 days, so a full bar means an ordinary day for you, not a goal. For health, more steps help up to about 8,000 to 10,000 a day for adults under 60, and 6,000 to 8,000 from 60; past that the benefit levels off.")
         case .stress:
@@ -460,6 +461,10 @@ struct PlainGuideView: View {
                                 VStack(alignment: .leading) {
                                     Text(TodayView.readinessSignalLabel(signal.key))
                                         .font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
+                                    if signal.key == "monotony" {
+                                        Text("Similar effort each day this week")
+                                            .font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
+                                    }
                                     Text(evidence)
                                         .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textPrimary)
                                         .fixedSize(horizontal: false, vertical: true)

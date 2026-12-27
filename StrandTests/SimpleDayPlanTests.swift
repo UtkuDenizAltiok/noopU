@@ -25,6 +25,16 @@ final class SimpleDayPlanTests: XCTestCase {
                        Plan(action: .normal, reasons: [.usualPulse]))
         XCTAssertEqual(SimpleDayPlan.guidance(usual, todaysCharge: 20),
                        Plan(action: .easy, reasons: [.lowCharge]))
+        // A steady week describes load. It cannot by itself warrant a lighter day.
+        let steady = fixture(.balanced, [("hrv", .neutral), ("rhr", .good),
+                                         ("acwr", .good), ("monotony", .watch)])
+        XCTAssertEqual(SimpleDayPlan.guidance(steady, todaysCharge: 51),
+                       Plan(action: .normal, reasons: [.lowerPulse]))
+        let lighter = Read.Readiness(level: .balanced, headline: "", summary: "",
+                                     signals: fixture(.balanced, [("rhr", .neutral), ("acwr", .watch)]).signals,
+                                     acwr: 0.6, monotony: nil)
+        XCTAssertEqual(SimpleDayPlan.guidance(lighter, todaysCharge: 51),
+                       Plan(action: .normal, reasons: [.usualPulse]))
         let strong = fixture(.primed, [("hrv", .good), ("acwr", .good)])
         XCTAssertEqual(SimpleDayPlan.guidance(strong, todaysCharge: 80),
                        Plan(action: .push, reasons: [.moreVariation]))

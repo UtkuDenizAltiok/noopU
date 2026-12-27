@@ -177,11 +177,11 @@ enum SimpleWeekTexts {
         case .adherence(let adherence):
             switch adherence {
             case .allInside(let days):
-                return String(localized: "Your Effort stayed inside the range suggested for each day's Charge on all \(days) days. Your day on Today suggests the range each morning.")
+                return String(localized: "Your Effort was within the range for your Charge on all \(days) days.")
             case let .above(days, of):
-                return String(localized: "On \(days) of \(of) days your Effort went above the range suggested for that day's Charge. Your day on Today suggests the range each morning.")
+                return String(localized: "On \(days) of \(of) days your Effort was above the range for that day’s Charge.")
             case let .below(days, of):
-                return String(localized: "On \(days) of \(of) days your Effort stayed below the range suggested for that day's Charge: energy to spare. Your day on Today suggests the range each morning.")
+                return String(localized: "On \(days) of \(of) days your Effort was below the range for that day’s Charge.")
             }
         case .earlyInWeek(let days):
             return days == 1
