@@ -478,6 +478,9 @@ class WhoopRepository(
     },
 ) {
 
+    /** Separates process-local stress results when a restored database has identical timestamps. */
+    internal val stressCacheScope = java.util.UUID.randomUUID().toString()
+
     /** Transaction boundary injected so repository writes remain testable without a Room runtime. */
     interface Transactor {
         suspend fun <R> run(block: suspend () -> R): R

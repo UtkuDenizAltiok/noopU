@@ -1,6 +1,7 @@
 package com.noop.widget
 
 import com.noop.data.HrSample
+import com.noop.ui.StressLensCache
 import com.noop.data.PairedDeviceRow
 import com.noop.data.WhoopDao
 import com.noop.data.WhoopRepository
@@ -9,6 +10,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -19,13 +21,17 @@ class StressWidgetUnionCacheTest {
     private val now = Instant.parse("2026-10-01T12:00:00Z").epochSecond
     private val active = "whoop-active"
 
-    @Before fun reset() = StressWidgetProducer.resetForTest()
+    @Before fun reset() {
+        StressWidgetProducer.resetForTest()
+        StressLensCache.clear()
+    }
 
     private class Data {
         val rows = mutableMapOf<String, List<HrSample>>()
         val registered = mutableListOf<String>()
         val rowReads = mutableListOf<String>()
         val extra = mutableMapOf<String, String>()
+        var historyChecks = 0
 
         private fun device(id: String) = PairedDeviceRow(
             id = id, brand = "WHOOP", model = "4.0", nickname = null,
@@ -39,12 +45,20 @@ class StressWidgetUnionCacheTest {
             ) { _, method, args ->
                 when (method.name) {
                     "pairedDevices" -> registered.map(::device)
-                    "stressSourceFingerprint", "hrSamples" -> {
+                    "pairedDevice" -> device(args[0] as String)
+                    "hasWhoop5RrSource", "hasWhoop4HistoricalRrSource" -> false
+                    "activeDeviceId" -> null
+                    "gravitySamples", "whoop4RrIntervals", "rrIntervals" -> emptyList<Any>()
+                    "stressSourceFingerprint", "hrSeriesFingerprint", "hrSamples" -> {
                         val id = args[0] as String
                         val from = args[1] as Long
                         val to = args[2] as Long
                         val samples = rows[id].orEmpty().filter { it.ts in from..to }
                         when (method.name) {
+                            "hrSeriesFingerprint" -> {
+                                historyChecks++
+                                "${samples.size}:${samples.maxOfOrNull { it.ts } ?: 0L}:0:0"
+                            }
                             "stressSourceFingerprint" -> "${samples.size}:${samples.maxOfOrNull { it.ts } ?: 0L}:0:0:" +
                                 (extra[id] ?: "0:0:0:0")
                             else -> { rowReads += id; samples }
@@ -136,9 +150,47 @@ class StressWidgetUnionCacheTest {
         assertNotNull(curve(data))
         assertNotNull(curve(data, personal = true))
         assertTrue(data.rowReads.isEmpty())
+        assertEquals(0, data.historyChecks)
         data.rows["my-whoop"] = listOf(HrSample("my-whoop", now - 60, 65))
         assertNotNull(curve(data))
         assertNotNull(curve(data, personal = true))
         assertEquals(listOf(active, "my-whoop", active, "my-whoop"), data.rowReads)
+    }
+
+    @Test fun personalCurveTracksHistoryCalendarAndStore() {
+        fun samples(back: Int, bpm: Int) = List(600) { HrSample(active, now - 3600L - back * 86400L + it, bpm) }
+        val data = Data()
+        data.rows[active] = samples(0, 84)
+        val plain = requireNotNull(curve(data))
+        assertTrue(plain.points.any { it.level != null })
+        assertEquals(0, data.historyChecks)
+        assertEquals(plain, curve(data, personal = true))
+        data.rows[active] = samples(0, 84) + (1..5).flatMap { samples(it, 62) }
+        val warm = requireNotNull(curve(data, personal = true))
+        assertEquals(plain, curve(data))
+        data.rowReads.clear()
+        assertEquals(warm, curve(data, personal = true))
+        assertTrue("an unchanged history needs only the indexed check", data.rowReads.isEmpty())
+        reset()
+        val fresh = requireNotNull(curve(data, personal = true))
+        assertNotEquals("the test must actually cross the calibration threshold", plain, fresh)
+        assertEquals(fresh, warm)
+
+        val other = Data()
+        other.rows[active] = samples(0, 84) + (1..5).flatMap { samples(it, 89) }
+        val swapped = requireNotNull(curve(other, personal = true))
+        reset()
+        val reopened = requireNotNull(curve(other, personal = true))
+        assertNotEquals("same timestamps, different history", fresh, reopened)
+        assertEquals(reopened, swapped)
+
+        fun shifted() = runBlocking {
+            requireNotNull(StressWidgetProducer.todayCurve(other.repo, active, true, now, ZoneId.of("+05:45")))
+        }
+        val afterTravel = shifted()
+        reset()
+        val recalculated = shifted()
+        assertNotEquals(reopened.points.map { it.ts }, recalculated.points.map { it.ts })
+        assertEquals(recalculated, afterTravel)
     }
 }

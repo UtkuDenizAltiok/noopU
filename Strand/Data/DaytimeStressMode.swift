@@ -33,8 +33,9 @@ final class StressLensCache {
 
     /// The lens for `candidate`, folding through `fold` only if neither a stored answer nor an in-flight one
     /// already matches.
-    func resolve(_ candidate: String,
+    func resolve(_ candidate: String?,
                  fold: @escaping () async -> DaytimeStress.ScoringMode) async -> DaytimeStress.ScoringMode {
+        guard let candidate else { return await fold() }
         if let mode, key == candidate { return mode }
         if let inFlight, inFlight.key == candidate { return await inFlight.task.value }
         let task = Task { @MainActor in await fold() }
@@ -63,12 +64,9 @@ final class StressLensCache {
 enum DaytimeStressMode {
     private static let baselineHistoryDays = 30
 
+    /// Today and the baseline resolver share this one indexed history check.
     @MainActor
-    static func selected(repo: Repository, startOfToday: Date,
-                         calendar: Calendar = .current,
-                         personalBaseline: Bool) async -> DaytimeStress.ScoringMode {
-        guard personalBaseline else { return .dayRelative }
-
+    static func historyKey(repo: Repository, startOfToday: Date, calendar: Calendar) async -> String? {
         // One cheap fingerprint over the whole past-30-day span, then the memo. The span ENDS yesterday, so
         // today's incoming heart rate cannot invalidate it and the lens stays warm for the day. Anchored the
         // same way each day window is, so a midnight clock shift cannot put the span an hour out.
@@ -76,8 +74,19 @@ enum DaytimeStressMode {
             .map { calendar.startOfDay(for: $0) } ?? startOfToday
         let spanEnd = Int(calendar.startOfDay(for: startOfToday).timeIntervalSince1970) - 1
         let fingerprint = await repo.hrFingerprintUnion(from: Int(spanStart.timeIntervalSince1970), to: spanEnd)
-        let cacheKey = "\(repo.deviceId)|\(Int(calendar.startOfDay(for: startOfToday).timeIntervalSince1970))"
-            + "|\(TimeZone.current.identifier)|\(fingerprint)"
+        guard !fingerprint.isEmpty else { return nil }
+        return "\(repo.stressCacheScope)|\(repo.deviceId)|\(spanEnd)|\(calendar.timeZone.identifier)|\(fingerprint)"
+    }
+
+    @MainActor
+    static func selected(repo: Repository, startOfToday: Date,
+                         calendar: Calendar = .current,
+                         personalBaseline: Bool,
+                         checkedHistory: String? = nil) async -> DaytimeStress.ScoringMode {
+        guard personalBaseline else { return .dayRelative }
+        let cacheKey: String?
+        if let checkedHistory { cacheKey = checkedHistory }
+        else { cacheKey = await historyKey(repo: repo, startOfToday: startOfToday, calendar: calendar) }
         return await StressLensCache.shared.resolve(cacheKey) {
             var aggregates: [(hr: Double?, rmssd: Double?)] = []
             aggregates.reserveCapacity(baselineHistoryDays)
@@ -95,7 +104,7 @@ enum DaytimeStressMode {
                     .map({ calendar.startOfDay(for: $0) }) else { continue }
                 let from = Int(dayStart.timeIntervalSince1970)
                 let to = Int(dayEnd.timeIntervalSince1970) - 1
-                let dayTz = TimeZone.current.secondsFromGMT(for: dayStart)
+                let dayTz = calendar.timeZone.secondsFromGMT(for: dayStart)
                 let dayHR = await repo.hrSamples(from: from, to: to, limit: 200_000)
                 guard !dayHR.isEmpty else { continue }
                 // The live baseline scores HR only while the RMSSD term is disabled. Skip the

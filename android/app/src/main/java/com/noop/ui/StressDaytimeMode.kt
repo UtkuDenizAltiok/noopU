@@ -78,6 +78,22 @@ internal object StressLensCache {
     }
 }
 
+private const val baselineHistoryDays = 30
+
+/** Indexed check for personal curves with enough heart data today. The last day is yesterday.
+ *  A historical import can change the reference even when no new sample arrived today. */
+internal suspend fun personalStressHistoryKey(
+    repo: WhoopRepository,
+    deviceId: String,
+    todayLocalDay: LocalDate,
+    zone: ZoneId,
+): String {
+    val spanFrom = stressLocalDayWindow(todayLocalDay.minusDays(baselineHistoryDays.toLong()), zone).fromEpochSecond
+    val spanTo = stressLocalDayWindow(todayLocalDay.minusDays(1L), zone).toEpochSecondInclusive
+    return "${repo.stressCacheScope}|$deviceId|$todayLocalDay|$zone|" +
+        repo.hrUnionFingerprint(deviceId, spanFrom, spanTo)
+}
+
 /**
  * The one foreground-surface resolver for daytime-stress scoring.
  *
@@ -93,17 +109,11 @@ internal suspend fun selectedDaytimeStressMode(
     todayLocalDay: LocalDate,
     zone: ZoneId,
     personalBaseline: Boolean,
+    checkedHistory: String? = null,
 ): DaytimeStress.ScoringMode {
     if (!personalBaseline) return DaytimeStress.ScoringMode.DayRelative
 
-    val baselineHistoryDays = 30
-    // One cheap fingerprint over the whole past-30-day span, then the memo. The span ENDS yesterday, so
-    // today's incoming heart rate cannot invalidate it and the lens stays warm for the day. See
-    // [StressLensCache].
-    val spanFrom = stressLocalDayWindow(todayLocalDay.minusDays(baselineHistoryDays.toLong()), zone).fromEpochSecond
-    val spanTo = stressLocalDayWindow(todayLocalDay.minusDays(1L), zone).toEpochSecondInclusive
-    val cacheKey = "$deviceId|$todayLocalDay|$zone|" +
-        repo.hrUnionFingerprint(deviceId, spanFrom, spanTo)
+    val cacheKey = checkedHistory ?: personalStressHistoryKey(repo, deviceId, todayLocalDay, zone)
     return StressLensCache.resolve(cacheKey) {
         val aggregates = ArrayList<DaytimeBaselines.DayAggregate>(baselineHistoryDays)
         // Oldest -> newest so the EWMA fold replays history in order. Reduce each day immediately: the

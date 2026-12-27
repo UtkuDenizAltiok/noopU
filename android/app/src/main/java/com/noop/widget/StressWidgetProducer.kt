@@ -2,6 +2,7 @@ package com.noop.widget
 
 import com.noop.analytics.DaytimeStress
 import com.noop.data.WhoopRepository
+import com.noop.ui.personalStressHistoryKey
 import com.noop.ui.selectedDaytimeStressMode
 import com.noop.ui.stressLocalDayWindowContaining
 import java.time.Instant
@@ -21,7 +22,7 @@ import kotlinx.coroutines.withContext
  * So nothing is read until [WhoopRepository.stressInputFingerprint] says today's stress inputs actually
  * moved. That fingerprint is a COUNT and a MAX per source over indexed columns: no rows, no decode.
  * On an idle tick, which is almost every tick, this costs only those aggregates and returns the previous
- * curve. Stress is scored hourly, so even a busy day recomputes about as often as it has new hours.
+ * curve. A personal foreground curve also checks its history with the same two indexed aggregates.
  *
  * SCORING MODE. Background callers keep the DayRelative default: resolving the personal lens reads
  * trailing days of heart rate, a cost a foreground screen can afford and an unprompted tick cannot.
@@ -46,7 +47,7 @@ internal object StressWidgetProducer {
     private data class Memo(
         val fingerprint: String,
         val day: Long,
-        val personalBaseline: Boolean,
+        val history: String?,
         val points: List<StressPoint>,
         val activityMaskedHours: Int,
     )
@@ -162,7 +163,9 @@ internal object StressWidgetProducer {
             val day = window.day.toEpochDay()
             val from = window.fromEpochSecond
 
-            val fingerprint = repo.stressInputFingerprint(deviceId, from, nowSeconds)
+            val tzOffsetSeconds = zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong()
+            val fingerprint = "${repo.stressCacheScope}|$zone|$from|$tzOffsetSeconds|" +
+                repo.stressInputFingerprint(deviceId, from, nowSeconds)
             // Fingerprint the same source union that hrSamplesUnion reads: a backfill under an archived
             // strap or canonical import must invalidate the curve even when the active strap is idle.
             // The source ids are part of the witness, so switching active sources cannot replay a
@@ -175,7 +178,12 @@ internal object StressWidgetProducer {
             val memoHit = memos[personalBaseline]?.takeIf {
                 it.day == day && it.fingerprint == fingerprint
             }
-            if (memoHit != null) {
+            // Only a personal curve with enough HR for scoring depends on previous days.
+            // Even a day-relative fallback can graduate to personal after a late import.
+            var history = memoHit?.history?.let {
+                personalStressHistoryKey(repo, deviceId, window.day, zone)
+            }
+            if (memoHit != null && history == memoHit.history) {
                 return@runCatching Curve(memoHit.points, day, memoHit.activityMaskedHours)
             }
 
@@ -190,10 +198,11 @@ internal object StressWidgetProducer {
                 // rather than as stress. Empty on hardware or imports without gravity, which degrades
                 // to no masking exactly as the screen does.
                 val gravity = repo.gravitySamplesUnion(deviceId, from, nowSeconds, limit = 200_000)
-                val tzOffsetSeconds =
-                    zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong()
+                if (personalBaseline && history == null) {
+                    history = personalStressHistoryKey(repo, deviceId, window.day, zone)
+                }
                 val mode = selectedDaytimeStressMode(
-                    repo, deviceId, window.day, zone, personalBaseline,
+                    repo, deviceId, window.day, zone, personalBaseline, history,
                 )
                 DaytimeStress.analyze(
                     hr, rr, gravity, tzOffsetSeconds, mode,
@@ -213,7 +222,7 @@ internal object StressWidgetProducer {
 
             memos = memos + (
                 personalBaseline to Memo(
-                    fingerprint, day, personalBaseline, points, result.activityMaskedHours,
+                    fingerprint, day, history, points, result.activityMaskedHours,
                 )
             )
             Curve(points, day, result.activityMaskedHours)

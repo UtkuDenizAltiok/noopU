@@ -28,7 +28,7 @@ enum StressDayCurve {
     private struct Memo {
         let fingerprint: String
         let day: Int
-        let personalBaseline: Bool
+        let history: String?
         let result: DaytimeStress.Result
     }
 
@@ -70,15 +70,21 @@ enum StressDayCurve {
         // rather than "unchanged": nil here is the same refusal the summed witness returned.
         let source = repo.deviceId
         let sequence = repo.refreshSeq
-        let fingerprint = await repo.stressInputFingerprint(from: from, to: to)
-        guard !fingerprint.isEmpty, source == repo.deviceId, sequence == repo.refreshSeq else { return nil }
-        // Same day, same heart rate: nothing can have changed the score, so nothing is read. The day is
-        // part of the check because a fingerprint that happened to match across midnight would otherwise
-        // serve yesterday's curve as today's.
-        // Foreground Today and the widget publisher can call in either order. Include the requested
-        // lens so an unchanged HR fingerprint can never replay one surface's result into the other.
+        let inputs = await repo.stressInputFingerprint(from: from, to: to)
+        guard !inputs.isEmpty, source == repo.deviceId, sequence == repo.refreshSeq else { return nil }
+        let scope = repo.stressCacheScope
+        let tz = calendar.timeZone.secondsFromGMT(for: now)
+        let fingerprint = "\(scope)|\(calendar.timeZone.identifier)|\(from)|\(tz)|\(inputs)"
+        var history: String?
         if let memo = memos[personalBaseline], memo.day == day, memo.fingerprint == fingerprint {
-            return (memo.result, day)
+            // A late import can unlock the personal reference while today's samples stay fixed.
+            // Only a personal curve with enough HR today needs this additional indexed check.
+            if memo.history != nil {
+                history = await DaytimeStressMode.historyKey(repo: repo, startOfToday: startOfDay, calendar: calendar)
+                guard history != nil, source == repo.deviceId, sequence == repo.refreshSeq,
+                      scope == repo.stressCacheScope, !Task.isCancelled else { return nil }
+            }
+            if history == memo.history { return (memo.result, day) }
         }
 
         let hr = await repo.hrSamples(from: from, to: to, limit: 200_000)
@@ -89,12 +95,16 @@ enum StressDayCurve {
             // than as stress. Empty on hardware or imports without gravity, which degrades to no masking
             // exactly as the screen does.
             let gravity = await repo.gravitySamplesUnion(from: from, to: to, limit: 200_000)
-            let tz = calendar.timeZone.secondsFromGMT(for: now)
+            if personalBaseline && history == nil {
+                history = await DaytimeStressMode.historyKey(repo: repo, startOfToday: startOfDay, calendar: calendar)
+                guard history != nil else { return nil }
+            }
             let mode = await DaytimeStressMode.selected(
                 repo: repo,
                 startOfToday: startOfDay,
                 calendar: calendar,
-                personalBaseline: personalBaseline
+                personalBaseline: personalBaseline,
+                checkedHistory: history
             )
             // Scored OFF the main actor. `Repository` is `@MainActor`, so without this hop a day's worth
             // of hours would be bucketed and averaged on the main thread — and unlike the Stress screen,
@@ -121,9 +131,10 @@ enum StressDayCurve {
         }
         // Too little signal leaves an EMPTY result, which is a real answer about today rather than a
         // refusal: a reader should drop yesterday's line rather than keep drawing it.
-        guard !Task.isCancelled, source == repo.deviceId, sequence == repo.refreshSeq else { return nil }
+        guard !Task.isCancelled, source == repo.deviceId, sequence == repo.refreshSeq,
+              scope == repo.stressCacheScope else { return nil }
         memos[personalBaseline] = Memo(fingerprint: fingerprint, day: day,
-                                       personalBaseline: personalBaseline, result: scored)
+                                       history: history, result: scored)
         return (scored, day)
     }
 

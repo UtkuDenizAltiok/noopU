@@ -178,7 +178,12 @@ final class Repository: ObservableObject {
     /// hypnogram) instead of the generic "On-device", and flag the split as the ring's RAW on-device stages.
     /// Not a stored value and never crosses `.noopbak`, so no Android twin is required.
     var activeDeviceIsOura: Bool { DeviceBrandCatalog.isOura(deviceId) }
-    private var store: WhoopStore?
+    // A restored store can have the same IDs and timestamps with different readings.
+    // Only process-local stress caches see this token. It never enters the database.
+    private(set) var stressCacheScope = UUID().uuidString
+    private var store: WhoopStore? {
+        didSet { stressCacheScope = UUID().uuidString }
+    }
 
     /// Daily metrics (recovery/strain/sleep/HRV/RHR…) over the recent window, oldest→newest.
     @Published var days: [DailyMetric] = []

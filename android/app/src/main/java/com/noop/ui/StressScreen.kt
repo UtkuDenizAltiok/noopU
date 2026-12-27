@@ -144,25 +144,38 @@ fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
         // and re-reading produces a result identical to the one already on screen. Indexed counts and latest times cover
         // all three streams, including late motion and beat rows.
         var lastInputFingerprint: String? = null
+        var lastHistory: String? = null
         lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             while (true) {
                 val nowSeconds = System.currentTimeMillis() / 1000L
-                val window = stressLocalDayWindowContaining(nowSeconds, ZoneId.systemDefault())
+                val zone = ZoneId.systemDefault()
+                val window = stressLocalDayWindowContaining(nowSeconds, zone)
+                val offset = zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds
+                val personal = NoopPrefs.stressPersonalBaseline(context)
                 val fingerprint = StressLoadCancellation.read {
-                    vm.repo.stressInputFingerprint(source, window.fromEpochSecond, nowSeconds)
+                    "${vm.repo.stressCacheScope}|$personal|$zone|${window.fromEpochSecond}|$offset|" +
+                        vm.repo.stressInputFingerprint(source, window.fromEpochSecond, nowSeconds)
                 }
+                // Recheck only a previously scorable personal curve. A late import can change
+                // this reference while today's three sensor streams are unchanged.
+                val history = if (fingerprint != null && fingerprint == lastInputFingerprint && lastHistory != null) {
+                    StressLoadCancellation.read { personalStressHistoryKey(vm.repo, source, window.day, zone) }
+                } else null
                 // A failed fingerprint reads as "cannot tell", which loads rather than skips: being
                 // wrong about this costs one pass, being wrong the other way freezes the screen.
-                if (fingerprint == null || fingerprint != lastInputFingerprint) {
+                if (fingerprint == null || fingerprint != lastInputFingerprint || history != lastHistory) {
                     // TWO phases, so the chart is not held behind work it does not use (#2181). The
                     // scoring pass publishes first and the line can draw; the two optional HRV lenses,
                     // which live in their own card and include a Lomb-Scargle periodogram over the whole
                     // day of beats, fill in after. Both phases run on Dispatchers.Default rather than on
                     // the LaunchedEffect's main thread, which is what made this a frozen screen instead
                     // of a slow one.
-                    val personal = NoopPrefs.stressPersonalBaseline(context)
-                    val core = StressLoadCancellation.read { loadDaytimeCore(vm, source, personal) }
-                    if (core != null) lastInputFingerprint = fingerprint
+                    val core = StressLoadCancellation.read {
+                        loadDaytimeCore(vm, source, personal, nowSeconds, zone, history)
+                    }
+                    // A failed pass must be retried even if the following tick sees the old key.
+                    lastInputFingerprint = if (core == null) null else fingerprint
+                    lastHistory = core?.history
                     daytime = core?.daytime ?: DaytimeStress.Result.EMPTY
                     daytimeUsesPersonalBaseline = core?.usesPersonalBaseline == true
                     val beats = core?.rr.orEmpty()
@@ -213,6 +226,7 @@ private data class DaytimeCore(
     val daytime: DaytimeStress.Result,
     val rr: List<RrInterval>,
     val usesPersonalBaseline: Boolean,
+    val history: String? = null,
 )
 
 /**
@@ -236,9 +250,10 @@ private suspend fun loadDaytimeCore(
     vm: AppViewModel,
     source: String,
     personalBaseline: Boolean,
+    nowSeconds: Long,
+    zone: ZoneId,
+    checkedHistory: String?,
 ): DaytimeCore = withContext(Dispatchers.Default) {
-    val nowSeconds = System.currentTimeMillis() / 1000L
-    val zone = ZoneId.systemDefault()
     val todayWindow = stressLocalDayWindowContaining(nowSeconds, zone)
     val from = todayWindow.fromEpochSecond
     val tzOffsetSeconds = zone.rules.getOffset(Instant.ofEpochSecond(nowSeconds)).totalSeconds.toLong()
@@ -256,8 +271,11 @@ private suspend fun loadDaytimeCore(
     // hours (DayRelative, the default). The trailing-history reads happen only past the HR-count guard
     // above and only while the toggle is ON, so the default read is byte-identical to before. Twin of
     // the shared iOS DaytimeStressMode resolver.
+    val history = if (personalBaseline) {
+        checkedHistory ?: personalStressHistoryKey(vm.repo, source, todayWindow.day, zone)
+    } else null
     val mode = selectedDaytimeStressMode(
-        vm.repo, source, todayWindow.day, zone, personalBaseline,
+        vm.repo, source, todayWindow.day, zone, personalBaseline, history,
     )
     // includeTimeline: the SLIDING read, so the screen's line moves in half-hours instead of stepping
     // through whole clock hours (#2144). The scored unit is still a full hour; this only decides how
@@ -275,6 +293,7 @@ private suspend fun loadDaytimeCore(
         daytime,
         rr,
         usesPersonalBaseline = mode is DaytimeStress.ScoringMode.BaselineRelative,
+        history = history,
     )
 }
 
