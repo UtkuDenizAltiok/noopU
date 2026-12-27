@@ -72,7 +72,7 @@ enum SimpleHealthWords {
         case "hrv" where reading.blankedByOverCount:
             return String(localized: "Not shown: the strap counted extra beats that night, so HRV couldn't be measured fairly.")
         case "spo2":
-            return String(localized: "Not measured. NOOP can't work out blood oxygen from the strap itself; it shows here if you import it from WHOOP or Apple Health.")
+            return String(localized: "Not measured. noopU can't work out blood oxygen from the strap itself; it shows here if you import it from WHOOP or Apple Health.")
         case "skin":
             return String(localized: "No reading yet. It needs about 4 nights of wear, or an import from WHOOP.")
         default:
@@ -99,7 +99,7 @@ enum SimpleHealthWords {
     static func lines(_ verdict: SimpleHealthRules.Verdict) -> [String] {
         switch verdict {
         case .noReadings:
-            return [String(localized: "Wear your strap to bed. In the morning NOOP shows your resting heart rate, heart-rate variability (HRV), breathing rate and skin temperature here, and says whether they look normal for you.")]
+            return [String(localized: "Wear your strap to bed. In the morning noopU shows your resting heart rate, heart-rate variability (HRV), breathing rate and skin temperature here, and says whether they look normal for you.")]
         case .allClear(let learning):
             guard let learning else {
                 return [String(localized: "Every reading below is in your normal range.")]
@@ -110,7 +110,7 @@ enum SimpleHealthWords {
             var lines = [namesLine(keys)]
             if let learning { lines.append(learningLine(learning, anyOutside: true)) }
             if cautious {
-                lines.append(String(localized: "One reading off for a night is common. Several off together, or off for a few nights in a row, can be an early sign of illness or strain. Notice how you feel; Your day on Today says how hard to go. NOOP is not a medical device."))
+                lines.append(String(localized: "One reading off for a night is common. Several off together, or off for a few nights in a row, can be an early sign of illness or strain. Notice how you feel; Your day on Today says how hard to go. noopU is not a medical device."))
             }
             return lines
         }
@@ -131,10 +131,10 @@ enum SimpleHealthWords {
         switch learning {
         case .nights(let have, let need):
             return anyOutside
-                ? String(localized: "NOOP is still learning your own normal: \(have) of \(need) nights so far. Until then it uses typical ranges for adults, which don't fit everyone, so a reading outside one is often just how you are.")
-                : String(localized: "NOOP is still learning your own normal: \(have) of \(need) nights so far. After that it compares each reading with you.")
+                ? String(localized: "noopU is still learning your own normal: \(have) of \(need) nights so far. Until then it uses typical ranges for adults, which don't fit everyone, so a reading outside one is often just how you are.")
+                : String(localized: "noopU is still learning your own normal: \(have) of \(need) nights so far. After that it compares each reading with you.")
         case .stale:
-            return String(localized: "You haven't worn the strap at night for a while, so NOOP is using typical adult ranges until your next night of wear.")
+            return String(localized: "You haven't worn the strap at night for a while, so noopU is using typical adult ranges until your next night of wear.")
         }
     }
 }

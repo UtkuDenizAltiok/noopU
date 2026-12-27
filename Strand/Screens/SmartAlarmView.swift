@@ -63,7 +63,7 @@ struct SmartAlarmView: View {
             Button(String(localized: "Open Settings")) { Self.openNotificationSettings() }
             Button(String(localized: "Not now"), role: .cancel) {}
         } message: {
-            Text("Turn on notifications for NOOP in Settings to get your wind-down reminder.")
+            Text("Turn on notifications for noopU in Settings to get your wind-down reminder.")
         }
     }
 
@@ -147,7 +147,7 @@ struct SmartAlarmView: View {
                         Text("A calm nudge \(WindDownNudge.offsetHoursMinutes.hours)h \(WindDownNudge.offsetHoursMinutes.minutes)m before your usual wake time.")
                     } else if simpleMode {
                         // Design v6, step 6 (W46): what the reminder does for the wearer, in plain words.
-                        Text("Turn on the wind-down reminder below and NOOP will tell you when to start getting ready for bed.")
+                        Text("Turn on the wind-down reminder below and noopU will tell you when to start getting ready for bed.")
                     } else {
                         Text("Turn on the wind-down reminder below to land at your usual wake time rested.")
                     }
@@ -185,7 +185,7 @@ struct SmartAlarmView: View {
                         Text("Your strap isn't accepting the alarm")
                             .font(StrandFont.headline)
                             .foregroundStyle(StrandPalette.textPrimary)
-                        Text("The strap keeps reporting a different time than NOOP sends, so its firmware alarm won't fire at your wake time — usually a strap whose clock or alarm has reset. Reset the strap in the official WHOOP app (or fully charge it and reconnect), and keep your phone's Clock alarm as your wake until it takes.")
+                        Text("The strap keeps reporting a different time than noopU sends, so its firmware alarm won't fire at your wake time — usually a strap whose clock or alarm has reset. Reset the strap in the official WHOOP app (or fully charge it and reconnect), and keep your phone's Clock alarm as your wake until it takes.")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -208,7 +208,7 @@ struct SmartAlarmView: View {
                     Text("The strap alarm is a silent buzz, not a sound")
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text("The wake-alarm above buzzes your wrist from the strap's own firmware. It can't sound a loud alarm. We also schedule a backup notification at your wake time, but a sideloaded app can't sound a guaranteed wake on this device (that needs a critical-alert permission this build doesn't have), so Focus or silent mode can still mute it. Keep your phone's built-in Clock alarm as your real backup. NOOP's phone-based smart wake (light-sleep detection) is available on the Android app.")
+                    Text("The wake-alarm above buzzes your wrist from the strap's own firmware. It can't sound a loud alarm. We also schedule a backup notification at your wake time, but a sideloaded app can't sound a guaranteed wake on this device (that needs a critical-alert permission this build doesn't have), so Focus or silent mode can still mute it. Keep your phone's built-in Clock alarm as your real backup. noopU's phone-based smart wake (light-sleep detection) is available on the Android app.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -244,9 +244,9 @@ struct SmartAlarmView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                         Group {
                             if simpleMode {
-                                Text("Arms the strap to buzz at your wake time, even if NOOP is closed. Confirmed on WHOOP 4.0. Keep a backup alarm for anything you can't miss.")
+                                Text("Arms the strap to buzz at your wake time, even if noopU is closed. Confirmed on WHOOP 4.0. Keep a backup alarm for anything you can't miss.")
                             } else {
-                                Text("Arms the strap to buzz at your wake time, even if NOOP is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss.")
+                                Text("Arms the strap to buzz at your wake time, even if noopU is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss.")
                             }
                         }
                             .font(StrandFont.footnote)
@@ -311,9 +311,9 @@ struct SmartAlarmView: View {
                     } else {
                         Group {
                             if simpleMode {
-                                Text("Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or NOOP is closed. Confirmed on WHOOP 4.0. Keep a backup alarm for anything you can't miss.")
+                                Text("Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or noopU is closed. Confirmed on WHOOP 4.0. Keep a backup alarm for anything you can't miss.")
                             } else {
-                                Text("Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or NOOP is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss.")
+                                Text("Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or noopU is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss.")
                             }
                         }
                             .font(StrandFont.footnote)

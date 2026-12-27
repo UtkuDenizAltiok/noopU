@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive launcher foreground: the NOOP loop mark — open green recovery ring + white core,
-     centred within the adaptive safe zone (108dp viewport). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path
-        android:pathData="M54,28 A26,26 0 1 1 29.3,46"
-        android:strokeColor="#03E095"
-        android:strokeWidth="7"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"/>
-    <path
-        android:pathData="M46,54 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 z"
-        android:fillColor="#FFFFFF"/>
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1000" android:viewportHeight="1000">
+    <group android:scaleX="0.76" android:scaleY="0.76" android:translateX="120" android:translateY="120">
+    <path android:pathData="M252,222V527C252,664 363,775 500,775C637,775 748,664 748,527V436"
+        android:strokeWidth="156" android:strokeLineCap="round" android:fillColor="#00000000" >
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="205" android:startY="149" android:endX="802" android:endY="777"
+                android:startColor="#83F9CE" android:centerColor="#44EDB5" android:endColor="#13C9AA"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M748,144A78,78 0 1,0 748,300A78,78 0 1,0 748,144Z" android:fillColor="#F6FFFD"/>
+    </group>
 </vector>

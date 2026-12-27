@@ -66,6 +66,9 @@ jobs:
             "$tools" verify "$file"
             "$(dirname "$tools")/aapt" dump badging "$file" > "$RUNNER_TEMP/package.txt"
             grep -F "versionCode='$code'" "$RUNNER_TEMP/package.txt"
+            label=noopU
+            if [[ "$file" == *-debug-* ]]; then label='noopU Debug'; fi
+            grep -Fx "application-label:'$label'" "$RUNNER_TEMP/package.txt"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -85,7 +88,7 @@ jobs:
         run: brew install xcodegen
       - name: Generate Xcode project
         run: xcodegen generate
-      - name: Build NOOP.app (macOS, unsigned, universal)
+      - name: Build noopU.app (macOS, unsigned, universal)
         # #51: force a true universal (x86_64 + arm64) build — 'platform=macOS' on an Apple-Silicon runner
         # thins to arm64-only. Mirrors the release workflow so testing builds match what ships.
         # #2393: Release, for the reasons spelled out in fork-release.yml. A testing build that is not
@@ -197,7 +200,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG=testing-latest
-          TITLE="NOOP Staging $VER · Android, macOS and iPhone · $(date -u +%F) · ${GITHUB_SHA:0:9}"
+          TITLE="$(head -1 "$RUNNER_TEMP/notes.md")"
           REPO="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
           # Refuse to replace an unexpected release or to move the rolling tag backwards.
@@ -231,6 +234,19 @@ jobs:
             jq -e --arg name "${file##*/}" --arg sha "$expected" \
               'any(.assets[]; .name == $name and .state == "uploaded" and .digest == $sha)' "$RUNNER_TEMP/uploaded.json"
           done
+          # Use friendly labels on GitHub without changing the existing public download paths.
+          while IFS=$'\t' read -r asset filename; do
+            case "$filename" in
+              NOOP-android-debug-*.apk) label="noopU Debug · Android APK" ;;
+              NOOP-android-*.apk) label="noopU · Android APK" ;;
+              NOOP-macos-*.zip) label="noopU · Mac universal ZIP" ;;
+              NOOP-ios-unsigned-*.ipa) label="noopU · iPhone IPA" ;;
+              lift-log-program-template.xlsx) label="Lift Log · Excel template" ;;
+              *) exit 1 ;;
+            esac
+            gh api -X PATCH "$REPO/releases/assets/$asset" -f label="$label" \
+              --jq '.label' | grep -Fx "$label"
+          done < <(jq -r '.assets[] | [.id, .name] | @tsv' "$RUNNER_TEMP/uploaded.json")
           if [[ "$BEFORE" != "$GITHUB_SHA" ]]; then
             gh api -X PATCH "$REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=false >/dev/null
           fi

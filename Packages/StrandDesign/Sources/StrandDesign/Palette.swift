@@ -84,6 +84,11 @@ public extension Color {
 // of the type; nothing existing was removed or renamed.
 
 public enum StrandPalette {
+    // Identity colors stay independent of score thresholds and the chart palette.
+    public static let brandTile = [Color(hex: "#174741"), Color(hex: "#0C2327"), Color(hex: "#08141C")]
+    public static let brandStroke = [Color(hex: "#83F9CE"), Color(hex: "#44EDB5"), Color(hex: "#13C9AA")]
+    public static let brandPoint = Color(hex: "#F6FFFD")
+
 
     // MARK: Surfaces — deep navy canvas, tinted frosted cards
     // Background is a near-black navy (NOT pure black); cards float just above it.

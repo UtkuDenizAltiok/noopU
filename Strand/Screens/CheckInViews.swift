@@ -127,7 +127,7 @@ struct CheckInSheet: View {
             if timing == .wrong {
                 diaryTimePicker("About when did you go to bed?", selection: $bedtime)
                 diaryTimePicker("About when did you get up?", selection: $getUp)
-                Text("These estimates help check NOOP. To change the sleep record, use the Sleep tab.")
+                Text("These estimates help check noopU. To change the sleep record, use the Sleep tab.")
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -480,7 +480,7 @@ enum LabSnapshot {
                             "rowsLast30Days": workouts.count] as [String: Any]
 
         root["readMe"] = "Schema 1. Raw data and every stored score are in noop-backup.noopbak; this file adds what "
-            + "the app concluded at export time. Read it with dist/tools/lab.py in the NOOP handbook."
+            + "the app concluded at export time. Read it with dist/tools/lab.py in the noopU handbook."
         let options: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys]
         return (try? JSONSerialization.data(withJSONObject: root, options: options)) ?? Data("{}".utf8)
     }
@@ -604,8 +604,8 @@ struct DeveloperExportCard: View {
     var body: some View {
         NoopCard {
             VStack(alignment: .leading, spacing: NoopMetrics.space3) {
-                SectionHeader("Developer export", overline: "For whoever improves NOOP")
-                Text("One file for the person improving NOOP: your backup, the strap log, the app's facts and what NOOP's screens concluded. It stays on this phone until you share it, for example by AirDrop to a Mac.")
+                SectionHeader("Developer export", overline: "For whoever improves noopU")
+                Text("One file for the person improving noopU: your backup, the strap log, the app's facts and what noopU's screens concluded. It stays on this phone until you share it, for example by AirDrop to a Mac.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -632,11 +632,11 @@ struct DeveloperExportCard: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
                 .tint(StrandPalette.accent)
-                Text("Each morning, before you see your scores, NOOP asks how rested you feel, how well you slept and how relaxed you feel, from 1 to 5, and whether its sleep times for last night were right. The answers show the developer whether Charge, Rest, Stress and the sleep detection follow your own experience.")
+                Text("Each morning, before you see your scores, noopU asks how rested you feel, how well you slept and how relaxed you feel, from 1 to 5, and whether its sleep times for last night were right. The answers show the developer whether Charge, Rest, Stress and the sleep detection follow your own experience.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("It comes when you open NOOP in the morning, not in the middle of the night. Not now asks again an hour later.")
+                Text("It comes when you open noopU in the morning, not in the middle of the night. Not now asks again an hour later.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

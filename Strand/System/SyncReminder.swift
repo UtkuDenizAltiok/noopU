@@ -32,7 +32,7 @@ enum SyncReminder {
             }
             let content = UNMutableNotificationContent()
             content.title = String(localized: "Strap not synced")
-            content.body = String(localized: "NOOP hasn't synced your strap in the last 3 hours. Open NOOP to resume syncing.")
+            content.body = String(localized: "noopU hasn't synced your strap in the last 3 hours. Open noopU to resume syncing.")
             content.interruptionLevel = .passive
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, fire.timeIntervalSinceNow), repeats: false)
             let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)

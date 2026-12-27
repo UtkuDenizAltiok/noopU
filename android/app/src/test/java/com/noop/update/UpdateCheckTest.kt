@@ -11,9 +11,9 @@ import org.junit.Test
  */
 class UpdateCheckTest {
     @Test fun rollingBuildsRequireTheProjectPageAndCorrectDownload() {
-        val header = "NOOP 13.0.0 · iPhone 445 · macOS 201 · Android 560"
+        val header = "noopU 13.0.0 · iPhone 445 · macOS 201 · Android 560"
         val file = "NOOP-android-v13.0.0.apk"
-        val page = "https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest"
+        val page = "https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest"
         val asset = org.json.JSONObject().put("name", file).put("state", "uploaded").put("size", 20)
         val data = org.json.JSONObject().put("body", header + "\n\nA small fix\nDownloads\nMore")
             .put("tag_name", "testing-latest").put("html_url", page).put("draft", false)

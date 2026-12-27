@@ -112,9 +112,9 @@ struct SimpleGettingToKnowYou: View {
                                showsProgress: true)
             Group {
                 if chargeIsEarlyEstimate {
-                    Text("Wear the strap to bed every night. Until then your Charge is an early estimate: it settles as NOOP learns your normal.")
+                    Text("Wear the strap to bed every night. Until then your Charge is an early estimate: it settles as noopU learns your normal.")
                 } else {
-                    Text("Wear the strap to bed every night. Until NOOP has enough nights, it shows a dash instead of guessing.")
+                    Text("Wear the strap to bed every night. Until noopU has enough nights, it shows a dash instead of guessing.")
                 }
             }
             .font(StrandFont.footnote)
@@ -141,7 +141,7 @@ struct SimpleWelcomeSheet: View {
                     eachDayCard
                     firstWeeksCard
                     whoopCard
-                    Text("NOOP is not a medical device. If you feel unwell, trust how you feel and talk to a doctor.")
+                    Text("noopU is not a medical device. If you feel unwell, trust how you feel and talk to a doctor.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -168,7 +168,7 @@ struct SimpleWelcomeSheet: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Start here").strandOverline()
-                Text("How to read NOOP")
+                Text("How to read noopU")
                     .font(StrandFont.rounded(26, weight: .bold))
                     .foregroundStyle(StrandPalette.textPrimary)
             }
@@ -188,7 +188,7 @@ struct SimpleWelcomeSheet: View {
         NoopCard {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Your three scores").strandOverline()
-                Text("NOOP turns what your strap measures into three scores.")
+                Text("noopU turns what your strap measures into three scores.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -249,13 +249,13 @@ struct SimpleWelcomeSheet: View {
         NoopCard {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Your first two weeks").strandOverline()
-                Text("NOOP compares you with yourself, not with other people, so it first needs nights of sleep with the strap.")
+                Text("noopU compares you with yourself, not with other people, so it first needs nights of sleep with the strap.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 SimpleWelcomeSteps(steps: SimpleWelcome.steps(learnedNights: 0, hasRest: false),
                                    showsProgress: false)
-                Text("Until then it shows a dash instead of guessing. While NOOP is still learning, Getting to know you on Today shows how far it has got.")
+                Text("Until then it shows a dash instead of guessing. While noopU is still learning, Getting to know you on Today shows how far it has got.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -267,7 +267,7 @@ struct SimpleWelcomeSheet: View {
         NoopCard {
             VStack(alignment: .leading, spacing: 10) {
                 Text("If you know the WHOOP app").strandOverline()
-                Text("Charge is WHOOP's \(PlainGuideTerm.charge.alsoCalled ?? ""), Effort is its \(PlainGuideTerm.effort.alsoCalled ?? "") and Rest is its \(PlainGuideTerm.rest.alsoCalled ?? ""). NOOP works them out itself, on your phone, so they won't match WHOOP's exactly.")
+                Text("Charge is WHOOP's \(PlainGuideTerm.charge.alsoCalled ?? ""), Effort is its \(PlainGuideTerm.effort.alsoCalled ?? "") and Rest is its \(PlainGuideTerm.rest.alsoCalled ?? ""). noopU works them out itself, on your phone, so they won't match WHOOP's exactly.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)

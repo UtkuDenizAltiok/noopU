@@ -2908,17 +2908,13 @@ private fun LiquidWordmark() {
                 translationX = animDx
             }
             .clearAndSetSemantics {}, // decorative wordmark — invisible to TalkBack
-        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        "NOOP".forEach { ch ->
-            Text(
-                ch.toString(),
-                style = NoopType.number(16f, weight = FontWeight.Bold)
-                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.25f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                color = Color.White.copy(alpha = 0.5f),
-            )
-        }
+        val style = NoopType.number(21f, weight = FontWeight.Bold)
+        val brand = uiString(R.string.app_name).substringBefore(' ')
+        Text(brand.dropLast(1), style = style, color = Palette.textPrimary)
+        Text(brand.takeLast(1), style = style, color = Palette.accent)
     }
 }
 

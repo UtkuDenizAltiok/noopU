@@ -110,7 +110,7 @@ enum MorningHistory: Equatable {
     var message: String {
         switch self {
         case .updating:
-            return String(localized: "NOOP is checking the latest readings. Your scores may still change.")
+            return String(localized: "noopU is checking the latest readings. Your scores may still change.")
         case .receiving:
             return String(localized: "Still syncing. Your scores may change as more of the night arrives.")
         case .pending:

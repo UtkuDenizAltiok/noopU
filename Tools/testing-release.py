@@ -42,41 +42,50 @@ def release_notes(folder, repository, commit):
                     if all(field.encode(enc) not in manifest for enc in ("utf-16le", "utf-8")):
                         raise ValueError(f"{name} missing {field}")
             elif name == ipa:
-                root = "Payload/NOOP.app/"
+                root = "Payload/noopU.app/"
                 if any(p.startswith(root + "Watch/") for p in package.namelist()):
                     raise ValueError("Unexpected Watch bundle")
                 for path, bundle in [(root + "Info.plist", "com.noopapp.noop"),
                                      (root + "PlugIns/NOOPWidgets.appex/Info.plist", "com.noopapp.noop.widgets")]:
                     info = plistlib.loads(package.read(path))
+                    if info.get("CFBundleDisplayName") != "noopU":
+                        raise ValueError("Wrong iPhone or widget display name")
                     if info["CFBundleIdentifier"] != bundle or info["AppGroupIdentifier"] != "group.com.noopapp.noop.staging":
                         raise ValueError("iPhone identifier or group mismatch")
                     if (info["CFBundleShortVersionString"], info["CFBundleVersion"]) != (version, phone):
                         raise ValueError("iPhone build mismatch")
             elif name == desktop:
                 paths = [p for p in package.namelist() if re.fullmatch(r"[^/]+\.app/Contents/Info.plist", p)]
-                if paths != ["NOOP Staging.app/Contents/Info.plist"]:
+                if paths != ["noopU.app/Contents/Info.plist"]:
                     raise ValueError("Missing Mac application")
                 info = plistlib.loads(package.read(paths[0]))
+                if info.get("CFBundleDisplayName") != "noopU":
+                    raise ValueError("Wrong Mac display name")
                 if info["CFBundleIdentifier"] != "com.noopapp.noop.staging":
                     raise ValueError("Mac identifier mismatch")
                 if (info["CFBundleShortVersionString"], info["CFBundleVersion"]) != (version, mac):
                     raise ValueError("Mac build mismatch")
+    # The NOOP-* asset paths remain stable for saved direct links and AltStore.
+    site = f"https://github.com/{repository}"
+    files = f"{site}/releases/download/testing-latest"
     # Keep the first line stable. Settings and the optional update notice read platform builds here.
     notes = [
-        f"NOOP {version} · iPhone {phone} · macOS {mac} · Android {android}",
+        f"noopU {version} · iPhone {phone} · macOS {mac} · Android {android}",
         "",
         Path("docs/releases/testing.md").read_text().strip(),
         "",
-        "Install over your existing app. Keep your Apple ID and your Android variant. Open NOOP once after updating.",
+        "### Install or update",
         "",
-        "### Downloads",
+        "Keep your data by installing over the existing app. Open noopU once after the update.",
         "",
-        f"- **iPhone** — Open `{ipa}` in AltStore or SideStore. Keep the widget.",
-        f"- **Android** — Use `{release}` for everyday use or `{debug}` for development.",
-        f"- **Mac** — Unzip `{desktop}` and drag NOOP Staging to Applications. Universal, ad hoc signed, without notarization.",
-        f"- **Lift Log** — Import a filled copy of `{sheet}`.",
+        f"- [**iPhone · IPA**]({files}/{ipa}) — Use AltStore or SideStore with the same Apple ID. Keep the widget.",
+        f"- [**Android · APK**]({files}/{release}) or [**Debug APK**]({files}/{debug}) — Keep the variant you already use.",
+        f"- [**Mac · universal ZIP**]({files}/{desktop}) — Unzip and move noopU to Applications. Ad hoc signed and unnotarized.",
+        f"- [**Lift Log · Excel template**]({files}/{sheet}) — Fill in a copy to import a program.",
         "",
-        f"[Build source](https://github.com/{repository}/commit/{commit})",
+        "The download filenames still start with NOOP to preserve existing links. Only install packages from this repository.",
+        "",
+        f"[Installation guide]({site}/blob/{commit}/docs/INSTALL.md) · [Build source]({site}/commit/{commit})",
         "",
         "### SHA-256",
         "",

@@ -272,7 +272,7 @@ struct SimpleWorkoutWeekCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text("Add your date of birth in Settings, under Profile, so NOOP can judge how hard each workout was.")
+                Text("Add your date of birth in Settings, under Profile, so noopU can judge how hard each workout was.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

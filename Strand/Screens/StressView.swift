@@ -611,7 +611,7 @@ struct StressView: View {
                                        ? String(localized: "\(model.calmDays) of \(model.calmWindow)") : "—",
                                    comparison: model.calmWindow > 0
                                        ? String(localized: "Mornings with low stress")
-                                       : String(localized: "Shows once NOOP has scored a few mornings."),
+                                       : String(localized: "Shows once noopU has scored a few mornings."),
                                    tone: .neutral)
         }
     }

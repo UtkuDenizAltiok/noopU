@@ -2762,7 +2762,7 @@ object AppChangelog {
         ),
         Expectation(
             icon = Icons.Outlined.VerifiedUser,
-            title = uiString(R.string.l10n_app_changelog_whoop_4_0_is_the_supported_16893d9d),
+            title = uiString(R.string.support_models),
             body = uiString(R.string.onboarding_expectation_whoop_support_body),
         ),
         Expectation(
@@ -2772,7 +2772,7 @@ object AppChangelog {
         ),
         Expectation(
             icon = Icons.Outlined.Shield,
-            title = uiString(R.string.l10n_app_changelog_everything_stays_on_your_device_575125e9),
+            title = uiString(R.string.local_calculation),
             body = uiString(R.string.onboarding_expectation_local_body),
         ),
     )

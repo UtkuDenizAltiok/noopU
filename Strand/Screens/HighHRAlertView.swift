@@ -21,7 +21,7 @@ struct HighHRAlertCard: View {
         StrandCard(padding: 20, tint: StrandPalette.accent) {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                Text("Your strap buzzes twice, every 5 seconds, while your heart rate stays above the limit you set. NOOP judges it on your average, so one odd reading can't set it off or stop it.")
+                Text("Your strap buzzes twice, every 5 seconds, while your heart rate stays above the limit you set. noopU judges it on your average, so one odd reading can't set it off or stop it.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -46,7 +46,7 @@ struct HighHRAlertCard: View {
                 }
                 HighHRAlertBuzzButton()
                 VStack(alignment: .leading, spacing: 8) {
-                    note("Works while NOOP is open or running in the background with your strap connected. It can't warn you if you swipe NOOP away, turn Bluetooth off or leave the strap out of range.")
+                    note("Works while noopU is open or running in the background with your strap connected. It can't warn you if you swipe noopU away, turn Bluetooth off or leave the strap out of range.")
                     note("Each buzz uses a little strap battery, so switch the warning off when you don't need it.")
                     note("A training and pacing aid, not a medical alarm.")
                 }
@@ -234,7 +234,7 @@ enum HighHRAlertCopy {
         case .alerting(let average, true):
             return String(localized: "Above your limit: average \(average) bpm. Your strap is buzzing.")
         case .alerting(_, false):
-            return String(localized: "Above your limit, but NOOP can't reach your strap to buzz it right now.")
+            return String(localized: "Above your limit, but noopU can't reach your strap to buzz it right now.")
         }
     }
 }

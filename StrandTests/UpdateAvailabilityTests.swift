@@ -9,7 +9,7 @@ import XCTest
 final class UpdateAvailabilityTests: XCTestCase {
     @MainActor
     func testRollingReleaseBuildsAndFilesStayPlatformSpecific() async throws {
-        let header = "NOOP 13.0.0 · iPhone 445 · macOS 201 · Android 560"
+        let header = "noopU 13.0.0 · iPhone 445 · macOS 201 · Android 560"
         let ios = "NOOP-ios-unsigned-v13.0.0.ipa"
         let mac = "NOOP-macos-v13.0.0.zip"
         let read: (String, String, Bool, String) throws -> UpdateChecker.Release? = { title, file, phone, url in
@@ -20,7 +20,7 @@ final class UpdateAvailabilityTests: XCTestCase {
             ])
             return UpdateChecker.release(from: data, iPhone: phone)
         }
-        let page = "https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest"
+        let page = "https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest"
         let phone = try XCTUnwrap(read(header, ios, true, page))
         XCTAssertEqual(phone.version, "13.0.0 (445)")
         XCTAssertEqual(phone.url.absoluteString, page)

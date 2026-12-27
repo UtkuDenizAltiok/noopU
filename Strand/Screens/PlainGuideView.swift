@@ -162,9 +162,9 @@ enum PlainGuideTerm: String, CaseIterable, Identifiable {
         case .stress:           return String(localized: "Stress")
         case .heartRateZones:   return String(localized: "Heart-rate zones")
         case .estimates:        return String(localized: "Estimates")
-        case .confidence:       return String(localized: "How sure NOOP is")
+        case .confidence:       return String(localized: "How sure noopU is")
         case .normalRange:      return String(localized: "Normal, higher or lower than usual")
-        case .whoopDifference:  return String(localized: "Why NOOP doesn't match the WHOOP app")
+        case .whoopDifference:  return String(localized: "Why noopU doesn't match the WHOOP app")
         }
     }
 
@@ -217,7 +217,7 @@ enum PlainGuideTerm: String, CaseIterable, Identifiable {
         case .confidence:
             return String(localized: "Why you see dashes or an early estimate in your first two weeks.")
         case .normalRange:
-            return String(localized: "How NOOP decides whether a reading is normal for you.")
+            return String(localized: "How noopU decides whether a reading is normal for you.")
         case .whoopDifference:
             return String(localized: "Same ideas, different maths.")
         }
@@ -239,13 +239,13 @@ enum PlainGuideTerm: String, CaseIterable, Identifiable {
         case .breathingRate:
             return String(localized: "Most adults breathe about 12 to 20 times a minute at rest. Because it is so steady, a clear jump above your normal is worth noticing: it can be an early sign of illness.")
         case .skinTemperature:
-            return String(localized: "NOOP shows it either as a temperature or as the change from your own normal. Small changes are normal. A rise that lasts a few nights can come with illness, heat or a hormonal cycle.")
+            return String(localized: "noopU shows it either as a temperature or as the change from your own normal. Small changes are normal. A rise that lasts a few nights can come with illness, heat or a hormonal cycle.")
         case .bloodOxygen:
             return String(localized: "Most healthy people read 95 percent or higher. Not every strap can measure it. A reading marked “strap estimate (unverified)” is a rough guide only. This is not a medical test.")
         case .sleepNeed:
-            return String(localized: "Sleep need is the sleep NOOP aims for each night. It starts at the usual target for your age (experts recommend 7 to 9 hours a night for adults, 7 to 8 from 65) and goes up if you regularly sleep longer when you can. You can also choose your own in Settings or with Change on the Sleep tab; your Rest score, sleep debt and tonight's goal then use it. Sleep debt is sleep you've missed recently compared with that need. Paying it back takes a few longer or earlier nights, not one huge sleep.")
+            return String(localized: "Sleep need is the sleep noopU aims for each night. It starts at the usual target for your age (experts recommend 7 to 9 hours a night for adults, 7 to 8 from 65) and goes up if you regularly sleep longer when you can. You can also choose your own in Settings or with Change on the Sleep tab; your Rest score, sleep debt and tonight's goal then use it. Sleep debt is sleep you've missed recently compared with that need. Paying it back takes a few longer or earlier nights, not one huge sleep.")
         case .tonightGoal:
-            return String(localized: "Tonight's goal is your sleep need, plus a little extra when you're behind on sleep: at most \(SimpleDayPlan.catchUpCapMinutes) minutes a night, because built-up sleep debt is repaid over several nights, not in one. NOOP counts back from your wake time: the one your wind-down reminder uses if it's on, otherwise your usual wake time from your recent nights. Until it knows your wake time, it says how long to sleep instead. Get into bed a little earlier: falling asleep usually takes 10 to 20 minutes.")
+            return String(localized: "Tonight's goal is your sleep need, plus a little extra when you're behind on sleep: at most \(SimpleDayPlan.catchUpCapMinutes) minutes a night, because built-up sleep debt is repaid over several nights, not in one. noopU counts back from your wake time: the one your wind-down reminder uses if it's on, otherwise your usual wake time from your recent nights. Until it knows your wake time, it says how long to sleep instead. Get into bed a little earlier: falling asleep usually takes 10 to 20 minutes.")
         case .sleepStages:
             return String(localized: "Light sleep fills most of the night. Deep sleep is the most physically restoring and comes mostly early in the night. REM is dreaming sleep and comes more toward morning. Short wake-ups are normal. The strap estimates stages from heart rate and movement, so treat them as a guide, not a lab result.")
         case .dayPlan:
@@ -254,17 +254,17 @@ enum PlainGuideTerm: String, CaseIterable, Identifiable {
         case .activity:
             return String(localized: "Steps come from your strap or, if connected, Apple Health. Active calories are the energy you burn by moving, on top of what your body uses at rest, so they are far fewer than a whole day's calories. Both are estimates. Each bar is full at your usual day, the middle of your last 30 days, so a full bar means an ordinary day for you, not a goal. For health, more steps help up to about 8,000 to 10,000 a day for adults under 60, and 6,000 to 8,000 from 60; past that the benefit levels off.")
         case .stress:
-            return String(localized: "The morning number compares the night's resting heart rate and HRV with the 30 days before: 1.5 is your normal, lower is calmer and higher is more strained. These are the readings behind your Charge too, so a high Charge usually comes with low stress. The line through the day is the part measured while you're awake; exercise raises your heart rate as well, so NOOP tries to leave workout time out. One high morning is common; several in a row are a sign to slow down.")
+            return String(localized: "The morning number compares the night's resting heart rate and HRV with the 30 days before: 1.5 is your normal, lower is calmer and higher is more strained. These are the readings behind your Charge too, so a high Charge usually comes with low stress. The line through the day is the part measured while you're awake; exercise raises your heart rate as well, so noopU tries to leave workout time out. One high morning is common; several in a row are a sign to slow down.")
         case .heartRateZones:
             return String(localized: "They're worked out from your profile, such as your age. Time in higher zones adds more to your Effort.")
         case .estimates:
             return String(localized: "Steps and calories come from your strap or, if connected, from Apple Health. Fitness age, VO₂ max and Vitality are long-term fitness estimates that change slowly over weeks. Watch the direction, not the exact number.")
         case .confidence:
-            return String(localized: "NOOP compares you with yourself, so it first needs nights of sleep with the strap. Your Rest score comes after your first night, your Charge after \(Baselines.minNightsSeed) nights and advice for your day after \(SimpleWelcome.adviceNights). After \(Baselines.minNightsTrust) nights NOOP knows your normal well; until then Today shows Getting to know you, and your Charge is an early estimate. If NOOP can't work out a score honestly, it shows a dash instead of guessing. When today's score isn't ready yet, you see the most recent one, with its date under the ring; it updates once your strap has synced last night's sleep. With Simple mode off, the same stages are called Calibrating, Building and Solid.")
+            return String(localized: "noopU compares you with yourself, so it first needs nights of sleep with the strap. Your Rest score comes after your first night, your Charge after \(Baselines.minNightsSeed) nights and advice for your day after \(SimpleWelcome.adviceNights). After \(Baselines.minNightsTrust) nights noopU knows your normal well; until then Today shows Getting to know you, and your Charge is an early estimate. If noopU can't work out a score honestly, it shows a dash instead of guessing. When today's score isn't ready yet, you see the most recent one, with its date under the ring; it updates once your strap has synced last night's sleep. With Simple mode off, the same stages are called Calibrating, Building and Solid.")
         case .normalRange:
-            return String(localized: "NOOP compares each reading with your own nights, not with other people, because healthy people differ a lot. Your normal range is where most of your own nights fall, weighted toward recent weeks, and “usually” gives your typical value. On a score's page, your usual range is the middle half of your last 30 days. Until NOOP has \(Baselines.minNightsTrust) nights of yours, it uses typical ranges for adults, which don't fit everyone. Higher or lower than usual isn't good or bad on its own, and one night outside your range is common. Several readings off together, or one off for a few nights in a row, is worth noticing: illness, poor sleep, alcohol, heat or hard training can all do it.")
+            return String(localized: "noopU compares each reading with your own nights, not with other people, because healthy people differ a lot. Your normal range is where most of your own nights fall, weighted toward recent weeks, and “usually” gives your typical value. On a score's page, your usual range is the middle half of your last 30 days. Until noopU has \(Baselines.minNightsTrust) nights of yours, it uses typical ranges for adults, which don't fit everyone. Higher or lower than usual isn't good or bad on its own, and one night outside your range is common. Several readings off together, or one off for a few nights in a row, is worth noticing: illness, poor sleep, alcohol, heat or hard training can all do it.")
         case .whoopDifference:
-            return String(localized: "NOOP works everything out on your device using published science. WHOOP's own formulas are private, so NOOP's scores usually move the same way as WHOOP's but won't match exactly. Both are estimates from a wrist strap, not medical advice.")
+            return String(localized: "noopU works everything out on your device using published science. WHOOP's own formulas are private, so noopU's scores usually move the same way as WHOOP's but won't match exactly. Both are estimates from a wrist strap, not medical advice.")
         }
     }
 }
@@ -347,7 +347,7 @@ struct PlainGuideView: View {
                         }
                     }
                 }
-                Text("NOOP is not a medical device. If a reading worries you or you feel unwell, talk to a doctor.")
+                Text("noopU is not a medical device. If a reading worries you or you feel unwell, talk to a doctor.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -377,7 +377,7 @@ struct PlainGuideView: View {
                             .frame(width: 28, height: 28)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("How to read NOOP")
+                            Text("How to read noopU")
                                 .font(StrandFont.headline)
                                 .foregroundStyle(StrandPalette.textPrimary)
                             Text("The three scores, where to look each day, and your first two weeks.")
@@ -482,7 +482,7 @@ struct PlainGuideView: View {
                             HStack(spacing: 6) {
                                 Image(systemName: "function")
                                     .font(.system(size: 12, weight: .semibold))
-                                Text("How NOOP calculates it")
+                                Text("How noopU calculates it")
                                     .font(StrandFont.subhead.weight(.semibold))
                             }
                             .foregroundStyle(term.tint)

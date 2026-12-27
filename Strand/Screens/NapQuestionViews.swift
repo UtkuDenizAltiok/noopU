@@ -45,7 +45,7 @@ struct NapQuestionCard: View {
                             .font(StrandFont.headline)
                             .foregroundStyle(StrandPalette.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text("Your wrist was still and your heart rate settled then. A wrist cannot always tell quiet rest from sleep, so NOOP asks instead of guessing.")
+                        Text("Your wrist was still and your heart rate settled then. A wrist cannot always tell quiet rest from sleep, so noopU asks instead of guessing.")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)

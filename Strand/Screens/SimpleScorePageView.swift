@@ -292,7 +292,7 @@ struct SimpleScorePageView: View {
                 }
                 Text(usual != nil
                      ? String(localized: "Your usual range is where the middle half of the 30 days before this one fell.")
-                     : String(localized: "NOOP needs a week of scores before it can say what is usual for you."))
+                     : String(localized: "noopU needs a week of scores before it can say what is usual for you."))
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -453,8 +453,8 @@ struct SimpleScorePageView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 case .failure(let gap):
                     Text(gap == .importedScore
-                         ? String(localized: "This night's score is WHOOP's own, imported with your data, so NOOP can't show how it was built. These are the night's figures:")
-                         : String(localized: "NOOP can't show the parts of this score for this night."))
+                         ? String(localized: "This night's score is WHOOP's own, imported with your data, so noopU can't show how it was built. These are the night's figures:")
+                         : String(localized: "noopU can't show the parts of this score for this night."))
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -583,7 +583,7 @@ struct SimpleScorePageView: View {
         NoopCard(padding: 0) {
             VStack(spacing: 0) {
                 Button { scoringSection = guideTerm.scoringSection } label: {
-                    linkRow(icon: "function", title: String(localized: "How NOOP calculates it"))
+                    linkRow(icon: "function", title: String(localized: "How noopU calculates it"))
                 }
                 .buttonStyle(.plain)
                 Rectangle().fill(StrandPalette.hairline).frame(height: NoopMetrics.hairlineWidth)

@@ -6,11 +6,11 @@
 # Mach-O so AltSign can provision the matching App IDs and shared App Group before re-signing.
 #
 # Usage:
-#   Tools/prepare-ios-sideload-app.sh path/to/NOOP.app
+#   Tools/prepare-ios-sideload-app.sh path/to/noopU.app
 
 set -euo pipefail
 
-APP="${1:?usage: $0 path/to/NOOP.app}"
+APP="${1:?usage: $0 path/to/noopU.app}"
 [ -d "$APP" ] || { echo "no such app bundle: $APP" >&2; exit 1; }
 
 WIDGET="$APP/PlugIns/NOOPWidgets.appex"

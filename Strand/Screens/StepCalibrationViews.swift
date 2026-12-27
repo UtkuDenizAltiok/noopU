@@ -80,15 +80,15 @@ struct StepCalibrationSettings: View {
                 ? Date(timeIntervalSince1970: TimeInterval(result.at)).formatted(.dateTime.day().month(.abbreviated)) : ""
             return String(localized: "\(String(format: "%.2f", result.ticksPerStep)) strap ticks per step, learned from \(result.windows) quarter-hours of walking with your iPhone (\(day)). Your steps still come from the strap alone, all day, phone or not.")
         case .askOnce:
-            return String(localized: "Tap Calibrate now once: iOS will ask whether NOOP may read your iPhone's steps (Motion & Fitness). After that it calibrates by itself once a day when you open NOOP.")
+            return String(localized: "Tap Calibrate now once: iOS will ask whether noopU may read your iPhone's steps (Motion & Fitness). After that it calibrates by itself once a day when you open noopU.")
         case .denied:
-            return String(localized: "NOOP may not read your iPhone's steps, so it cannot calibrate. To allow it: iPhone Settings → Privacy & Security → Motion & Fitness → switch NOOP on. Your steps still come from the strap.")
+            return String(localized: "noopU may not read your iPhone's steps, so it cannot calibrate. To allow it: iPhone Settings → Privacy & Security → Motion & Fitness → switch noopU on. Your steps still come from the strap.")
         case .notEnough:
             return String(localized: "No reliable match yet. Sync your strap and try again after a few walks with your iPhone in your pocket. Your step setting stays the same.")
         case .unavailable:
             return String(localized: "Your iPhone’s step counter is unavailable. Your daily steps still come from the strap.")
         case .explain:
-            return String(localized: "When you walk with your iPhone in a pocket, NOOP compares the two counts and learns how many strap ticks make one of your steps. Your steps still come from the strap alone, all day, phone or not. It needs Motion & Fitness access.")
+            return String(localized: "When you walk with your iPhone in a pocket, noopU compares the two counts and learns how many strap ticks make one of your steps. Your steps still come from the strap alone, all day, phone or not. It needs Motion & Fitness access.")
         }
     }
 

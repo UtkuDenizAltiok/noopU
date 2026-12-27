@@ -28,7 +28,7 @@ final class UpdateChecker: ObservableObject {
 
     @Published var state: State = .idle
 
-    private static let endpoint = URL(string: "https://api.github.com/repos/UtkuDenizAltiok/noop/releases/tags/testing-latest")!
+    private static let endpoint = URL(string: "https://api.github.com/repos/UtkuDenizAltiok/noopU/releases/tags/testing-latest")!
 
     /// One release read. Shared by the button and the automatic check (#1659) so there is exactly one
     /// copy of the endpoint, the headers and the parsing — a second copy is how the two would drift into
@@ -39,7 +39,7 @@ final class UpdateChecker: ObservableObject {
         let notes: String
     }
 
-    static let page = "https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest"
+    static let page = "https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest"
 
     /// The rolling tag stays the same across builds. Accept only the release header generated
     /// after packaging and require the matching platform file to be available.
@@ -52,7 +52,7 @@ final class UpdateChecker: ObservableObject {
         let lines = body.components(separatedBy: "\n")
         let header = (lines.first ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let fields = header.components(separatedBy: " ")
-        guard fields.count == 11, fields[0] == "NOOP", fields[2] == "·", fields[3] == "iPhone",
+        guard fields.count == 11, fields[0] == "noopU", fields[2] == "·", fields[3] == "iPhone",
               fields[5] == "·", fields[6] == "macOS", fields[8] == "·", fields[9] == "Android" else { return nil }
         let version = fields[1]
         let parts = version.components(separatedBy: ".")

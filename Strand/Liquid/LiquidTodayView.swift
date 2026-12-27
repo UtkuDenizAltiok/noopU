@@ -1782,7 +1782,7 @@ struct LiquidTodayView: View {
                     .accessibilityLabel("What the numbers mean")
                 }
                 if drivers.isEmpty {
-                    Text("Charge is built mostly from these overnight readings. Once NOOP knows your normal, this shows how each one moved your score.")
+                    Text("Charge is built mostly from these overnight readings. Once noopU knows your normal, this shows how each one moved your score.")
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2955,12 +2955,9 @@ private struct PullOffsetKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-// MARK: - NOOP wordmark (centred, with a tap easter egg)
+// MARK: - noopU wordmark
 
-/// The subtle NOOP wordmark. Built as a row of letters (not `Text(...).tracking()`, which adds a
-/// trailing gap after the last glyph and pushes the word off-centre), so it sits DEAD centre. Tap it
-/// for a little easter egg: it plays one of several random one-shot animations — wiggle, shake, flip,
-/// spin, bounce, or a jelly squash — with a light haptic.
+/// Keep the tap animations and haptic on the complete wordmark.
 private struct LiquidWordmark: View {
     @State private var rot = 0.0      // z-rotation (wiggle / spin)
     @State private var scaleX = 1.0   // horizontal scale (jelly squash)
@@ -2970,14 +2967,11 @@ private struct LiquidWordmark: View {
     @State private var token = 0      // drives the tap haptic
 
     var body: some View {
-        HStack(spacing: 14) {
-            ForEach(Array("NOOP".enumerated()), id: \.offset) { _, ch in
-                Text(String(ch))
-                    .font(StrandFont.rounded(16, weight: .bold))
-                    .foregroundStyle(StrandPalette.textTertiary)
-            }
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(verbatim: String(ProjectInfo.appName.dropLast())).foregroundStyle(StrandPalette.textPrimary)
+            Text(verbatim: String(ProjectInfo.appName.suffix(1))).foregroundStyle(StrandPalette.accent)
         }
-        .shadow(color: .black.opacity(0.25), radius: 6, y: 1)
+        .font(StrandFont.rounded(21, weight: .bold))
         .rotationEffect(.degrees(rot))
         .scaleEffect(x: scaleX, y: scaleY)
         .offset(x: dx)

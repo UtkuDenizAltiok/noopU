@@ -24,9 +24,9 @@ import java.net.URL
  */
 object UpdateCheck {
 
-    private const val ENDPOINT = "https://api.github.com/repos/UtkuDenizAltiok/noop/releases/tags/testing-latest"
+    private const val ENDPOINT = "https://api.github.com/repos/UtkuDenizAltiok/noopU/releases/tags/testing-latest"
 
-    internal const val PAGE = "https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest"
+    internal const val PAGE = "https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest"
 
     val installedVersion: String
         get() = com.noop.BuildConfig.VERSION_NAME.substringBefore("-") + " (" + com.noop.BuildConfig.VERSION_CODE + ")"
@@ -36,7 +36,7 @@ object UpdateCheck {
             json.opt("draft") != false) return Result.Failed
         val body = json.optString("body")
         val header = body.substringBefore("\n").trim().split(" ")
-        if (header.size != 11 || header[0] != "NOOP" || header[2] != "·" || header[3] != "iPhone" ||
+        if (header.size != 11 || header[0] != "noopU" || header[2] != "·" || header[3] != "iPhone" ||
             header[5] != "·" || header[6] != "macOS" || header[8] != "·" || header[9] != "Android") return Result.Failed
         val version = header[1]
         val parts = version.split(".")

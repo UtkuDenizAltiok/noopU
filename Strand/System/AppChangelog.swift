@@ -2532,18 +2532,18 @@ enum AppChangelog {
         Expectation(
             icon: "flask",
             title: String(localized: "Independent, and experimental"),
-            body: String(localized: "NOOP is a personal, open project: not the WHOOP app, and not affiliated with WHOOP. It reads a strap you own, on your own device. Treat it as a capable work-in-progress rather than a finished product.")),
+            body: String(localized: "noopU is an independent companion for your strap. It has no affiliation with WHOOP. Its scores are estimates for personal use.")),
         Expectation(
             icon: "checkmark.seal",
-            title: String(localized: "WHOOP 4.0 is the supported path"),
-            body: String(localized: "WHOOP 4.0 is tested and works end to end. WHOOP 5.0/MG is newer: live heart rate works today, but deeper metrics (recovery, strain, sleep) for 5/MG are still being figured out. NOOP always tells you what's live versus still building.")),
+            title: String(localized: "WHOOP 4.0, 5.0 and MG"),
+            body: String(localized: "Live heart rate can arrive before strap history. Sleep and recovery need overnight data. Some 5.0 and MG recordings lack the movement or beat intervals needed to score a night.")),
         Expectation(
             icon: "hourglass",
             title: String(localized: "Your scores build over a few nights"),
-            body: String(localized: "Live heart rate is instant. Recovery, strain and sleep sharpen as NOOP learns your baseline over your first nights of wear. Want your history now? Import your WHOOP export in Data Sources and it backfills in about a minute.")),
+            body: String(localized: "Charge needs at least four nights with usable heart rate variability. Wear the strap overnight and let it sync in the morning.")),
         Expectation(
             icon: "lock.shield",
-            title: String(localized: "Everything stays on your device"),
-            body: String(localized: "No account, no cloud, no sync. NOOP talks only to your strap and keeps everything local. Your data is yours alone.")),
+            title: String(localized: "Calculated on your device"),
+            body: String(localized: "Your readings stay on this device by default. No account is needed. You decide whether to export data or share it with another app.")),
     ]
 }

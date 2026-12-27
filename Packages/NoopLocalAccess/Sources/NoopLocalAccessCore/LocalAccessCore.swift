@@ -17,11 +17,11 @@ public enum LocalAccessError: Error, CustomStringConvertible, Equatable {
         case .methodNotFound(let method):
             return "Unsupported MCP method: \(method)"
         case .toolNotFound(let tool):
-            return "Unknown NOOP tool: \(tool)"
+            return "Unknown noopU tool: \(tool)"
         case .resourceNotFound(let uri):
-            return "Unknown NOOP resource: \(uri)"
+            return "Unknown noopU resource: \(uri)"
         case .promptNotFound(let name):
-            return "Unknown NOOP prompt: \(name)"
+            return "Unknown noopU prompt: \(name)"
         }
     }
 
