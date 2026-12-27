@@ -22,10 +22,10 @@ import kotlin.math.sqrt
  * - **Resting-HR drift** — elevated resting HR vs baseline is a classic overtraining / illness
  *   signal (Lamberts et al. 2004).
  * - **Respiratory-rate drift** — a rise in sleeping respiratory rate is an early illness signal.
- * - **Training Stress Balance (ACWR)** — acute (7-day) vs chronic (28-day) strain. The 0.8–1.3
- *   band is the "sweet spot"; >1.5 is associated with higher injury risk (Gabbett 2016).
- * - **Training monotony** — mean/SD of daily strain over a week; high monotony (low variety) is
- *   associated with higher strain and illness (Foster 1998).
+ * - **Training load** — compare the last seven days with up to 28 consecutive days.
+ *   The ratio describes observed effort. It cannot estimate individual injury risk
+ *   (Impellizzeri et al. 2020, PMID 32502973).
+ * - **Training monotony** — mean/SD of daily strain over a week (Foster 1998).
  *
  * Not medical advice. These are approximations from a consumer strap; they describe trends in
  * *your own* data, nothing more.
@@ -72,7 +72,7 @@ object ReadinessEngine {
             val unit: MetricUnit,
         ) : Evidence
         data class Monotony(val value: Double) : Evidence
-        data class TrainingLoad(val acute: Double, val chronic: Double) : Evidence
+        data class TrainingLoad(val acute: Double, val chronic: Double, val days: Int) : Evidence
     }
 
     data class Signal(
@@ -121,72 +121,50 @@ object ReadinessEngine {
 
     // MARK: Entry point
 
-    /**
-     * Evaluate readiness from daily metrics. [days] may be in any order; the most recent day is
-     * treated as "today" unless [today] (a YYYY-MM-DD string) is given.
-     *
-     * #1034 (ryanbr) perf: [evaluateUncached] SORTS the entire daily history and walks trailing windows on
-     * every call, and it is read from Compose recompositions (TodayScreen / CoupledScreen) — so a recompose
-     * on each ~1 Hz live-HR tick re-ran the full-history sort. Some call sites `remember{}` it; this
-     * engine-level memo additionally shields the un-remembered ones and the first/uncached read, mirroring
-     * the Swift ReadinessEngine.evaluateCache. Key = [today] + an ORDER-INDEPENDENT fingerprint over ONLY
-     * the rows' readiness fields (day + avgHrv/restingHr/respRateBpm/strain), so a new sync re-keys but a
-     * cosmetic reorder does not. The cached result is a small immutable [Readiness]; no row arrays retained.
-     */
-    fun evaluate(days: List<DailyMetric>, today: String? = null): Readiness {
-        val key = readinessKey(today, days)
-        synchronized(evaluateCacheLock) { evaluateCache[key] }?.let { return it }
-        val result = evaluateUncached(days, today)   // computed OUTSIDE the lock (the expensive sort/walk)
-        synchronized(evaluateCacheLock) { evaluateCache[key] = result }
-        return result
-    }
-
-    private data class ReadinessKey(
-        val today: String?, val count: Int, val minDay: Int, val maxDay: Int, val checksum: Long,
+    // One slot per calendar day. Conflicting copies invalidate only the disputed field.
+    private data class Observation(
+        val hrv: Double?, val pulse: Int?, val breathing: Double?, val load: Double?,
     )
 
     private const val EVALUATE_CACHE_CAP = 16
-
-    /** Access-order LRU (cap [EVALUATE_CACHE_CAP]); every access is under [evaluateCacheLock] because a
-     *  LinkedHashMap in access order mutates on `get`. Twin of Swift's AnalyticsMemoCache(capacity: 16). */
-    private val evaluateCache: LinkedHashMap<ReadinessKey, Readiness> =
-        object : LinkedHashMap<ReadinessKey, Readiness>(EVALUATE_CACHE_CAP, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ReadinessKey, Readiness>): Boolean =
-                size > EVALUATE_CACHE_CAP
-        }
     private val evaluateCacheLock = Any()
+    // Use the bounded window itself. An XOR checksum could cancel matching corrections.
+    private val evaluateCache = LinkedHashMap<List<Observation?>, Readiness>(EVALUATE_CACHE_CAP, 0.75f, true)
 
-    /** Order-independent fingerprint of the readiness-relevant columns — a new sync re-keys, a cosmetic
-     *  reorder does not. Internal to this process's cache only (never compared cross-platform), so it need
-     *  NOT match the Swift hash byte-for-byte; a collision only costs one extra recompute. Mirrors Swift
-     *  `rowsFingerprint`: FNV-style commutative fold over (day, avgHrv, restingHr, respRateBpm, strain). */
-    private fun readinessKey(today: String?, days: List<DailyMetric>): ReadinessKey {
-        var sum = 1469598103934665603L
-        var minDay = 0
-        var maxDay = 0
-        for ((i, d) in days.withIndex()) {
-            var h = d.day.hashCode().toLong()
-            h = h * 1099511628211L xor (d.avgHrv ?: -1.0).toRawBits()
-            h = h * 1099511628211L xor (d.restingHr?.toLong() ?: Long.MAX_VALUE)
-            h = h * 1099511628211L xor (d.respRateBpm ?: -1.0).toRawBits()
-            h = h * 1099511628211L xor (d.strain ?: -1.0).toRawBits()
-            sum = sum xor h   // commutative fold → order-independent
-            val dh = d.day.hashCode()
-            if (i == 0) { minDay = dh; maxDay = dh } else { minDay = minOf(minDay, dh); maxDay = maxOf(maxDay, dh) }
+    /** Evaluate the selected calendar day, or the latest supplied date when omitted. */
+    fun evaluate(days: List<DailyMetric>, today: String? = null): Readiness {
+        val target = today ?: days.maxOfOrNull { it.day }
+        val window = MutableList<Observation?>(baselineWindow + 1) { null }
+        val end = target?.let { TrainingLoadEngine.dayOrdinal(it) }
+        if (target != null && end != null) {
+            val start = end - baselineWindow
+            val first = LocalCalendarDate(start).key
+            for (row in days) {
+                if (row.day < first || row.day > target) continue
+                val day = TrainingLoadEngine.dayOrdinal(row.day) ?: continue
+                if (day !in start..end) continue
+                val index = day - start
+                val prior = window[index]
+                window[index] = Observation(
+                    row.avgHrv?.takeIf { it.isFinite() && it > 0 && (prior == null || prior.hrv == it) },
+                    row.restingHr?.takeIf { it > 0 && (prior == null || prior.pulse == it) },
+                    row.respRateBpm?.takeIf { it in respPlausibleRange && (prior == null || prior.breathing == it) },
+                    row.strain?.takeIf { it.isFinite() && it >= 0 && (prior == null || prior.load == it) },
+                )
+            }
         }
-        return ReadinessKey(today, days.size, minDay, maxDay, sum)
+        synchronized(evaluateCacheLock) { evaluateCache[window] }?.let { return it }
+        val result = evaluateUncached(window)
+        synchronized(evaluateCacheLock) {
+            evaluateCache[window] = result
+            if (evaluateCache.size > EVALUATE_CACHE_CAP) evaluateCache.remove(evaluateCache.keys.first())
+        }
+        return result
     }
 
-    /** The uncached readiness synthesis (formerly the body of [evaluate]). [days] may be in any order; the
-     *  most recent day is "today" unless [today] is given. */
-    private fun evaluateUncached(days: List<DailyMetric>, today: String? = null): Readiness {
-        val sorted = days.sortedBy { it.day }
-        // When an explicit [today] is given (the dashboard passes the device's real local day key), use
-        // the row for THAT day and nothing else: a stale historical import has no row for today, so the
-        // readiness card reads "insufficient" rather than synthesizing off the newest stored — possibly
-        // months-old — row (issue #23/#24). With no [today] (live-strap default callers) fall back to the
-        // most recent row exactly as before, so nothing wearing the strap nightly changes.
-        val latest = if (today != null) sorted.firstOrNull { it.day == today } else sorted.lastOrNull()
+    // Swift twin `ReadinessEngine.evaluateUncached`.
+    private fun evaluateUncached(window: List<Observation?>): Readiness {
+        val latest = window.last()
         if (latest == null) {
             return Readiness(
                 level = Level.INSUFFICIENT,
@@ -195,14 +173,17 @@ object ReadinessEngine {
                 signals = emptyList(), acwr = null, monotony = null,
             )
         }
-        val history = sorted.filter { it.day < latest.day }   // everything before today
+        val history = window.dropLast(1)
+        val recent = history.takeLast(Baselines.staleDays)
+        val hrv = if (recent.any { it?.hrv != null }) history.mapNotNull { it?.hrv } else emptyList()
+        val pulse = if (recent.any { it?.pulse != null }) history.mapNotNull { it?.pulse?.toDouble() } else emptyList()
 
         val signals = mutableListOf<Signal>()
 
         // HRV readiness ------------------------------------------------------
         val hrvSignal = zSignal(
-            value = latest.avgHrv,
-            baseline = history.takeLast(baselineWindow).mapNotNull { it.avgHrv },
+            value = latest.hrv,
+            baseline = hrv,
             key = "hrv", labelRes = Copy.TODAY_READINESS_SIGNAL_HRV,
             unit = MetricUnit.MS, decimals = 0,
             higherIsBetter = true,
@@ -217,8 +198,8 @@ object ReadinessEngine {
 
         // Resting-HR drift ---------------------------------------------------
         val rhrSignal = zSignal(
-            value = latest.restingHr?.toDouble(),
-            baseline = history.takeLast(baselineWindow).mapNotNull { it.restingHr?.toDouble() },
+            value = latest.pulse?.toDouble(),
+            baseline = pulse,
             key = "rhr", labelRes = Copy.TODAY_READINESS_SIGNAL_RESTING_HR,
             unit = MetricUnit.BPM, decimals = 0,
             higherIsBetter = false,
@@ -236,9 +217,9 @@ object ReadinessEngine {
         // minBaseline + sd>0 guard, only act on physiologically plausible sleeping-RR (~8-25 bpm),
         // and use wider resp-only z thresholds (WATCH 1.5 / BAD 2.0) so a single noisy night can't
         // reach BAD (which would feed recoveryDown), while a sustained genuine rise still flags.
-        val rr = latest.respRateBpm
-        if (rr != null && rr in respPlausibleRange) {
-            val base = history.takeLast(baselineWindow).mapNotNull { it.respRateBpm }
+        val rr = latest.breathing
+        if (rr != null && recent.any { it?.breathing != null }) {
+            val base = history.mapNotNull { it?.breathing }
             val m = mean(base)
             val sd = sampleSD(base)
             if (base.size >= minBaseline && m != null && m in respPlausibleRange && sd != null && sd > 0) {
@@ -265,16 +246,21 @@ object ReadinessEngine {
         }
 
         // Training Stress Balance (ACWR) + monotony --------------------------
-        val strainSeries = sorted.mapNotNull { it.strain }
+        val hasOvernightComparison = signals.isNotEmpty()
+        val strainSeries = mutableListOf<Double>()
+        for (slot in window.takeLast(chronicWindow).asReversed()) {
+            strainSeries.add(slot?.load ?: break)
+        }
+        strainSeries.reverse()
         var acwr: Double? = null
         var monotony: Double? = null
         if (strainSeries.size >= minChronic) {
             val acute = mean(strainSeries.takeLast(acuteWindow))!!
-            val chronic = mean(strainSeries.takeLast(chronicWindow))!!
-            if (chronic > 0) {
+            val chronic = mean(strainSeries)!!
+            if (chronic > 0 && chronic.isFinite() && acute.isFinite()) {
                 val ratio = acute / chronic
                 acwr = ratio
-                signals.add(acwrSignal(ratio, acute = acute, chronic = chronic))
+                signals.add(acwrSignal(ratio, acute, chronic, strainSeries.size))
             }
             // Foster monotony over the last week of strain.
             val week = strainSeries.takeLast(acuteWindow)
@@ -297,12 +283,12 @@ object ReadinessEngine {
 
         val (level, headlineRes, summaryRes) = synthesize(
             signals = signals,
-            hasHistory = history.isNotEmpty() || acwr != null,
+            hasOvernightComparison = hasOvernightComparison,
         )
         // RD-confidence: surface how much history backs the read (HRV baseline density, the primary
         // readiness driver). A read off a 7-night baseline must not look as certain as one off the full
         // 30-night window. Insufficient reads carry CALIBRATING.
-        val hrvBaselineNights = history.takeLast(baselineWindow).mapNotNull { it.avgHrv }.count()
+        val hrvBaselineNights = hrv.count()
         val confidence = ScoreConfidence.readiness(
             hasRead = level != Level.INSUFFICIENT,
             baselineNights = hrvBaselineNights,
@@ -372,11 +358,9 @@ object ReadinessEngine {
      * uses "%.Nf" (round-half-to-even) to match Swift's `String(format:)`. Locale.US so the separator
      * is always ".".
      */
-    private fun acwrSignal(ratio: Double, acute: Double, chronic: Double): Signal {
-        // #1033 (ryanbr): route the acute:chronic ratio through the Locale.US-pinned [fmt] helper (matching
-        // the evidence line below) so a comma-decimal device locale can't render "1,15" — iOS's
-        // String(format:) is already locale-independent. Pure separator fix, no behavior change.
-        val evidence = Evidence.TrainingLoad(acute, chronic)
+    // Swift twin `ReadinessEngine.acwrSignal`.
+    private fun acwrSignal(ratio: Double, acute: Double, chronic: Double, days: Int): Signal {
+        val evidence = Evidence.TrainingLoad(acute, chronic, days)
         return when {
             ratio < 0.8 -> Signal(
                 key = "acwr", labelRes = Copy.TODAY_READINESS_SIGNAL_TRAINING_LOAD,
@@ -403,8 +387,8 @@ object ReadinessEngine {
 
     // MARK: Synthesis
 
-    private fun synthesize(signals: List<Signal>, hasHistory: Boolean): Triple<Level, Copy, Copy> {
-        if (!hasHistory || signals.isEmpty()) {
+    private fun synthesize(signals: List<Signal>, hasOvernightComparison: Boolean): Triple<Level, Copy, Copy> {
+        if (!hasOvernightComparison) {
             return Triple(
                 Level.INSUFFICIENT, Copy.TODAY_READINESS_TITLE,
                 Copy.TODAY_READINESS_MORE_NIGHTS,

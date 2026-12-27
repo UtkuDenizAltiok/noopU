@@ -114,4 +114,67 @@ final class ReadinessTrainingLoadTests: XCTestCase {
             XCTAssertEqual(read.confidence, .calibrating)
         }
     }
+
+    func testObservedLengthAndStaleBoundary() {
+        let rows = (1...28).map { metric(day: $0, strain: 10) }
+        for length in 13...28 {
+            let read = ReadinessEngine.evaluate(days: Array(rows.suffix(length)))
+            let evidence = read.signals.first { $0.key == "acwr" }?.evidenceData
+            XCTAssertEqual(evidence, length < 14 ? nil : .trainingLoad(acute: 10, chronic: 10, days: length))
+        }
+        for gap in [14, 15] {
+            let read = ReadinessEngine.evaluate(days: Array(rows.prefix(28 - gap)) + [rows[27]])
+            XCTAssertEqual(read.level, gap == 14 ? .balanced : .insufficient)
+        }
+        // Swapping loads used to cancel in the commutative cache checksum.
+        let base = rows.filter { !["2026-01-03", "2026-01-27"].contains($0.day) }
+        let early = base + [metric(day: 3, strain: 90), metric(day: 27, strain: 0)]
+        let late = base + [metric(day: 3, strain: 0), metric(day: 27, strain: 90)]
+        XCTAssertNotEqual(ReadinessEngine.evaluate(days: early).acwr, ReadinessEngine.evaluate(days: late).acwr)
+    }
+
+    func testCalendarOracle() {
+        XCTAssertEqual(readinessFixtureDigest(), "ff39515337f96d60")
+    }
+}
+
+// Calendar changes, corrections and missing observations across leap day and month boundaries.
+private func readinessFixtureDigest() -> String {
+    var hash: UInt64 = 14695981039346656037
+    let start = LocalCalendarDate(year: 2024, month: 2, day: 10)
+    for n in 0..<4096 {
+        let end = start.adding(days: n % 90)
+        var rows: [DailyMetric] = []
+        for age in -3...34 {
+            let affected = age == (n / 8) % 31
+            let variant = n % 8
+            if affected && variant == 0 { continue }
+            let load = Double((n * 13 + (age + 4) * 7) % 41)
+            let overnight = !(variant == 1 && age == 0) && !(variant == 2 && (1...15).contains(age))
+            let copies = affected && (variant == 3 || variant == 4) ? 2 : 1
+            for copy in 0..<copies {
+                var value: Double? = load
+                if affected && variant == 5 { value = nil }
+                if affected && variant == 6 { value = 0 }
+                if copy == 1 && variant == 4 { value = load + 1 }
+                rows.append(DailyMetric(day: end.adding(days: -age).key, totalSleepMin: nil,
+                    efficiency: nil, deepMin: nil, remMin: nil, lightMin: nil, disturbances: nil,
+                    restingHr: overnight ? (age == 0 ? 48 + n % 11 : 52) : nil,
+                    avgHrv: overnight ? (age == 0 ? Double(40 + n % 41) : 60) : nil,
+                    recovery: nil, strain: value, exerciseCount: nil,
+                    spo2Pct: nil, skinTempDevC: nil, respRateBpm: nil))
+            }
+        }
+        if n % 3 == 0 { rows.reverse() }
+        let read = ReadinessEngine.evaluate(days: rows, today: end.key)
+        let signals = read.signals.map { $0.key + "=" + $0.flag.rawValue }.joined(separator: ",")
+        let days = read.signals.compactMap { s -> Int? in
+            if case .trainingLoad(_, _, let count) = s.evidenceData { return count }
+            return nil
+        }.first ?? 0
+        let line = [read.level.rawValue, read.confidence.rawValue, signals, String(days),
+                    String((read.acwr ?? -1).bitPattern), String((read.monotony ?? -1).bitPattern)].joined(separator: "|")
+        for byte in (line + "\n").utf8 { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
+    }
+    return String(hash, radix: 16)
 }
