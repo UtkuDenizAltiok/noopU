@@ -114,7 +114,7 @@ public struct WeeklyMetricSummary: Equatable, Sendable {
     /// folding in `higherIsBetter` (so a RHR rise reads as "worse"). 0 when flat
     /// or a period is empty.
     public var wowGoodness: Int {
-        guard weekOverWeek.direction != 0 else { return 0 }
+        guard metric != .effort, weekOverWeek.direction != 0 else { return 0 }
         let up = weekOverWeek.direction > 0
         let good = (up == metric.higherIsBetter)
         return good ? 1 : -1
@@ -159,18 +159,20 @@ public struct WeeklyDigest: Equatable, Sendable {
     public let sleepConsistencySD: Double?
     /// Strain-vs-recovery balance read for the week (see `BalanceRead`).
     public let balance: BalanceRead
+    public let training: WeeklyEffortComparison
     /// 1–2 plain-English focal points, most salient first.
     public let focalPoints: [String]
 
     public init(weekStart: String, weekEnd: String, metrics: [WeeklyMetricSummary],
                 daysWithData: Int, sleepConsistencySD: Double?, balance: BalanceRead,
-                focalPoints: [String]) {
+                focalPoints: [String], training: WeeklyEffortComparison = .init()) {
         self.weekStart = weekStart
         self.weekEnd = weekEnd
         self.metrics = metrics
         self.daysWithData = daysWithData
         self.sleepConsistencySD = sleepConsistencySD
         self.balance = balance
+        self.training = training
         self.focalPoints = focalPoints
     }
 
@@ -182,31 +184,65 @@ public struct WeeklyDigest: Equatable, Sendable {
     /// True when no metric carried a single reading this week (caller can show an
     /// empty state instead of a digest).
     public var isEmpty: Bool { daysWithData == 0 }
+
+    public var hasComparableReading: Bool {
+        WeeklyDigestEngine.hasComparableReading(metrics)
+    }
 }
 
 /// How this week's Effort (strain) sat against this week's Charge (recovery).
 public enum BalanceRead: String, Equatable, Sendable {
-    case overreaching   // Effort high vs Charge — leaning into the red
-    case balanced       // Effort and Charge roughly tracking
-    case underloaded    // Effort low vs Charge — lots in the tank, little spent
-    case insufficient   // not enough of both to call it
+    // Keep the original raw values for existing diagnostic exports.
+    case overreaching, balanced, underloaded, insufficient
 
-    /// Plain-English line for the UI.
     public var sentence: String {
         switch self {
-        case .overreaching:
-            return "Your Effort outpaced your Charge this week: you leaned into the red. Watch for a recovery dip."
-        case .balanced:
-            return "Effort and Charge tracked together this week: a sustainable load."
-        case .underloaded:
-            return "You carried more Charge than you spent this week: there's room to push if you want it."
-        case .insufficient:
-            return "Not enough Effort and Charge days this week to read your balance."
+        case .overreaching: return "Effort exceeded the daily range on one or more days."
+        case .balanced: return "Effort stayed in the daily range on all compared days."
+        case .underloaded: return "Effort fell below the daily range on one or more days."
+        case .insufficient: return "A comparison needs three finished days with both Charge and Effort."
         }
     }
 }
 
+/// Count completed, paired days using the same Charge reference and printed Effort as Today.
+/// These are counts, independent of the weekly averages. No conclusion about fitness or illness.
+public struct WeeklyEffortComparison: Equatable, Sendable {
+    public private(set) var above = 0
+    public private(set) var below = 0
+    public private(set) var within = 0
+    public var count: Int { above + below + within }
+    public init() {}
+
+    public func adding(charge: Double?, effort: Double?, on21: Bool) -> Self {
+        guard let band = StrainScorer.chargeBand21(charge),
+              let effort, (0...100).contains(effort) else { return self }
+        let value = on21 ? StrainScorer.roundedEffortTenth(effort * 0.21) : effort.rounded()
+        func limit(_ n: Int) -> Double {
+            on21 ? Double(n) : StrainScorer.effortValue(fromWhoopStrain: Double(n)).rounded()
+        }
+        var next = self
+        if value > limit(band.upperBound) { next.above += 1 }
+        else if value < limit(band.lowerBound) { next.below += 1 }
+        else { next.within += 1 }
+        return next
+    }
+
+    public var balance: BalanceRead {
+        guard count >= WeeklyDigestEngine.minDaysForFocus else { return .insufficient }
+        if within == count { return .balanced }
+        return above >= below ? .overreaching : .underloaded
+    }
+}
+
 public enum WeeklyDigestEngine {
+    public static let noPreviousReadings = "There are no readings from the previous week to compare."
+    public static let noSharedReadings = "A comparison needs the same reading on at least three days in each week."
+
+    static func hasComparableReading(_ summaries: [WeeklyMetricSummary]) -> Bool {
+        summaries.contains { $0.weekOverWeek.current.n >= minDaysForFocus &&
+                             $0.weekOverWeek.previous.n >= minDaysForFocus }
+    }
 
     /// How many complete weeks before "this week" form the vs-baseline comparison.
     public static let baselineWeeks: Int = 4
@@ -228,22 +264,25 @@ public enum WeeklyDigestEngine {
     ///     fallback magnitude) in the rendered focal-point sentences ONLY, so a user
     ///     on the 0–21 Effort scale (#268) never reads a stored 0–100 mean in prose.
     ///     Percent changes are scale-invariant and stay untouched. Defaults to 1.0
-    ///     (stored scale) so existing callers are byte-identical. Display-only: no
-    ///     stat, delta or threshold changes.
+    ///     (stored scale).
+    ///   - asOfDay: Include readings through this day. Exclude it from finished daily comparisons.
+    ///     Omit for a completed week supplied by the caller.
     public static func build(byMetric: [WeeklyMetric: [String: Double]],
                              anchorDay: String,
-                             effortDisplayFactor: Double = 1.0) -> WeeklyDigest {
+                             effortDisplayFactor: Double = 1.0,
+                             asOfDay: String? = nil) -> WeeklyDigest {
         guard let monday = mondayOfWeek(containing: anchorDay) else {
             return emptyDigest(weekStart: anchorDay, weekEnd: anchorDay)
         }
+        // Only these 42 dates can contribute. Look them up in order instead of repeatedly
+        // sorting and scanning entire imports. A chart can include a partial current day.
         let sunday = addDays(monday, 6)
-        let lastMonday = addDays(monday, -7)
-        let lastSunday = addDays(monday, -1)
-
-        // Baseline window: the `baselineWeeks` complete weeks ending the day before
-        // last week starts (so it never overlaps this week or last week).
-        let baselineEnd = addDays(lastMonday, -1)               // Sunday before last week
-        let baselineStart = addDays(lastMonday, -7 * baselineWeeks)
+        func dates(_ offsets: ClosedRange<Int>) -> [String] {
+            offsets.map { addDays(monday, $0) }.filter { day in asOfDay.map { day <= $0 } ?? true }
+        }
+        let current = dates(0...6)
+        let previous = dates(-7 ... -1)
+        let baseline = dates((-7 * (baselineWeeks + 1)) ... -8)
 
         var summaries: [WeeklyMetricSummary] = []
         var daysSeen: Set<String>? = []
@@ -252,15 +291,15 @@ public enum WeeklyDigestEngine {
             let series = byMetric[metric] ?? [:]
 
             var noAccum: Set<String>? = nil
-            let thisVals = valuesInRange(series, start: monday, end: sunday, daysSeen: &daysSeen)
-            let lastVals = valuesInRange(series, start: lastMonday, end: lastSunday, daysSeen: &noAccum)
-            let baseVals = valuesInRange(series, start: baselineStart, end: baselineEnd, daysSeen: &noAccum)
+            let thisVals = values(series, metric, current, daysSeen: &daysSeen)
+            let lastVals = values(series, metric, previous, daysSeen: &noAccum)
+            let baseVals = values(series, metric, baseline, daysSeen: &noAccum)
 
             let thisStat = ComparisonEngine.stat(thisVals)
             let wow = ComparisonEngine.compare(current: thisVals, previous: lastVals)
             let baseMean: Double? = baseVals.isEmpty ? nil
                 : baseVals.reduce(0, +) / Double(baseVals.count)
-            let vsBase: Double? = baseMean.map { thisStat.mean - $0 }
+            let vsBase: Double? = thisStat.n > 0 ? baseMean.map { thisStat.mean - $0 } : nil
 
             summaries.append(WeeklyMetricSummary(
                 metric: metric, thisWeek: thisStat, weekOverWeek: wow,
@@ -271,54 +310,26 @@ public enum WeeklyDigestEngine {
         let restStat = summaries.first { $0.metric == .rest }?.thisWeek
         let restConsistency: Double? = (restStat?.n ?? 0) >= 2 ? restStat?.stdev : nil
 
-        let balance = balanceRead(summaries)
-        let focal = focalPoints(summaries: summaries, balance: balance,
+        var training = WeeklyEffortComparison()
+        for day in current where day != asOfDay {
+            training = training.adding(charge: byMetric[.charge]?[day], effort: byMetric[.effort]?[day],
+                                       on21: effortDisplayFactor == 0.21)
+        }
+        let focal = focalPoints(summaries: summaries,
                                 consistencySD: restConsistency,
                                 effortDisplayFactor: effortDisplayFactor)
 
         return WeeklyDigest(
             weekStart: monday, weekEnd: sunday, metrics: summaries,
             daysWithData: (daysSeen ?? []).count, sleepConsistencySD: restConsistency,
-            balance: balance, focalPoints: focal)
+            balance: training.balance, focalPoints: focal, training: training)
     }
 
-    // MARK: - Balance read
+    // MARK: - Week-over-week changes
 
-    /// Read this week's Effort against this week's Charge. Both are 0–100; a clearly
-    /// higher Effort mean than Charge mean is "overreaching", clearly lower is
-    /// "underloaded", within `balanceBand` is "balanced". Needs ≥ minDaysForFocus
-    /// of each, else `.insufficient`.
-    static let balanceBand: Double = 10.0
-
-    static func balanceRead(_ summaries: [WeeklyMetricSummary]) -> BalanceRead {
-        guard
-            let effort = summaries.first(where: { $0.metric == .effort })?.thisWeek,
-            let charge = summaries.first(where: { $0.metric == .charge })?.thisWeek,
-            effort.n >= minDaysForFocus, charge.n >= minDaysForFocus
-        else { return .insufficient }
-
-        let gap = effort.mean - charge.mean
-        if gap > balanceBand { return .overreaching }
-        if gap < -balanceBand { return .underloaded }
-        return .balanced
-    }
-
-    // MARK: - Focal points
-
-    /// Pick 1–2 plain-English focal points, most salient first.
-    ///
-    /// Priority order:
-    ///   1. The single biggest *meaningful* week-over-week mover (both weeks have
-    ///      ≥ minDaysForFocus days, and the normalised move clears `focusThreshold`),
-    ///      rendered with its good/bad framing.
-    ///   2. Either the balance read (when not balanced/insufficient) OR the second
-    ///      biggest mover — whichever is more salient — as a supporting line.
-    ///
-    /// If nothing clears the bar, a single steady-week line is returned.
-    static let focusThreshold: Double = 0.5   // half a "typical spread" of movement
+    static let focusThreshold: Double = 0.5 // Half a typical spread.
 
     static func focalPoints(summaries: [WeeklyMetricSummary],
-                            balance: BalanceRead,
                             consistencySD: Double?,
                             effortDisplayFactor: Double = 1.0) -> [String] {
         // Rank movers by |normalised move|, significant (enough days) first.
@@ -334,10 +345,8 @@ public enum WeeklyDigestEngine {
             lines.append(moverSentence(top, effortDisplayFactor: effortDisplayFactor))
         }
 
-        // Supporting line: prefer a non-trivial balance read, else the 2nd mover.
-        if balance == .overreaching || balance == .underloaded {
-            lines.append(balance.sentence)
-        } else if movers.count >= 2 {
+        // The daily comparison has its own footer, leaving room for the second mover.
+        if movers.count >= 2 {
             lines.append(moverSentence(movers[1], effortDisplayFactor: effortDisplayFactor))
         }
 
@@ -362,6 +371,10 @@ public enum WeeklyDigestEngine {
                 let dayWord = prevDays == 1 ? "day" : "days"
                 lines.append("Last week only had \(prevDays) \(dayWord) of data, so week-over-week "
                     + "changes are rough, not a trend.")
+            } else if prevDays == 0 {
+                lines.append(noPreviousReadings)
+            } else if !hasComparableReading(summaries) {
+                lines.append(noSharedReadings)
             } else if let sd = consistencySD, sd <= 6.0 {
                 lines.append("A steady week: Rest held even (±\(round1(sd)) pts) and nothing moved much.")
             } else {
@@ -392,26 +405,29 @@ public enum WeeklyDigestEngine {
         case -1: frame = ", worth a look"
         default: frame = ""
         }
-        let thisAvg = roundedInt(s.thisWeek.mean * f)
-        let lastAvg = roundedInt(s.weekOverWeek.previous.mean * f)
+        func average(_ mean: Double) -> String {
+            if f == 0.21 { return String(StrainScorer.roundedEffortTenth(mean * f)) }
+            return String(roundedInt(mean * f))
+        }
+        let thisAvg = average(s.thisWeek.mean)
+        let lastAvg = average(s.weekOverWeek.previous.mean)
         return "\(s.metric.label) is \(directionWord) \(magnitude) week over week"
             + " (avg \(thisAvg) vs \(lastAvg))\(frame)."
     }
 
     // MARK: - Range extraction
 
-    /// Collect the values of `series` whose day is within [start, end] inclusive
-    /// (ISO string comparison is chronological), ordered chronologically so the
-    /// resulting SeriesStat slope is meaningful. When `daysSeen` is non-nil, the days
-    /// that carried a value are recorded into it (pass `&someNilOptional` to skip).
-    static func valuesInRange(_ series: [String: Double], start: String, end: String,
-                              daysSeen: inout Set<String>?) -> [Double] {
-        let inRange = series.filter { $0.key >= start && $0.key <= end }
-        if daysSeen != nil {
-            for k in inRange.keys { daysSeen?.insert(k) }
+    static func values(_ series: [String: Double], _ metric: WeeklyMetric, _ dates: [String],
+                       daysSeen: inout Set<String>?) -> [Double] {
+        dates.compactMap { day in
+            guard let value = series[day], value.isFinite else { return nil }
+            switch metric {
+            case .charge, .effort, .rest: guard (0...100).contains(value) else { return nil }
+            case .rhr, .hrv: guard value > 0, value <= Double(Int32.max) else { return nil }
+            }
+            daysSeen?.insert(day)
+            return value
         }
-        // Sort by day string so the slope is chronological regardless of dict order.
-        return inRange.sorted { $0.key < $1.key }.map { $0.value }
     }
 
     // MARK: - Pure week math (timezone/locale-free)

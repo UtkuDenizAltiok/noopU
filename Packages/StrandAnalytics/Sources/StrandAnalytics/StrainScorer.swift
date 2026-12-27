@@ -40,6 +40,19 @@ import WhoopProtocol
 // `BanisterCoefficients`); Tanaka 2001 (HRmax = 208 − 0.7×age).
 
 public enum StrainScorer {
+    /// The existing Today reference bands, in display units. This is a comparison only.
+    public static func chargeBand21(_ charge: Double?) -> ClosedRange<Int>? {
+        guard let charge, (0...100).contains(charge) else { return nil }
+        if charge >= 67 { return 14...18 }
+        if charge >= 34 { return 10...14 }
+        return 4...10
+    }
+
+    /// Allow the one-ULP drift in the display projection (55 → 11.55).
+    public static func roundedEffortTenth(_ projected: Double) -> Double {
+        (projected * 10).nextUp.rounded() / 10
+    }
+
 
     // MARK: - Constants (strain.py)
 

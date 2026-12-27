@@ -410,7 +410,7 @@ struct TrendsView: View {
     /// The anchor day (any day in the target week) for the current `weekOffset`: today shifted back by
     /// `weekOffset` whole weeks. The engine snaps it to that week's Monday.
     private var weekAnchorDay: String {
-        WeeklyDigestEngine.addDays(Repository.localDayKey(Date()), weekOffset * 7)
+        WeeklyDigestEngine.addDays(BodyVitalSigns.readingDayKey(Date(), days: repo.days), weekOffset * 7)
     }
 
     /// Move the digest one week earlier (-1) or later (+1), clamped to [minWeekOffset, 0] — never into a
@@ -522,11 +522,8 @@ struct TrendsView: View {
     /// The week's sentences: the engine's movers and sparse-week reasons, and the week's Effort against the
     /// range each finished day's Charge suggested (`SimpleWeekRules`).
     private func simpleWeekLines(_ digest: WeeklyDigest) -> [SimpleWeekRules.Line] {
-        let loads = SimpleWeekRules.dayLoads(days: repo.days, weekStart: digest.weekStart,
-                                             weekEnd: digest.weekEnd,
-                                             today: Repository.logicalDayKey(Date()))
-        return SimpleWeekRules.lines(digest, adherence: SimpleWeekRules.adherence(loads, scale: effortScale),
-                                     scale: effortScale)
+        return SimpleWeekRules.lines(digest, adherence: SimpleWeekRules.adherence(digest.training),
+                                    scale: effortScale)
     }
 
     /// Shares the selected week as a picture, the simple card as it is drawn. Shown only when the week holds

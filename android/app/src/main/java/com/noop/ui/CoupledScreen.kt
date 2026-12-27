@@ -702,14 +702,8 @@ private fun bedWakeSpan(sleeps: List<SleepSession>, habitualMidsleepSec: Long?, 
 internal data class OptimalStrainRange(val low: Int, val high: Int)
 
 /** The pure recovery->optimal-strain band, or null when recovery is unknown. */
-internal fun optimalStrainRange(recovery: Double?): OptimalStrainRange? {
-    val r = recovery ?: return null
-    return when {
-        r >= 67 -> OptimalStrainRange(14, 18)
-        r >= 34 -> OptimalStrainRange(10, 14)
-        else -> OptimalStrainRange(4, 10)
-    }
-}
+internal fun optimalStrainRange(recovery: Double?): OptimalStrainRange? =
+    com.noop.analytics.StrainScorer.chargeBand21(recovery)?.let { OptimalStrainRange(it.first, it.last) }
 
 /**
  * The optimal band's UPPER bound as a 0..1 fraction of the 0-21 axis, for the tube fill. 0 (an empty tube)

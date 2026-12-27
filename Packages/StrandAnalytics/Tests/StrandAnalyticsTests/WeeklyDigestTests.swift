@@ -283,14 +283,14 @@ final class WeeklyDigestTests: XCTestCase {
 
     func testEffortDisplayFactorRescalesEffortAveragesOnly() {
         // Effort mover 25 vs 35 (stored 0–100). On the 0–21 scale (factor 0.21) the prose
-        // averages must read 5 vs 7 while the % (scale-invariant) stays 29%.
+        // averages must read 5.3 vs 7.4 while the % (scale-invariant) stays 29%.
         var effort: [String: Double] = [:]
         for d in 8...14 { effort[String(format: "2026-06-%02d", d)] = 25 }
         for d in 1...7  { effort[String(format: "2026-06-%02d", d)] = 35 }
         let scaled = WeeklyDigestEngine.build(byMetric: [.effort: effort], anchorDay: "2026-06-13",
                                               effortDisplayFactor: 0.21)
         let line = scaled.focalPoints[0]
-        XCTAssertTrue(line.contains("(avg 5 vs 7)"), "0–21 averages expected: \(line)")
+        XCTAssertTrue(line.contains("(avg 5.3 vs 7.4)"), "0–21 averages expected: \(line)")
         XCTAssertTrue(line.contains("29%"), "Percent change is scale-invariant: \(line)")
 
         // A non-Effort mover is untouched by the factor.
@@ -315,7 +315,7 @@ final class WeeklyDigestTests: XCTestCase {
                                          effortDisplayFactor: 0.21)
         let line = d.focalPoints[0]
         XCTAssertTrue(line.contains("2.1 pts"), "pts fallback should be display-scaled: \(line)")
-        XCTAssertTrue(line.contains("(avg 2 vs 0)"), "Averages display-scaled: \(line)")
+        XCTAssertTrue(line.contains("(avg 2.1 vs 0.0)"), "Averages display-scaled: \(line)")
     }
 
     func testFocalPointsCappedAtTwo() {

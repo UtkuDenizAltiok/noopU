@@ -193,6 +193,8 @@ enum SimpleWeekTexts {
                 : String(localized: "Last week had only \(days) days with readings, so comparisons with it are rough.")
         case .noLastWeek:
             return String(localized: "No readings last week, so there is nothing to compare this week with yet.")
+        case .noSharedReading:
+            return WeeklyDigestChipStyle.focalText(WeeklyDigestEngine.noSharedReadings)
         case .steadyEvenRest:
             return String(localized: "A steady week: your scores were about the same as last week, and your Rest stayed even from night to night.")
         case .steady:

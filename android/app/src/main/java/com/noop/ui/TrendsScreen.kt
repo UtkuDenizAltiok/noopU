@@ -374,14 +374,15 @@ private fun WeeklyDigestNav(
     if (days.isEmpty()) return
     // Anchor day for this offset = today shifted back by weekOffset whole weeks; the engine snaps it to
     // that week's Monday. Memoised so the (cheap but non-trivial) digest rebuild only runs on a real change.
-    val anchorDay = remember(weekOffset) {
-        WeeklyDigestEngine.addDays(logicalDayKeyNow(), weekOffset * 7)
+    val through = readingDayKey(days)
+    val anchorDay = remember(weekOffset, through) {
+        WeeklyDigestEngine.addDays(through, weekOffset * 7)
     }
     // #268/#463: past weeks quote Effort on the user's display scale too, same as the live card.
     val context = LocalContext.current
     val factor = effortDisplayFactor(UnitPrefs.effortScale(context))
-    val digest = remember(days, anchorDay, factor) {
-        buildWeeklyDigest(days, anchorDay, effortDisplayFactor = factor)
+    val digest = remember(days, anchorDay, factor, through) {
+        buildWeeklyDigest(days, anchorDay, effortDisplayFactor = factor, asOfDay = through)
     }
     // "Share recap" capture: track the card's on-screen bounds, then draw the Compose host view + crop
     // (RecapShare.captureCropped) — the Compose-1.7 GraphicsLayer capture API isn't in this 1.6.8 build.

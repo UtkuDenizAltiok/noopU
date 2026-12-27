@@ -49,6 +49,18 @@ import kotlin.math.roundToInt
  * its own Edwards %HRR thresholds).
  */
 object StrainScorer {
+    /** The existing Today reference bands, in display units. This is a comparison only. */
+    fun chargeBand21(charge: Double?): IntRange? = when {
+        charge == null || charge !in 0.0..100.0 -> null
+        charge >= 67 -> 14..18
+        charge >= 34 -> 10..14
+        else -> 4..10
+    }
+
+    /** Allow the one-ULP drift in the display projection (55 → 11.55). */
+    fun roundedEffortTenth(projected: Double): Double =
+        kotlin.math.floor(Math.nextUp(projected * 10.0) + 0.5) / 10.0
+
 
     // ---- Constants (strain.py) ----
 

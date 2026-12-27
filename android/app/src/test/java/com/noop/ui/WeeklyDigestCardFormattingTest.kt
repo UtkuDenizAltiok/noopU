@@ -99,10 +99,13 @@ class WeeklyDigestCardFormattingTest {
         assertEquals("<1%", deltaText(s))
     }
 
-    @Test fun unpercentableDeltaAlsoReadsLessThanOnePercent() {
+    @Test fun effortFromZeroUsesPointsOnTheSelectedScale() {
         // previous mean 0 → pctChange null; never leak a raw stored-scale number.
         val s = summary(WeeklyMetric.EFFORT, thisMean = 40.0, thisN = 5, prevMean = 0.0, prevN = 3)
-        assertEquals("<1%", deltaText(s))
+        assertEquals("40 pts", deltaText(s))
+        assertEquals("8.4 pts", deltaText(s, EffortScale.WHOOP))
+        val empty = summary(WeeklyMetric.EFFORT, thisMean = 0.0, thisN = 0, prevMean = 5.0, prevN = 4)
+        assertEquals("—", deltaText(empty))
     }
 
     @Test fun missingSideStillReadsNew() {

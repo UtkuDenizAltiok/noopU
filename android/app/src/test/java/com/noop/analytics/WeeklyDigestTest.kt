@@ -276,7 +276,7 @@ class WeeklyDigestTest {
 
     @Test fun effortDisplayFactorRescalesEffortAveragesOnly() {
         // Effort mover 25 vs 35 (stored 0–100). On the 0–21 scale (factor 0.21) the prose
-        // averages must read 5 vs 7 while the % (scale-invariant) stays 29%.
+        // averages must read 5.3 vs 7.4 while the % (scale-invariant) stays 29%.
         val effort = HashMap<String, Double>()
         for (day in 8..14) effort[fmt(day)] = 25.0
         for (day in 1..7) effort[fmt(day)] = 35.0
@@ -284,7 +284,7 @@ class WeeklyDigestTest {
             mapOf(WeeklyMetric.EFFORT to effort), "2026-06-13", effortDisplayFactor = 0.21,
         )
         val line = scaled.focalPoints[0]
-        assertTrue(line, line.contains("(avg 5 vs 7)"))
+        assertTrue(line, line.contains("(avg 5.3 vs 7.4)"))
         assertTrue(line, line.contains("29%"))
 
         // A non-Effort mover is untouched by the factor.
@@ -309,7 +309,7 @@ class WeeklyDigestTest {
         )
         val line = d.focalPoints[0]
         assertTrue(line, line.contains("2.1 pts"))
-        assertTrue(line, line.contains("(avg 2 vs 0)"))
+        assertTrue(line, line.contains("(avg 2.1 vs 0.0)"))
     }
 
     @Test fun focalPointsCappedAtTwo() {

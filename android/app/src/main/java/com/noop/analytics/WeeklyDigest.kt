@@ -115,7 +115,7 @@ data class WeeklyMetricSummary(
      */
     val wowGoodness: Int
         get() {
-            if (weekOverWeek.direction == 0) return 0
+            if (metric == WeeklyMetric.EFFORT || weekOverWeek.direction == 0) return 0
             val up = weekOverWeek.direction > 0
             return if (up == metric.higherIsBetter) 1 else -1
         }
@@ -145,22 +145,42 @@ data class WeeklyMetricSummary(
         }
 }
 
-/** How this week's Effort sat against this week's Charge. */
+/** Case names are retained for compatibility with existing exports. */
 enum class BalanceRead {
     OVERREACHING, BALANCED, UNDERLOADED, INSUFFICIENT;
 
-    /** Plain-English line for the UI. Byte-identical to Swift. */
     val sentence: String
         get() = when (this) {
-            OVERREACHING ->
-                "Your Effort outpaced your Charge this week: you leaned into the red. Watch for a recovery dip."
-            BALANCED ->
-                "Effort and Charge tracked together this week: a sustainable load."
-            UNDERLOADED ->
-                "You carried more Charge than you spent this week: there's room to push if you want it."
-            INSUFFICIENT ->
-                "Not enough Effort and Charge days this week to read your balance."
+            OVERREACHING -> "Effort exceeded the daily range on one or more days."
+            BALANCED -> "Effort stayed in the daily range on all compared days."
+            UNDERLOADED -> "Effort fell below the daily range on one or more days."
+            INSUFFICIENT -> "A comparison needs three finished days with both Charge and Effort."
         }
+}
+
+/** A pair must come from the same completed date. Compare the printed Effort on the selected scale. */
+data class WeeklyEffortComparison(val above: Int = 0, val below: Int = 0, val within: Int = 0) {
+    val count: Int get() = above + below + within
+
+    fun adding(charge: Double?, effort: Double?, on21: Boolean): WeeklyEffortComparison {
+        val band = StrainScorer.chargeBand21(charge) ?: return this
+        if (effort == null || effort !in 0.0..100.0) return this
+        val value = if (on21) StrainScorer.roundedEffortTenth(effort * 0.21) else effort.roundToInt().toDouble()
+        fun limit(n: Int) = if (on21) n.toDouble()
+            else StrainScorer.effortValueFromWhoopStrain(n.toDouble()).roundToInt().toDouble()
+        return when {
+            value > limit(band.last) -> copy(above = above + 1)
+            value < limit(band.first) -> copy(below = below + 1)
+            else -> copy(within = within + 1)
+        }
+    }
+
+    val balance: BalanceRead get() = when {
+        count < WeeklyDigestEngine.MIN_DAYS_FOR_FOCUS -> BalanceRead.INSUFFICIENT
+        within == count -> BalanceRead.BALANCED
+        above >= below -> BalanceRead.OVERREACHING
+        else -> BalanceRead.UNDERLOADED
+    }
 }
 
 /** The complete week-in-review. */
@@ -179,6 +199,7 @@ data class WeeklyDigest(
     val balance: BalanceRead,
     /** 1–2 plain-English focal points, most salient first. */
     val focalPoints: List<String>,
+    val training: WeeklyEffortComparison = WeeklyEffortComparison(),
 ) {
     fun summary(metric: WeeklyMetric): WeeklyMetricSummary? = metrics.firstOrNull { it.metric == metric }
 
@@ -187,13 +208,13 @@ data class WeeklyDigest(
 }
 
 object WeeklyDigestEngine {
+    const val NO_PREVIOUS_READINGS = "There are no readings from the previous week to compare."
+    const val NO_SHARED_READINGS = "A comparison needs the same reading on at least three days in each week."
 
     /** Complete weeks before "this week" forming the vs-baseline comparison. */
     const val BASELINE_WEEKS = 4
     /** Min days each side before a week-over-week move is "real" enough to surface. */
     const val MIN_DAYS_FOR_FOCUS = 3
-    /** Effort−Charge gap (points) inside which the week is "balanced". */
-    const val BALANCE_BAND = 10.0
     /** Normalised-move threshold (in "typical spreads") for a focal mover. */
     const val FOCUS_THRESHOLD = 0.5
 
@@ -207,21 +228,21 @@ object WeeklyDigestEngine {
      * fallback magnitude) in the rendered focal-point sentences ONLY, so a user on the
      * 0–21 Effort scale (#268) never reads a stored 0–100 mean in prose. Percent changes
      * are scale-invariant and stay untouched. Defaults to 1.0 (stored scale) so existing
-     * callers are byte-identical. Display-only: no stat, delta or threshold changes.
+     * callers keep the same units. Supply asOfDay to omit unfinished days from daily comparisons.
      */
     fun build(
         byMetric: Map<WeeklyMetric, Map<String, Double>>,
         anchorDay: String,
         effortDisplayFactor: Double = 1.0,
+        asOfDay: String? = null,
     ): WeeklyDigest {
         val monday = mondayOfWeek(anchorDay) ?: return emptyDigest(anchorDay, anchorDay)
         val sunday = addDays(monday, 6)
-        val lastMonday = addDays(monday, -7)
-        val lastSunday = addDays(monday, -1)
-
-        // Baseline: BASELINE_WEEKS complete weeks ending the day before last week starts.
-        val baselineEnd = addDays(lastMonday, -1)
-        val baselineStart = addDays(lastMonday, -7 * BASELINE_WEEKS)
+        // Query only the target 42 days, in order. Missing or malformed keys never enter the arrays.
+        fun dates(offsets: IntRange) = offsets.map { addDays(monday, it) }.filter { asOfDay == null || it <= asOfDay }
+        val current = dates(0..6)
+        val previous = dates(-7..-1)
+        val baseline = dates((-7 * (BASELINE_WEEKS + 1))..-8)
 
         val summaries = mutableListOf<WeeklyMetricSummary>()
         val daysSeen = mutableSetOf<String>()
@@ -229,14 +250,14 @@ object WeeklyDigestEngine {
         for (metric in WeeklyMetric.values()) {
             val series = byMetric[metric] ?: emptyMap()
 
-            val thisVals = valuesInRange(series, monday, sunday, daysSeen)
-            val lastVals = valuesInRange(series, lastMonday, lastSunday, null)
-            val baseVals = valuesInRange(series, baselineStart, baselineEnd, null)
+            val thisVals = values(series, metric, current, daysSeen)
+            val lastVals = values(series, metric, previous, null)
+            val baseVals = values(series, metric, baseline, null)
 
             val thisStat = stat(thisVals)
             val wow = compare(thisVals, lastVals)
             val baseMean = if (baseVals.isEmpty()) null else baseVals.sum() / baseVals.size
-            val vsBase = baseMean?.let { thisStat.mean - it }
+            val vsBase = if (thisStat.n > 0) baseMean?.let { thisStat.mean - it } else null
 
             summaries.add(WeeklyMetricSummary(metric, thisStat, wow, baseMean, vsBase))
         }
@@ -244,13 +265,18 @@ object WeeklyDigestEngine {
         val restStat = summaries.firstOrNull { it.metric == WeeklyMetric.REST }?.thisWeek
         val restConsistency = if ((restStat?.n ?: 0) >= 2) restStat?.stdev else null
 
-        val balance = balanceRead(summaries)
-        val focal = focalPoints(summaries, balance, restConsistency, effortDisplayFactor)
+        var training = WeeklyEffortComparison()
+        for (day in current) {
+            if (day == asOfDay) continue
+            training = training.adding(byMetric[WeeklyMetric.CHARGE]?.get(day), byMetric[WeeklyMetric.EFFORT]?.get(day),
+                effortDisplayFactor == 0.21)
+        }
+        val focal = focalPoints(summaries, restConsistency, effortDisplayFactor)
 
         return WeeklyDigest(
             weekStart = monday, weekEnd = sunday, metrics = summaries,
             daysWithData = daysSeen.size, sleepConsistencySD = restConsistency,
-            balance = balance, focalPoints = focal,
+            balance = training.balance, focalPoints = focal, training = training,
         )
     }
 
@@ -315,29 +341,10 @@ object WeeklyDigestEngine {
         return if (sxx > 0) sxy / sxx else 0.0
     }
 
-    // MARK: - Balance read
-
-    private fun balanceRead(summaries: List<WeeklyMetricSummary>): BalanceRead {
-        val effort = summaries.firstOrNull { it.metric == WeeklyMetric.EFFORT }?.thisWeek
-        val charge = summaries.firstOrNull { it.metric == WeeklyMetric.CHARGE }?.thisWeek
-        if (effort == null || charge == null ||
-            effort.n < MIN_DAYS_FOR_FOCUS || charge.n < MIN_DAYS_FOR_FOCUS
-        ) {
-            return BalanceRead.INSUFFICIENT
-        }
-        val gap = effort.mean - charge.mean
-        return when {
-            gap > BALANCE_BAND -> BalanceRead.OVERREACHING
-            gap < -BALANCE_BAND -> BalanceRead.UNDERLOADED
-            else -> BalanceRead.BALANCED
-        }
-    }
-
-    // MARK: - Focal points
+    // MARK: - Week-over-week changes
 
     private fun focalPoints(
         summaries: List<WeeklyMetricSummary>,
-        balance: BalanceRead,
         consistencySD: Double?,
         effortDisplayFactor: Double = 1.0,
     ): List<String> {
@@ -353,9 +360,7 @@ object WeeklyDigestEngine {
 
         movers.firstOrNull()?.let { lines.add(moverSentence(it, effortDisplayFactor)) }
 
-        if (balance == BalanceRead.OVERREACHING || balance == BalanceRead.UNDERLOADED) {
-            lines.add(balance.sentence)
-        } else if (movers.size >= 2) {
+        if (movers.size >= 2) {
             lines.add(moverSentence(movers[1], effortDisplayFactor))
         }
 
@@ -381,6 +386,11 @@ object WeeklyDigestEngine {
                     "Last week only had $prevDays $dayWord of data, so week-over-week " +
                         "changes are rough, not a trend.",
                 )
+            } else if (prevDays == 0) {
+                lines.add(NO_PREVIOUS_READINGS)
+            } else if (summaries.none { it.weekOverWeek.current.n >= MIN_DAYS_FOR_FOCUS &&
+                    it.weekOverWeek.previous.n >= MIN_DAYS_FOR_FOCUS }) {
+                lines.add(NO_SHARED_READINGS)
             } else if (consistencySD != null && consistencySD <= 6.0) {
                 lines.add("A steady week: Rest held even (±${round1(consistencySD)} pts) and nothing moved much.")
             } else {
@@ -411,27 +421,31 @@ object WeeklyDigestEngine {
             -1 -> ", worth a look"
             else -> ""
         }
-        val thisAvg = (s.thisWeek.mean * f).roundToInt()
-        val lastAvg = (s.weekOverWeek.previous.mean * f).roundToInt()
+        fun average(mean: Double): String = if (f == 0.21) StrainScorer.roundedEffortTenth(mean * f).toString()
+            else (mean * f).roundToInt().toString()
+        val thisAvg = average(s.thisWeek.mean)
+        val lastAvg = average(s.weekOverWeek.previous.mean)
         return "${s.metric.label} is $directionWord $magnitude week over week (avg $thisAvg vs $lastAvg)$frame."
     }
 
     // MARK: - Range extraction
 
-    /**
-     * Values of [series] whose day is within [start, end] inclusive (ISO string comparison is
-     * chronological), ordered chronologically so the SeriesStat slope is meaningful. When
-     * [daysSeen] is non-null, the days that carried a value are recorded into it.
-     */
-    private fun valuesInRange(
+    private fun values(
         series: Map<String, Double>,
-        start: String,
-        end: String,
+        metric: WeeklyMetric,
+        dates: List<String>,
         daysSeen: MutableSet<String>?,
-    ): List<Double> {
-        val inRange = series.filterKeys { it in start..end }
-        daysSeen?.addAll(inRange.keys)
-        return inRange.entries.sortedBy { it.key }.map { it.value }
+    ): List<Double> = dates.mapNotNull { day ->
+        val value = series[day] ?: return@mapNotNull null
+        if (!value.isFinite()) return@mapNotNull null
+        when (metric) {
+            WeeklyMetric.CHARGE, WeeklyMetric.EFFORT, WeeklyMetric.REST ->
+                if (value !in 0.0..100.0) return@mapNotNull null
+            WeeklyMetric.RHR, WeeklyMetric.HRV ->
+                if (value <= 0 || value > Int.MAX_VALUE.toDouble()) return@mapNotNull null
+        }
+        daysSeen?.add(day)
+        value
     }
 
     // MARK: - Pure week math (timezone/locale-free)

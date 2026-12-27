@@ -162,6 +162,10 @@ final class SimpleTrendsV6Tests: XCTestCase {
                 XCTAssertEqual(line, .earlyInWeek(days: current), first)
             } else if first.hasPrefix("Last week only had") {
                 XCTAssertEqual(line, .thinLastWeek(days: previous), first)
+            } else if first == WeeklyDigestEngine.noPreviousReadings {
+                XCTAssertEqual(line, .noLastWeek)
+            } else if first == WeeklyDigestEngine.noSharedReadings {
+                XCTAssertEqual(line, .noSharedReading)
             } else if first.hasPrefix("A steady week: Rest held even") {
                 XCTAssertEqual(line, previous == 0 ? .noLastWeek : .steadyEvenRest, first)
             } else if first.hasPrefix("A steady week") {
@@ -204,23 +208,33 @@ final class SimpleTrendsV6Tests: XCTestCase {
         XCTAssertEqual(SimpleWeekRules.chip(summary(.charge, now: [70, 70, 70], before: []), scale: .hundred), .none)
     }
 
+    func testNeitherWeekCanUseAnUnrelatedReadingToClaimSteadiness() {
+        let digest = WeeklyDigestEngine.build(byMetric: [
+            .charge: ["2026-11-25": 50, "2026-11-26": 55, "2026-11-27": 49],
+            .hrv: ["2026-11-18": 50, "2026-11-19": 53, "2026-11-20": 54]
+        ], anchorDay: "2026-11-29")
+        let line = SimpleWeekRules.lines(digest, adherence: nil, scale: .hundred).first
+        XCTAssertNotEqual(line, .steady)
+        XCTAssertNotEqual(line, .steadyEvenRest)
+    }
+
     /// The F23 case: a week of medium Charge (50) and Effort 65 is inside the range Today suggests every day
-    /// (48–67 on the 0–100 scale), so Simple mode says so, although the engine's average-against-average
-    /// balance calls the same week "leaning into the red".
+    /// (48–67 on the 0–100 scale). Both summaries must agree.
     func testTrainingIsJudgedAgainstEachDaysRange() {
         let week = (23...28).map { String(format: "2026-11-%02d", $0) }
         var charge: [String: Double] = [:], effort: [String: Double] = [:]
         for day in week { charge[day] = 50; effort[day] = 65 }
         let digest = WeeklyDigestEngine.build(byMetric: [.charge: charge, .effort: effort], anchorDay: "2026-11-29")
-        XCTAssertEqual(digest.balance, .overreaching)
+        XCTAssertEqual(digest.balance, .balanced)
 
         let days = week.map { DailyMetric(day: $0, totalSleepMin: nil, efficiency: nil, deepMin: nil, remMin: nil,
                                           lightMin: nil, disturbances: nil, restingHr: nil, avgHrv: nil,
                                           recovery: 50, strain: 65, exerciseCount: nil) }
-        let loads = SimpleWeekRules.dayLoads(days: days, weekStart: digest.weekStart, weekEnd: digest.weekEnd,
-                                             today: "2026-11-29")
-        XCTAssertEqual(SimpleWeekRules.adherence(loads, scale: .hundred), .allInside(days: 6))
-        XCTAssertEqual(SimpleWeekRules.adherence(loads, scale: .whoop), .allInside(days: 6))
+        for factor in [1.0, 0.21] {
+            let card = WeeklyDigestSource.digest(from: days, anchorDay: "2026-11-29",
+                                                 effortDisplayFactor: factor, asOfDay: "2026-11-29")
+            XCTAssertEqual(SimpleWeekRules.adherence(card.training), .allInside(days: 6))
+        }
         XCTAssertEqual(SimpleWeekRules.lines(digest, adherence: .allInside(days: 6), scale: .hundred).last,
                        .adherence(.allInside(days: 6)))
     }
@@ -233,13 +247,22 @@ final class SimpleTrendsV6Tests: XCTestCase {
                         disturbances: nil, restingHr: nil, avgHrv: nil, recovery: $0.1, strain: $0.2,
                         exerciseCount: nil)
         }
-        let loads = SimpleWeekRules.dayLoads(days: rows, weekStart: "2026-11-23", weekEnd: "2026-11-29",
-                                             today: "2026-11-26")
-        XCTAssertEqual(loads.map(\.day), ["2026-11-23", "2026-11-24", "2026-11-25"])
-        // Charge 80 suggests 67–86: 95 is above, 40 below, 75 inside. One each way: above is said.
-        XCTAssertEqual(SimpleWeekRules.adherence(loads, scale: .hundred), .above(days: 1, of: 3))
-        XCTAssertNil(SimpleWeekRules.adherence(Array(loads.prefix(2)), scale: .hundred))
-        XCTAssertEqual(SimpleWeekRules.adherence([loads[1], loads[1], loads[2]], scale: .hundred),
+        func compared(_ input: [DailyMetric], asOf: String) -> WeeklyEffortComparison {
+            WeeklyDigestSource.digest(from: input, anchorDay: "2026-11-26",
+                                      effortDisplayFactor: 1.0, asOfDay: asOf).training
+        }
+        let result = compared(rows, asOf: "2026-11-26")
+        XCTAssertEqual(result.count, 3)
+        XCTAssertEqual(result.above, 1)
+        XCTAssertEqual(result.below, 1)
+        XCTAssertEqual(result.within, 1)
+        XCTAssertEqual(SimpleWeekRules.adherence(result), .above(days: 1, of: 3))
+        XCTAssertNil(SimpleWeekRules.adherence(compared(rows, asOf: "2026-11-25")))
+        // Repeated dates cannot stand in for another finished day.
+        let duplicate = [rows[1], rows[1], rows[2]]
+        XCTAssertNil(SimpleWeekRules.adherence(compared(duplicate, asOf: "2026-11-26")))
+        let distinct = Array(rows.dropFirst())
+        XCTAssertEqual(SimpleWeekRules.adherence(compared(distinct, asOf: "2026-11-27")),
                        .below(days: 2, of: 3))
     }
 

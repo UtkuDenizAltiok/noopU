@@ -2806,4 +2806,8 @@
     <string name="private_report_copied">Файл report.txt скопирован</string>
     <string name="private_copy_failed">Не удалось скопировать report.txt. ZIP можно отправить в личном сообщении.</string>
     <string name="private_report_ready">Файл %1$s готов. Не публикуйте его.</string>
+    <string name="week_no_overlap">Для сравнения нужен один и тот же показатель как минимум за три дня каждой недели.</string>
+    <string name="week_no_previous">Нет показателей за предыдущую неделю для сравнения.</string>
+    <string name="week_needs_both">Для сравнения нужны три полных дня с показателями «Заряд» и «Усилие».</string>
+    <string name="week_compared_days">За %1$d полных дней с обоими показателями «Усилие» было в пределах диапазона по «Заряду» дня в %2$d случаях, выше в %3$d и ниже в %4$d.</string>
 </resources>

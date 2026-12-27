@@ -2910,4 +2910,8 @@
     <string name="private_report_copied">Se ha copiado report.txt</string>
     <string name="private_copy_failed">No se ha podido copiar report.txt. Puedes compartir el ZIP en privado.</string>
     <string name="private_report_ready">Se ha preparado %1$s. Mantén este archivo en privado.</string>
+    <string name="week_no_overlap">Para comparar, hace falta la misma medición en al menos tres días de cada semana.</string>
+    <string name="week_no_previous">No hay mediciones de la semana anterior para comparar.</string>
+    <string name="week_needs_both">Se necesitan tres días completos con Carga y Esfuerzo para comparar.</string>
+    <string name="week_compared_days">De %1$d días completos con ambos valores, el Esfuerzo estuvo dentro del intervalo de la Carga del día en %2$d, por encima en %3$d y por debajo en %4$d.</string>
 </resources>

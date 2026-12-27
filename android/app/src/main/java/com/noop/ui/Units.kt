@@ -406,7 +406,7 @@ object UnitFormatter {
     /** The scale projection can put an exact half one ULP below the boundary (55 → 11.55).
      * Restore that step before rounding the display. The stored score and scale stay unchanged. */
     fun roundedEffortTenth(projected: Double): Double =
-        kotlin.math.floor(Math.nextUp(projected * 10.0) + 0.5) / 10.0
+        com.noop.analytics.StrainScorer.roundedEffortTenth(projected)
 
     /** The "out of" denominator label for the selected Effort scale — "100" or "21". */
     fun effortScaleMax(scale: EffortScale): String =

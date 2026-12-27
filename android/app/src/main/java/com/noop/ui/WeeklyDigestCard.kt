@@ -74,15 +74,20 @@ internal fun effortDisplayFactor(scale: EffortScale): Double =
  */
 fun buildWeeklyDigest(
     days: List<DailyMetric>,
-    anchorDay: String = logicalDayKeyNow(),
+    anchorDay: String = readingDayKey(days),
     effortDisplayFactor: Double = 1.0,
+    asOfDay: String = readingDayKey(days),
 ): WeeklyDigest {
+    val week = WeeklyDigestEngine.mondayOfWeek(anchorDay) ?: anchorDay
+    val first = WeeklyDigestEngine.addDays(week, -7 * (WeeklyDigestEngine.BASELINE_WEEKS + 1))
+    val last = minOf(asOfDay, WeeklyDigestEngine.addDays(week, 6))
     val charge = HashMap<String, Double>()
     val effort = HashMap<String, Double>()
     val rest = HashMap<String, Double>()
     val rhr = HashMap<String, Double>()
     val hrv = HashMap<String, Double>()
     for (d in days) {
+        if (d.day < first || d.day > last) continue
         d.recovery?.let { charge[d.day] = it }
         d.strain?.let { effort[d.day] = it }
         // Rest = the sleep-performance composite recomputed on the persisted day.
@@ -99,6 +104,7 @@ fun buildWeeklyDigest(
             WeeklyMetric.HRV to hrv,
         ),
         anchorDay = anchorDay,
+        asOfDay = asOfDay,
         effortDisplayFactor = effortDisplayFactor,
     )
 }
@@ -184,7 +190,14 @@ fun WeeklyDigestContent(digest: WeeklyDigest, compact: Boolean = false) {
         // Focal points — the plain-English read, most salient first.
         if (digest.focalPoints.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                digest.focalPoints.forEach { FocalRow(it) }
+                digest.focalPoints.forEach { line ->
+                    val text = when (line) {
+                        WeeklyDigestEngine.NO_PREVIOUS_READINGS -> uiString(R.string.week_no_previous)
+                        WeeklyDigestEngine.NO_SHARED_READINGS -> uiString(R.string.week_no_overlap)
+                        else -> line
+                    }
+                    FocalRow(text)
+                }
             }
         }
 
@@ -204,14 +217,20 @@ fun WeeklyDigestContent(digest: WeeklyDigest, compact: Boolean = false) {
                     Text(
                         uiString(R.string.l10n_weekly_digest_card_sleep_steadiness_rest_varied_fmt1_sd_44997f21, fmt1(sd)),
                         style = NoopType.footnote,
-                        color = Palette.textTertiary,
+                        color = Palette.readingCaption,
                     )
                 }
-                Text(digest.balance.sentence, style = NoopType.footnote, color = Palette.textTertiary)
+                val training = digest.training
+                val summary = if (training.count < WeeklyDigestEngine.MIN_DAYS_FOR_FOCUS) {
+                    uiString(R.string.week_needs_both)
+                } else {
+                    uiString(R.string.week_compared_days, training.count, training.within, training.above, training.below)
+                }
+                Text(summary, style = NoopType.footnote, color = Palette.readingCaption)
                 Text(
                     uiString(R.string.l10n_weekly_digest_card_informational_only_not_medical_advice_593feb77),
                     style = NoopType.footnote,
-                    color = Palette.textTertiary,
+                    color = Palette.readingCaption,
                 )
             }
         }
@@ -258,16 +277,16 @@ private fun MetricRow(s: WeeklyMetricSummary, effortScale: EffortScale) {
             modifier = Modifier.width(84.dp),
         )
         Spacer(Modifier.weight(1f))
-        DeltaChip(s)
+        DeltaChip(s, effortScale)
     }
 }
 
 @Composable
-private fun DeltaChip(s: WeeklyMetricSummary) {
+private fun DeltaChip(s: WeeklyMetricSummary, effortScale: EffortScale) {
     val tone = chipTone(s)
     val arrow: ImageVector = when {
-        s.wowDelta > 0 -> Icons.Filled.ArrowUpward
-        s.wowDelta < 0 -> Icons.Filled.ArrowDownward
+        s.weekOverWeek.direction > 0 -> Icons.Filled.ArrowUpward
+        s.weekOverWeek.direction < 0 -> Icons.Filled.ArrowDownward
         else -> Icons.Filled.Remove
     }
     Row(
@@ -279,7 +298,7 @@ private fun DeltaChip(s: WeeklyMetricSummary) {
             .clearAndSetSemantics { },
     ) {
         Icon(arrow, contentDescription = null, tint = tone, modifier = Modifier.size(10.dp))
-        Text(deltaText(s), style = NoopType.captionNumber, color = tone)
+        Text(deltaText(s, effortScale, ::pointLabel), style = NoopType.captionNumber, color = tone)
     }
 }
 
@@ -307,12 +326,25 @@ internal fun meanText(s: WeeklyMetricSummary, effortScale: EffortScale): String 
     return if (s.metric.unit.isEmpty()) "$v" else "$v ${s.metric.unit}"
 }
 
-internal fun deltaText(s: WeeklyMetricSummary): String {
-    if (s.weekOverWeek.current.n == 0 || s.weekOverWeek.previous.n == 0) return "new"
+private fun pointLabel(n: String): String = uiString(R.string.l10n_today_screen_signed_pts_5ea85678, n)
+
+internal fun deltaText(
+    s: WeeklyMetricSummary,
+    scale: EffortScale = EffortScale.HUNDRED,
+    points: (String) -> String = { "$it pts" },
+): String {
+    if (s.weekOverWeek.current.n == 0) return "—"
+    if (s.weekOverWeek.previous.n == 0) return "new"
     val pct = s.weekOverWeek.pctChange
-    // Sub-1% (or unpercentable) moves read "<1%", matching Swift. The old fallback printed the raw
-    // points delta: a bare "0.1", and for Effort a stored 0-100 figure the scale toggle never saw.
-    return if (pct != null && abs(pct) >= 1) "${abs(pct).roundToInt()}%" else "<1%"
+    if (pct != null && pct.isFinite()) {
+        if (pct == 0.0) return "0%"
+        return if (abs(pct) >= 1) "${abs(pct).roundToInt()}%" else "<1%"
+    }
+    val amount = abs(s.wowDelta)
+    val value = if (s.metric == WeeklyMetric.EFFORT && scale == EffortScale.WHOOP) {
+        UnitFormatter.effortDisplay(amount, scale)
+    } else amount.roundToInt().toString()
+    return points(value)
 }
 
 /**
@@ -322,10 +354,10 @@ internal fun deltaText(s: WeeklyMetricSummary): String {
  * the 4.2.10 fix for #463) keeps its arrow + % but stays grey regardless of direction.
  */
 private fun chipTone(s: WeeklyMetricSummary): Color = when {
-    s.isRoughComparison -> Palette.textTertiary
+    s.isRoughComparison -> Palette.readingCaption
     s.wowGoodness == 1 -> Palette.statusPositive
     s.wowGoodness == -1 -> Palette.statusCritical
-    else -> Palette.textTertiary
+    else -> Palette.readingCaption
 }
 
 /** The localized display name for a digest metric; [WeeklyMetric.label] stays English for narration. */
@@ -351,7 +383,7 @@ private fun rowAccessibility(s: WeeklyMetricSummary, effortScale: EffortScale): 
         s.wowGoodness == -1 -> ", worth a look"
         else -> ""
     }
-    return "${s.metric.label}: $mean this week, $dir ${deltaText(s)} week over week$frame."
+    return "${s.metric.label}: $mean this week, $dir ${deltaText(s, effortScale, ::pointLabel)} week over week$frame."
 }
 
 private fun fmt1(x: Double): String = ((x * 10).roundToInt() / 10.0).toString()

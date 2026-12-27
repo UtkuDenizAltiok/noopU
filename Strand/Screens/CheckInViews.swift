@@ -453,11 +453,9 @@ enum LabSnapshot {
         root["trends"] = trends
 
         // The week: the engine's sentences and balance beside Simple mode's lines and comparisons.
-        let today = Repository.logicalDayKey(now)
-        let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: Repository.localDayKey(now))
-        let loads = SimpleWeekRules.dayLoads(days: repo.days, weekStart: digest.weekStart, weekEnd: digest.weekEnd,
-                                             today: today)
-        let adherence = SimpleWeekRules.adherence(loads, scale: scale)
+        let today = BodyVitalSigns.readingDayKey(now, days: repo.days)
+        let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: today, asOfDay: today)
+        let adherence = SimpleWeekRules.adherence(digest.training)
         root["week"] = ["weekStart": digest.weekStart, "daysWithData": digest.daysWithData,
                         "engineFocalPoints": digest.focalPoints, "engineBalance": digest.balance.rawValue,
                         "simpleLines": SimpleWeekRules.lines(digest, adherence: adherence, scale: scale)

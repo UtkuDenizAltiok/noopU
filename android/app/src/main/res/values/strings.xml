@@ -2940,4 +2940,8 @@
     <string name="private_report_copied">Copied report.txt</string>
     <string name="private_copy_failed">Couldn’t copy report.txt. You can still share the ZIP privately.</string>
     <string name="private_report_ready">Prepared %1$s. Keep this file private.</string>
+    <string name="week_no_overlap">A comparison needs the same reading on at least three days in each week.</string>
+    <string name="week_no_previous">There are no readings from the previous week to compare.</string>
+    <string name="week_needs_both">A comparison needs three finished days with both Charge and Effort.</string>
+    <string name="week_compared_days">On %1$d finished days with both scores, Effort was within the range for that day’s Charge on %2$d, above it on %3$d and below it on %4$d.</string>
 </resources>

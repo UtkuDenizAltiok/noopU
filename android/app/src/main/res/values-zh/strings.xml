@@ -2880,4 +2880,8 @@
     <string name="private_report_copied">已复制 report.txt</string>
     <string name="private_copy_failed">无法复制 report.txt。你仍可以私密分享 ZIP 文件。</string>
     <string name="private_report_ready">已准备好 %1$s。请勿公开此文件。</string>
+    <string name="week_no_overlap">每周至少需要三天有同一项读数才能比较。</string>
+    <string name="week_no_previous">上周没有可供比较的读数。</string>
+    <string name="week_needs_both">需要三个已结束的日子，且每天都有能量和消耗数据，才能比较。</string>
+    <string name="week_compared_days">在有两项评分的 %1$d 个完整日中，消耗有 %2$d 天处于当天能量对应的范围内，%3$d 天高于该范围，%4$d 天低于该范围。</string>
 </resources>

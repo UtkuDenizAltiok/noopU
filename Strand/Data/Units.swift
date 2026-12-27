@@ -360,7 +360,7 @@ enum UnitFormatter {
     /// Converting to 0–21 can put a half one ULP below the boundary (55 → 11.55).
     /// Undo that drift and round display ties up just like the whole-number scale.
     static func roundedEffortTenth(_ projected: Double) -> Double {
-        (projected * 10).nextUp.rounded() / 10
+        StrainScorer.roundedEffortTenth(projected)
     }
 
     /// The "out of" denominator label for the selected Effort scale — "100" or "21". Used by the tile

@@ -31,6 +31,14 @@ final class WeeklyDigestChipStyleTests: XCTestCase {
     }
 
     // Full weeks (>= the focus floor both sides) keep their verdict tone + frame.
+    func testEffortFromZeroUsesPointsOnTheChosenScale() {
+        let measured = summary(.effort, thisMean: 40, thisN: 5, prevMean: 0, prevN: 3)
+        XCTAssertEqual(WeeklyDigestChipStyle.deltaText(measured, scale: .hundred), "40 pts")
+        XCTAssertEqual(WeeklyDigestChipStyle.deltaText(measured, scale: .whoop), "8.4 pts")
+        let empty = summary(.effort, thisMean: 0, thisN: 0, prevMean: 5, prevN: 4)
+        XCTAssertEqual(WeeklyDigestChipStyle.deltaText(empty, scale: .hundred), "—")
+    }
+
     func testFullWeeksAreNotNeutralized() {
         let full = summary(.charge, thisMean: 56, thisN: 5, prevMean: 50, prevN: 5)
         XCTAssertFalse(WeeklyDigestChipStyle.neutralizesTone(full))

@@ -148,7 +148,7 @@ enum SimpleWeekRules {
     static func printed(_ value: Double, metric: WeeklyMetric, scale: EffortScale) -> Double {
         if metric == .effort {
             let shown = UnitFormatter.effortValue(value, scale: scale)
-            return scale == .whoop ? (shown * 10).rounded() / 10 : shown.rounded()
+            return scale == .whoop ? UnitFormatter.roundedEffortTenth(shown) : shown.rounded()
         }
         return value.rounded()
     }
@@ -200,13 +200,6 @@ enum SimpleWeekRules {
 
     // MARK: Training against Charge, day by day
 
-    /// One finished day of the week: its morning Charge and the Effort it ended with, both as stored (0–100).
-    struct DayLoad: Equatable {
-        let day: String
-        let charge: Double
-        let effort: Double
-    }
-
     /// How the week's Effort sat against the range each morning's Charge suggests.
     enum Adherence: Equatable {
         case allInside(days: Int)
@@ -214,37 +207,13 @@ enum SimpleWeekRules {
         case below(days: Int, of: Int)
     }
 
-    /// The days a week needs before its training is summed up: the engine's minimum for a week's comparison.
-    static var adherenceMinDays: Int { WeeklyDigestEngine.minDaysForFocus }
-
-    /// The week's Effort against the range Today suggests for each day's Charge (`CoupledView
-    /// .optimalStrainRange`, the one Charge → Effort mapping), judged the way Today judges "in the range": on
-    /// the Effort as printed, on the reader's scale (`SimpleDayPlan.progress`). Only finished days with both a
-    /// Charge and an Effort count, so today's unfinished Effort is never called "below". Nil for fewer than
-    /// `adherenceMinDays` such days. Above wins a tie with below: the harder side is the one worth saying.
-    static func adherence(_ days: [DayLoad], scale: EffortScale) -> Adherence? {
-        var above = 0, below = 0, counted = 0
-        for d in days {
-            guard let band21 = CoupledView.optimalStrainRange(recovery: d.charge) else { continue }
-            counted += 1
-            switch SimpleDayPlan.progress(stored: d.effort, scale: scale,
-                                          band: SimpleDayPlan.band(band21, on: scale)) {
-            case .above: above += 1
-            case .below: below += 1
-            case .within, .notStarted: break
-            }
-        }
-        guard counted >= adherenceMinDays else { return nil }
-        if above == 0 && below == 0 { return .allInside(days: counted) }
-        return above >= below ? .above(days: above, of: counted) : .below(days: below, of: counted)
-    }
-
-    /// The finished days of a digest's week that carry both a Charge and an Effort, from the day rows.
-    static func dayLoads(days: [DailyMetric], weekStart: String, weekEnd: String, today: String) -> [DayLoad] {
-        days.compactMap { d in
-            guard d.day >= weekStart, d.day <= weekEnd, d.day < today,
-                  let charge = d.recovery, let effort = d.strain else { return nil }
-            return DayLoad(day: d.day, charge: charge, effort: effort)
+    /// Translate the same completed days the full card presents. Above wins a tie.
+    static func adherence(_ result: WeeklyEffortComparison) -> Adherence? {
+        switch result.balance {
+        case .insufficient: return nil
+        case .balanced: return .allInside(days: result.count)
+        case .overreaching: return .above(days: result.above, of: result.count)
+        case .underloaded: return .below(days: result.below, of: result.count)
         }
     }
 
@@ -261,17 +230,15 @@ enum SimpleWeekRules {
         case thinLastWeek(days: Int)
         /// No last week at all (the engine's steady line would claim a comparison that did not happen).
         case noLastWeek
+        case noSharedReading
         /// Nothing moved, and Rest held even from night to night.
         case steadyEvenRest
         /// Nothing moved.
         case steady
     }
 
-    /// At most two sentences, most telling first: the biggest mover (or, with none, the engine's sparse or
-    /// steady reason); then the week's training against Charge, or the second mover when there is no such
-    /// summary. The engine's balance line is not used: it compares the week's average Effort with its average
-    /// Charge, which can call a week "leaning into the red" when every day sat inside the range Today
-    /// suggested for that day's Charge (finding F23).
+    /// The strongest mover (or the reason there is no comparison), then the paired daily
+    /// ranges. The second mover can fill the last line when too few days have both scores.
     static func lines(_ digest: WeeklyDigest, adherence: Adherence?, scale: EffortScale) -> [Line] {
         let ranked = movers(digest)
         func moverLine(_ s: WeeklyMetricSummary) -> Line {
@@ -292,6 +259,8 @@ enum SimpleWeekRules {
                 lines.append(.thinLastWeek(days: previousDays))
             } else if currentDays >= minimum, previousDays == 0 {
                 lines.append(.noLastWeek)
+            } else if currentDays >= minimum && !digest.hasComparableReading {
+                lines.append(.noSharedReading)
             } else if let sd = digest.sleepConsistencySD, sd <= evenRestSD {
                 lines.append(.steadyEvenRest)
             } else if currentDays > 0 {

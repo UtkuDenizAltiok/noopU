@@ -29,13 +29,18 @@ enum WeeklyDigestSource {
     /// it to the pure engine.
     static func digest(from days: [DailyMetric],
                        anchorDay: String,
-                       effortDisplayFactor: Double = UnitPrefs.currentEffortDisplayFactor()) -> WeeklyDigest {
+                       effortDisplayFactor: Double = UnitPrefs.currentEffortDisplayFactor(),
+                       asOfDay: String? = nil) -> WeeklyDigest {
+        let through = asOfDay ?? BodyVitalSigns.readingDayKey(Date(), days: days)
+        let week = WeeklyDigestEngine.mondayOfWeek(containing: anchorDay) ?? anchorDay
+        let first = WeeklyDigestEngine.addDays(week, -7 * (WeeklyDigestEngine.baselineWeeks + 1))
+        let last = min(through, WeeklyDigestEngine.addDays(week, 6))
         var charge: [String: Double] = [:]
         var effort: [String: Double] = [:]
         var rest: [String: Double] = [:]
         var rhr: [String: Double] = [:]
         var hrv: [String: Double] = [:]
-        for d in days {
+        for d in days where d.day >= first && d.day <= last {
             if let v = d.recovery { charge[d.day] = v }
             if let v = d.strain   { effort[d.day] = v }
             // Rest = the sleep-performance composite, recomputed on the persisted day.
@@ -46,7 +51,7 @@ enum WeeklyDigestSource {
         return WeeklyDigestEngine.build(
             byMetric: [.charge: charge, .effort: effort, .rest: rest, .rhr: rhr, .hrv: hrv],
             anchorDay: anchorDay,
-            effortDisplayFactor: effortDisplayFactor)
+            effortDisplayFactor: effortDisplayFactor, asOfDay: through)
     }
 
     /// The 0–100 Rest composite for a persisted day, via AnalyticsEngine's display-path
@@ -67,7 +72,7 @@ struct WeeklyDigestCard: View {
     @EnvironmentObject var repo: Repository
 
     var body: some View {
-        let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: Repository.localDayKey(Date()))
+        let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: BodyVitalSigns.readingDayKey(Date(), days: repo.days))
         if digest.isEmpty {
             EmptyView()
         } else {
@@ -99,7 +104,7 @@ struct WeeklyDigestView: View {
                     ? "A weekly digest needs a few days of history. Wear your strap or import your WHOOP export in Data Sources."
                     : "Loading your history…")
             } else {
-                let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: Repository.localDayKey(Date()))
+                let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: BodyVitalSigns.readingDayKey(Date(), days: repo.days))
                 if digest.isEmpty {
                     DataPendingNote(
                         title: "No readings this week yet",
@@ -344,7 +349,7 @@ struct WeeklyDigestContent: View {
                     if hasFocal {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(Array(digest.focalPoints.enumerated()), id: \.offset) { _, line in
-                                focalRow(line)
+                                focalRow(WeeklyDigestChipStyle.focalText(line))
                             }
                         }
                     }
@@ -419,7 +424,7 @@ struct WeeklyDigestContent: View {
 
     private func deltaChip(_ s: WeeklyMetricSummary) -> some View {
         let tone = chipTone(s)
-        let arrow = s.wowDelta > 0 ? "arrow.up" : (s.wowDelta < 0 ? "arrow.down" : "minus")
+        let arrow = s.weekOverWeek.direction > 0 ? "arrow.up" : (s.weekOverWeek.direction < 0 ? "arrow.down" : "minus")
         return HStack(spacing: 3) {
             Image(systemName: arrow)
                 .font(.system(size: 9, weight: .bold))
@@ -441,15 +446,15 @@ struct WeeklyDigestContent: View {
             if let sd = digest.sleepConsistencySD {
                 Text("Sleep steadiness: Rest varied ±\(fmt1(sd)) pts night to night.")
                     .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                    .foregroundStyle(StrandPalette.readingCaption)
             }
-            Text(digest.balance.sentence)
+            Text(WeeklyDigestChipStyle.pairedDays(digest.training))
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Informational only, not medical advice.")
                 .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+                .foregroundStyle(StrandPalette.readingCaption)
         }
     }
 
@@ -472,14 +477,7 @@ struct WeeklyDigestContent: View {
     }
 
     private func deltaText(_ s: WeeklyMetricSummary) -> String {
-        guard s.weekOverWeek.current.n > 0, s.weekOverWeek.previous.n > 0 else { return String(localized: "new") }
-        // Always speak in percent so the chip's ↑/↓ + sign reads as a delta. A sub-1% mover
-        // used to fall back to a bare "0.1" which, once the card prepended "−", looked like a
-        // truncated number rather than a change.
-        if let pct = s.weekOverWeek.pctChange {
-            return abs(pct) >= 1 ? "\(Int(abs(pct).rounded()))%" : "<1%"
-        }
-        return "<1%"
+        WeeklyDigestChipStyle.deltaText(s, scale: effortScale)
     }
 
     /// Tone: good moves green, bad moves rose, flat/uncomparable grey — folding in
@@ -488,11 +486,11 @@ struct WeeklyDigestContent: View {
     /// grey regardless of direction, so the chip can't frame a verdict off 1-2 days. Mirrors the
     /// Android WeeklyDigestCard.chipTone gate byte-for-byte.
     private func chipTone(_ s: WeeklyMetricSummary) -> Color {
-        if WeeklyDigestChipStyle.neutralizesTone(s) { return StrandPalette.textTertiary }
+        if WeeklyDigestChipStyle.neutralizesTone(s) { return StrandPalette.readingCaption }
         switch s.wowGoodness {
         case 1:  return StrandPalette.statusPositive
         case -1: return StrandPalette.statusCritical
-        default: return StrandPalette.textTertiary
+        default: return StrandPalette.readingCaption
         }
     }
 
@@ -541,6 +539,37 @@ struct WeeklyDigestContent: View {
 /// pinned by a test without exposing the whole View: `chipTone`/`rowAccessibility` above delegate to
 /// these, exactly as the Android WeeklyDigestCard chipTone/rowAccessibility gate on the same flag.
 enum WeeklyDigestChipStyle {
+    static func pairedDays(_ days: WeeklyEffortComparison) -> String {
+        guard days.balance != .insufficient else {
+            return String(localized: "A comparison needs three finished days with both Charge and Effort.")
+        }
+        return String(localized: "On \(days.count) finished days with both scores, Effort was within the range for that day’s Charge on \(days.within), above it on \(days.above) and below it on \(days.below).")
+    }
+
+    static func focalText(_ line: String) -> String {
+        switch line {
+        case WeeklyDigestEngine.noPreviousReadings:
+            return String(localized: "There are no readings from the previous week to compare.")
+        case WeeklyDigestEngine.noSharedReadings:
+            return String(localized: "A comparison needs the same reading on at least three days in each week.")
+        default: return line
+        }
+    }
+
+    static func deltaText(_ s: WeeklyMetricSummary, scale: EffortScale) -> String {
+        guard s.weekOverWeek.current.n > 0 else { return "—" }
+        guard s.weekOverWeek.previous.n > 0 else { return String(localized: "new") }
+        if let pct = s.weekOverWeek.pctChange, pct.isFinite, let rounded = Int(exactly: abs(pct).rounded()) {
+            if pct == 0 { return "0%" }
+            return abs(pct) >= 1 ? "\(rounded)%" : "<1%"
+        }
+        // The previous mean was zero. Use points on the same axis as the value.
+        let amount = abs(s.wowDelta)
+        let points = s.metric == .effort && scale == .whoop
+            ? UnitFormatter.effortDisplay(amount, scale: scale) : String(Int(amount.rounded()))
+        return String(localized: "\(points) pts")
+    }
+
     /// A rough comparison keeps its arrow + % but the chip stays grey regardless of direction, so it
     /// can't frame a green/rose verdict off 1-2 days (the #463 complaint).
     static func neutralizesTone(_ s: WeeklyMetricSummary) -> Bool { s.isRoughComparison }

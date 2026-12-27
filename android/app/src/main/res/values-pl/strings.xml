@@ -2926,4 +2926,8 @@
     <string name="private_report_copied">Skopiowano report.txt</string>
     <string name="private_copy_failed">Nie udało się skopiować report.txt. Nadal możesz prywatnie udostępnić plik ZIP.</string>
     <string name="private_report_ready">Przygotowano %1$s. Nie publikuj tego pliku.</string>
+    <string name="week_no_overlap">Porównanie wymaga tego samego pomiaru przez co najmniej trzy dni w każdym tygodniu.</string>
+    <string name="week_no_previous">Brak pomiarów z poprzedniego tygodnia do porównania.</string>
+    <string name="week_needs_both">Do porównania potrzebne są trzy zakończone dni z wynikami Energia i Wysiłek.</string>
+    <string name="week_compared_days">Porównano %1$d pełnych dni z oboma wynikami. Wysiłek mieścił się w zakresie dla dziennej Energii przez %2$d dni, przekraczał go przez %3$d, a przez %4$d był niższy.</string>
 </resources>
