@@ -4,19 +4,17 @@ Updated **27 Dec 2026**. Current facts and unfinished work only; finished work i
 
 ## Now
 
-- [ ] [Candidate 086ade7bd](https://github.com/UtkuDenizAltiok/noop/commit/086ade7bd) on
-  `codex/dated-readiness` for iPhone 448, universal Mac 204 and Android 563. Local Release
-  package, widget, calendar replay, Mac sync and guidance tests passed. [Readiness CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52156309781)
-  passed including the 4,096-case comparison. Full verification and [candidate CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52157478109)
-  are running. See [the review](audits/dated-readiness-2026-12-27.md) for the Loop0 source
-  comparison and the sync status changes.
-- [ ] Check Today and its expanded explanation with `NOOP_DAY_GUIDE=1` on a disposable device.
-  Confirm all checks before publication. No release workflow requested yet for 448.
+- [ ] [Revised candidate 8b1007ba8](https://github.com/UtkuDenizAltiok/noop/commit/8b1007ba8)
+  passed full verification, the Release app and widget, [Android CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52160757970)
+  and two six-screen simulator walks. Now on main. The [shared build](https://github.com/UtkuDenizAltiok/noop/actions/runs/52163054255)
+  was requested once. Do not duplicate it.
+  Inspect all hosted files and reconcile the AltStore sizes before announcing 448.
+  The previous set and metadata are available under `quality-448/prior` and `quality-448/prior.json`.
 
 **Verified 27 Dec.** The [shared release](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest)
 now contains iPhone 447, Mac 203 and both Android 562 packages from `5b87740d0`.
-The tag, main and release target agree at `58c4c2222`. The public feed and all five files passed.
-The hosted Swift package run 52148652177 needed retries for jobs cancelled before starting.
+The previous release was verified at `58c4c2222` before main advanced to the next candidate.
+All checks on the build passed, including the 11 hosted Swift jobs after capacity retries.
 The [dated readiness work](audits/dated-readiness-2026-12-27.md) is in progress on `codex/dated-readiness`. The full public set is retained
 under `quality-447/hosted`.
 
@@ -135,7 +133,6 @@ a single empty transfer.
 
 ## Next safe action
 
-From `app/` run `bash dist/tools/checkpoint.sh status --net`. Check Swift run 52148652177
-and the latest Android run on `codex/dated-readiness`. Review local logs in
-`~/Library/Caches/noop-handbook/quality-448`. Finish validation and publication under Workflow.
-Keep build 447 available through verification.
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. Reconcile GitHub run 52163054255
+with main, tag, release target and assets. Check the other jobs and the logs in
+`~/Library/Caches/noop-handbook/quality-448`. Finish the public and AltStore checks under Workflow.

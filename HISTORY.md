@@ -8,7 +8,8 @@
   delivered iPhone 447 with its widget, universal Mac 203 and both Android 562 packages from
   `5b87740d0`. The Lift Log template stayed unchanged. Verified downloads against all three
   workflow artifacts and the tracked template, including release notes and public feed after the
-  size correction at `58c4c2222`. Removed 7,191,232 KiB of compiler products. No live band test.
+  size correction at `58c4c2222`. All 11 [hosted Swift jobs](https://github.com/UtkuDenizAltiok/noop/actions/runs/52148652177)
+  passed after retrying jobs that could not get a Mac. Removed 7,191,232 KiB of compiler products. No live band test.
 
 - **25 Dec — sync completion, battery estimates and late sensor readings.**
   [The review](audits/sync-and-battery-2026-12-25.md) compares seven projects and includes runnable

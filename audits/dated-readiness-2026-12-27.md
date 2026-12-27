@@ -14,6 +14,7 @@ swift test --package-path Packages/StrandAnalytics --filter ReadinessTrainingLoa
 bash dist/tools/night-lab/run.sh --demo --count 6
 bash dist/tools/readiness-days/run.sh --require-corrected
 bash dist/tools/readiness-days/oracle.sh
+python3.12 -I dist/tools/readiness-days/compare-days.py
 ```
 
 | Synthetic case | Before | After |
@@ -49,6 +50,17 @@ the length test and the oracle. Restored the source, checked its checksum and ra
 successfully. [Android CI](https://github.com/UtkuDenizAltiok/noop/actions/runs/52156309781)
 matched the reference and the earlier dependency errors cleared. The run counted 6,825 tests
 with six skips and no failures.
+
+### Independent calendar check
+
+Matching implementations could share an error. A second test generates keys with Python's
+calendar and computes expected means and sample standard deviations directly from known
+daily values. It exercises five dates including the leap year 2000, the non-leap century
+2100, a year boundary and both seasonal clock changes. Each combines eight load patterns,
+32 break positions and six forms of missing, repeated or altered data. All 7,680 histories
+matched Swift for the reported comparison length, the ratio and monotony, with a tolerance
+of 1e-12 for floating-point arithmetic. A control copy that omitted the explicit date failed.
+This compares calendar keys. It does not test how a device assigns local dates while travelling.
 
 ## Explaining the suggestion
 
@@ -90,3 +102,33 @@ history, then the stored time. Clearing the indicators restores the time. The te
 `SyncChipStateTests` and its Android twin exercise these transitions. An isolated empty
 transfer without those flags does not trigger a new warning. NOOP does not infer an exact
 missing count or a firmware limitation. The display change sends no radio commands.
+
+## Simulator findings
+
+In the first 448 walkthrough, a stable pattern of daily effort was the only caution. The
+overnight signals were neutral or favorable. The new presentation nevertheless hid the
+moderate range and suggested starting easy based only on training variety. The same
+thing happened with a lighter week. Both examples failed a focused test. Keep these
+descriptive comparisons in the guide and use the overnight signal for the regular
+suggestion. A higher load or an adverse overnight comparison still has priority.
+
+The two screens also used different normal values for the same resting pulse. The existing
+Charge baseline includes a 21-day window. Readiness uses up to 30 preceding days. The
+guide now names both periods. The weekly report describes the Charge-based comparison it
+actually computes, without promising a suggestion every morning.
+
+On [the revised source](https://github.com/UtkuDenizAltiok/noop/commit/8b1007ba8) the focused
+tests passed. Full verification returned 651 storage, 2,209 analytics, 327 import and 2,574 Mac
+tests with three skips across these suites and no failures. The 127 governance tests, translations,
+source checks, simulator and iPhone Release build passed. The local iPhone package included
+the widget and the new explanation in nine translations. [Android verification](https://github.com/UtkuDenizAltiok/noop/actions/runs/52160757970)
+returned 6,825 tests, six skipped and no failures. Android verification here covers compilation
+and JVM tests. No Android device or emulator was used.
+
+Checked six screens on both a small dark-mode iPhone SE simulator and a light-mode iPhone 17e
+simulator. The same fixture now shows a regular training day, the lower resting pulse as its
+reason and the moderate range. The guide displays the heart readings, seven-day versus
+28-day comparison, explanation of similar effort and the two baseline periods. The smaller
+screen needs scrolling to see the progress sentence below the bar. Today and Sleep agreed.
+The welcome, weekly summary and optional morning check-in remained readable. The demo devices
+were removed. No live strap, battery discharge or background radio test was performed.
