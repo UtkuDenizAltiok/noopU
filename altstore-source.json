@@ -21,11 +21,11 @@
       "versions": [
         {
           "version": "13.0.0",
-          "buildVersion": "447",
+          "buildVersion": "448",
           "date": "2026-12-27",
-          "localizedDescription": "NOOP 13.0.0 (447). See the public testing release for changes and known issues.",
+          "localizedDescription": "NOOP 13.0.0 (448). See the public testing release for changes and known issues.",
           "downloadURL": "https://github.com/UtkuDenizAltiok/noop/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 23518241,
+          "size": 23170149,
           "minOSVersion": "17.0"
         }
       ],
@@ -46,11 +46,11 @@
         }
       },
       "version": "13.0.0",
-      "buildVersion": "447",
+      "buildVersion": "448",
       "versionDate": "2026-12-27",
-      "versionDescription": "NOOP 13.0.0 (447). See the public testing release for changes and known issues.",
+      "versionDescription": "NOOP 13.0.0 (448). See the public testing release for changes and known issues.",
       "downloadURL": "https://github.com/UtkuDenizAltiok/noop/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 23518241,
+      "size": 23170149,
       "minOSVersion": "17.0"
     }
   ],

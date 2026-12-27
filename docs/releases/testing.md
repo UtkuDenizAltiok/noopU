@@ -1,7 +1,5 @@
-NOOP now keeps a live pulse separate from the last saved reading. Widgets keep daily scores on the right date across midnight, and switching bands clears the previous band’s live trace. On iPhone, the first screen can open while NOOP checks existing permissions.
+Readiness now looks only at the selected day and earlier readings. A later workout cannot change an earlier suggestion. Missing days break the training comparison, recorded zeros still count, and the app shows how many days it actually compared. A week of training alone cannot produce a readiness verdict.
 
-Heart rate variability now skips beat pairs separated by a gap in timed readings. Workouts count time across long recordings, respect pauses and stop at the recorded finish. When fewer than ten minutes of pulse readings are available, NOOP leaves a missing workout Effort score blank. Saving an active workout also takes less space.
+In Simple mode on iPhone, Your day explains the suggestion using your readings. Tap the information button to see the numbers. A previous Charge keeps its date and cannot set a new Effort range. The sync indicator gives priority to pending history, repeated empty transfers and errors over an older completion time.
 
-Update over your current installation. Finish any active workout before going back to an older build. Pairing and firmware are unchanged. The checks used automated tests, synthetic interruptions and public reference recordings. Live WHOOP 5.0 reconnection, background transfers and battery life still need hardware testing.
-
-Known limitation. When you view an earlier day or have gaps in your history, the training load in Readiness can include workouts outside the displayed period. Treat the suggestion as an estimate.
+Install over the current app. There are no changes to stored scores, Bluetooth timing or firmware. Tests used synthetic histories and simulated screens. Live WHOOP 5.0 reconnection, background transfers and battery use still need hardware testing.
