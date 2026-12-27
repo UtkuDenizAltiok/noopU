@@ -1,5 +1,7 @@
-NOOP now uses the newest valid battery readings, even after a long sync. Stress updates when movement or beat intervals arrive after the pulse readings. Today and Stress use the same stored readings. Fitness age, VO₂ max and vitality follow the active band and ignore future dates.
+NOOP now keeps a live pulse separate from the last saved reading. Widgets keep daily scores on the right date across midnight, and switching bands clears the previous band’s live trace. On iPhone, the first screen can open while NOOP checks existing permissions.
 
-On iPhone and Mac, a burst of syncs can share one refresh. Today and Sleep tell you when scores are still updating. Restoring the last sync time no longer starts a new refresh. If a sync changes the dashboard while you answer a check-in, NOOP keeps your answers and leaves out the mixed scores.
+Heart rate variability now skips beat pairs separated by a gap in timed readings. Workouts count time across long recordings, respect pauses and stop at the recorded finish. When fewer than ten minutes of pulse readings are available, NOOP leaves a missing workout Effort score blank. Saving an active workout also takes less space.
 
-The Bluetooth pairing process and firmware are unchanged. Tested with automated checks and synthetic data. Reconnection, background transfers and battery life still need a live WHOOP 5.0 check.
+Update over your current installation. Finish any active workout before going back to an older build. Pairing and firmware are unchanged. The checks used automated tests, synthetic interruptions and public reference recordings. Live WHOOP 5.0 reconnection, background transfers and battery life still need hardware testing.
+
+Known limitation. When you view an earlier day or have gaps in your history, the training load in Readiness can include workouts outside the displayed period. Treat the suggestion as an estimate.
