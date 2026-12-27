@@ -57,7 +57,7 @@ public enum SleepAwareStepCounter {
         /// Kotlin twin: `SleepAwareStepCounter.Accumulator.acceptPage`.
         @discardableResult public func acceptPage(_ samples: [StepSample]) -> Accumulator {
             precondition(!finished)
-            for current in samples.sorted(by: { $0.ts < $1.ts }) {
+            for current in StepsCounter.orderedSamples(samples) {
                 guard let prior = previous else { previous = current; continue }
                 guard current.ts > prior.ts else { continue }
                 previous = current
@@ -121,10 +121,8 @@ public enum SleepAwareStepCounter {
 
     /// Kotlin twin: `SleepAwareStepCounter.count`.
     public static func count(_ samples: [StepSample], sleepSessions: [SleepSession]) -> Count {
-        let sorted = samples.sorted { $0.ts < $1.ts }
-        return Accumulator(sleepSessions: sleepSessions,
-                           hasActivityClasses: StepsCounter.hasActivityClasses(sorted))
-            .acceptPage(sorted).finish()
+        Accumulator(sleepSessions: sleepSessions, hasActivityClasses: StepsCounter.hasActivityClasses(samples))
+            .acceptPage(samples).finish()
     }
 
     /// Kotlin twin: `SleepAwareStepCounter.contextAt`.

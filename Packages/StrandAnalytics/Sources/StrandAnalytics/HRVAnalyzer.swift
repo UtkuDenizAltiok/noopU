@@ -334,27 +334,35 @@ public enum HRVAnalyzer {
     /// a daily SDNN merely because its values survived cleaning. nil when no segment qualifies.
     /// Pure, deterministic. Kotlin twin: `HrvAnalyzer.sdnnIndex`.
     public static func sdnnIndex(_ rr: [RRInterval], segmentSec: Int = 300) -> Double? {
-        guard segmentSec > 0, let first = rr.map(\.ts).min(), let last = rr.map(\.ts).max(),
-              last >= first else { return nil }
-        var segStart = first
-        var segmentSDNNs: [Double] = []
-        while segStart <= last {
-            let segment = rr.filter { $0.ts >= segStart && $0.ts < segStart + segmentSec }.sortedByTsStable()
+        guard segmentSec > 0, rr.count >= minBeats else { return nil }
+        let ordered = rr.sortedByTsStable()
+        let first = ordered[0].ts, width = UInt(segmentSec)
+        var start = 0, count = 0, sum = 0.0
+        // Half-open segments anchored to the first beat. Visit occupied segments only. The
+        // ordered timestamp difference is nonnegative and fits UInt even across the epoch.
+        while start < ordered.count {
+            let bucket = UInt(bitPattern: ordered[start].ts &- first) / width
+            var end = start + 1
+            while end < ordered.count, UInt(bitPattern: ordered[end].ts &- first) / width == bucket {
+                end += 1
+            }
+            let segment = ordered[start..<end]
+            start = end
+            guard segment.count >= minBeats else { continue }
             let times = segment.map(\.ts)
             let values = segment.map { Double($0.rrMs) }
             let coverage = rrCoverage(tsSec: times, rrMs: values)
-            // Both over-count verdicts refuse SDNN, so no duplicate-collapse sort is needed to tell
-            // them apart. Use the same existing gates the timestamp-aware SDNN callers must apply.
+            // Both over-count verdicts refuse SDNN. Keep both quality gates before cleaning.
             let verdict = classifyCoverage(coverage: coverage, collapsed: coverage)
-            let accurate = beatAccurateFraction(tsSec: times, rrMs: values)
-            if beatSpreadIsTrustworthy(verdict), beatValuesAreTrustworthy(beatAccurateFraction: accurate),
-               let sd = analyze(rawRR: values).sdnn {
-                segmentSDNNs.append(sd)
-            }
-            segStart += segmentSec
+            guard beatSpreadIsTrustworthy(verdict),
+                  beatValuesAreTrustworthy(beatAccurateFraction: beatAccurateFraction(tsSec: times, rrMs: values))
+            else { continue }
+            let clean = cleanRRGapAware(values).nn
+            guard clean.count >= minBeats, let sd = sdnnRaw(clean) else { continue }
+            sum += sd
+            count += 1
         }
-        guard !segmentSDNNs.isEmpty else { return nil }
-        return segmentSDNNs.reduce(0, +) / Double(segmentSDNNs.count)
+        return count == 0 ? nil : sum / Double(count)
     }
 
     // MARK: - Rolling / windowed rMSSD timeline (#803)

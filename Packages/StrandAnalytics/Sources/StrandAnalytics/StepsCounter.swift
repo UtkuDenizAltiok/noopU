@@ -39,12 +39,21 @@ public enum StepsCounter {
         return delta <= rateAllowance
     }
 
+    /// The database already supplies ordered pages. Preserve the original order within ties.
+    /// Kotlin twin: `StepsCounter.orderedSamples`.
+    static func orderedSamples(_ samples: [StepSample]) -> [StepSample] {
+        for i in samples.indices.dropFirst() where samples[i].ts < samples[i - 1].ts {
+            return samples.sorted { $0.ts < $1.ts }
+        }
+        return samples
+    }
+
     /// Raw wrap-aware locomotion-tick total across `samples`. When any sample carries `activityClass`, each
     /// positive increment is attributed to the later sample and retained only for walk/run. When the whole
     /// window is legacy-unclassed, all valid increments retain the historical counter-only fallback. Sorts
     /// by `ts` internally and returns `nil` for fewer than two samples or no retained movement.
     public static func stepsInWindow(_ samples: [StepSample]) -> Int? {
-        let sorted = samples.sorted { $0.ts < $1.ts }
+        let sorted = orderedSamples(samples)
         if sorted.count < 2 { return nil }
         let hasActivityClasses = hasActivityClasses(sorted)
         var total = 0

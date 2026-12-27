@@ -119,41 +119,50 @@ object HrvAnalyzer {
         return sqrt(ss / (nn.size - 1).toDouble())
     }
 
+    /** Swift twin: Array<RRInterval>.sortedByTsStable. Keep emission order within ties. */
+    private fun List<RrInterval>.sortedByTsStable(): List<RrInterval> {
+        if (this !is RandomAccess) return sortedBy { it.ts }
+        for (i in 1 until size) if (this[i].ts < this[i - 1].ts) return sortedBy { it.ts }
+        return this
+    }
+
     /**
      * Task Force SDNN index: mean sample-SDNN across consecutive [segmentSec]-second segments.
      * Each segment uses the same range + Malik cleaning as [analyze]; segments with fewer than
      * [MIN_BEATS] clean intervals are skipped, as are segments refused by the existing beat-spread or
      * beat-value quality gates. Banked or over-counted intervals must not supply a daily SDNN merely
      * because their values survived cleaning. Timestamps are Unix seconds and segment boundaries are
-     * inclusive, matching the Swift `HRVAnalyzer.sdnnIndex` twin. This is deliberately distinct from
+     * inclusive at the start and exclusive at the end, matching Swift `HRVAnalyzer.sdnnIndex`. This is deliberately distinct from
      * whole-night SDNN, whose slow between-stage heart-rate drift can dominate the result.
      */
     fun sdnnIndex(rr: List<RrInterval>, segmentSec: Int = 300): Double? {
-        if (segmentSec <= 0 || rr.isEmpty()) return null
-        val first = rr.minOf { it.ts }
-        val segmentLength = segmentSec.toLong()
-
-        // Bucket in one pass while preserving input order within each segment. This is equivalent to the
-        // Swift twin's repeated inclusive window filters, without rescanning a whole night per segment.
-        val segments = LinkedHashMap<Long, MutableList<RrInterval>>()
-        for (sample in rr) {
-            val bucket = (sample.ts - first) / segmentLength
-            segments.getOrPut(bucket) { ArrayList() }.add(sample)
-        }
-        val values = segments.keys.sorted().mapNotNull { bucket ->
-            val segment = segments.getValue(bucket).sortedBy { it.ts }
+        if (segmentSec <= 0 || rr.size < MIN_BEATS) return null
+        val ordered = rr.sortedByTsStable()
+        val first = ordered[0].ts
+        val width = segmentSec.toULong()
+        var start = 0
+        var count = 0
+        var sum = 0.0
+        while (start < ordered.size) {
+            val bucket = (ordered[start].ts - first).toULong() / width
+            var end = start + 1
+            while (end < ordered.size && (ordered[end].ts - first).toULong() / width == bucket) end++
+            val segment = ordered.subList(start, end)
+            start = end
+            if (segment.size < MIN_BEATS) continue
             val times = segment.map { it.ts }
             val intervals = segment.map { it.rrMs.toDouble() }
             val coverage = rrCoverage(times, intervals)
-            // Both over-count verdicts refuse SDNN; collapsing duplicates just to distinguish them
-            // would add a sort without changing this gate's answer. Mirrors the Swift twin.
             val verdict = classifyCoverage(coverage, coverage)
-            val accurate = beatAccurateFraction(times, intervals)
-            if (beatSpreadIsTrustworthy(verdict) && beatValuesAreTrustworthy(accurate)) {
-                analyze(segment).sdnn
-            } else null
+            if (!beatSpreadIsTrustworthy(verdict) ||
+                !beatValuesAreTrustworthy(beatAccurateFraction(times, intervals))) continue
+            val clean = cleanRRGapAware(intervals).nn
+            if (clean.size < MIN_BEATS) continue
+            val sd = sdnnRaw(clean) ?: continue
+            sum += sd
+            count++
         }
-        return if (values.isEmpty()) null else values.sum() / values.size.toDouble()
+        return if (count == 0) null else sum / count.toDouble()
     }
 
     // ── Cleaning ─────────────────────────────────────────────────────────────
@@ -1005,7 +1014,7 @@ object HrvAnalyzer {
         if (rr.size < minBeatsPerWindow || windowSec <= 0) return emptyList()
         // Ascending by ts so the trailing-window scan is monotone (the table read is already ordered, but
         // we don't assume it). Stable on equal ts.
-        val sorted = rr.sortedBy { it.ts }
+        val sorted = rr.sortedByTsStable()
         val window = windowSec.toLong()
         val out = ArrayList<Pair<Long, Double>>(sorted.size)
         var lo = 0

@@ -44,6 +44,15 @@ object StepsCounter {
         return delta.toLong() <= rateAllowance
     }
 
+    /** Ascending pages need no copy. Swift twin: StepsCounter.orderedSamples. */
+    internal fun orderedSamples(samples: List<StepSample>): List<StepSample> {
+        if (samples !is RandomAccess) return samples.sortedBy { it.ts }
+        for (i in 1 until samples.size) {
+            if (samples[i].ts < samples[i - 1].ts) return samples.sortedBy { it.ts }
+        }
+        return samples
+    }
+
     /**
      * Raw wrap-aware locomotion-tick total across [samples]. When any sample carries [StepSample.activityClass],
      * each positive increment is attributed to the later sample and retained only for walk/run. When the
@@ -51,7 +60,7 @@ object StepsCounter {
      * Sorts by `ts` internally and returns `null` for fewer than two samples or no retained movement.
      */
     fun stepsInWindow(samples: List<StepSample>): Int? {
-        val sorted = samples.sortedBy { it.ts }
+        val sorted = orderedSamples(samples)
         if (sorted.size < 2) return null
         val hasActivityClasses = hasActivityClasses(sorted)
         var total = 0

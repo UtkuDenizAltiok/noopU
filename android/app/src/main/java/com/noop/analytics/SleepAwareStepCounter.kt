@@ -85,10 +85,9 @@ object SleepAwareStepCounter {
         gravity: List<GravitySample> = emptyList(),
         aux: List<V18AuxRow> = emptyList(),
     ): Count {
-        val sorted = samples.sortedBy { it.ts }
-        return Accumulator(sleepSessions, StepsCounter.hasActivityClasses(sorted))
+        return Accumulator(sleepSessions, StepsCounter.hasActivityClasses(samples))
             .observeMotionPage(gravity, aux)
-            .acceptPage(sorted)
+            .acceptPage(samples)
             .finish()
     }
 
@@ -129,7 +128,7 @@ object SleepAwareStepCounter {
 
         fun acceptPage(samples: List<StepSample>): Accumulator = apply {
             check(!finished) { "Accumulator is already finished" }
-            for (current in samples.sortedBy { it.ts }) {
+            for (current in StepsCounter.orderedSamples(samples)) {
                 val prior = previous
                 if (prior != null && current.ts <= prior.ts) continue
                 previous = current
