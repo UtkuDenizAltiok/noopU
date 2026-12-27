@@ -480,6 +480,22 @@
       "platform": "kotlin",
       "rationale": "Kotlin extracts the per-device overlap reconciliation after sleep persistence to stay within the instrumented JVM method size budget. The same operations run together in the Swift app IntelligenceEngine.analyzeRecent stored sleep deduplication block.",
       "twin_path": "Strand/Data/IntelligenceEngine.swift"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-file",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/SelectedDays.kt",
+      "identity_sha256": "0262baf053f8dd3bd4442887ebae115546ca1ede067f6775592feab9cd8d0fec",
+      "platform": "kotlin",
+      "rationale": "Android-only adapter for the Room daily-row flow shared between the foreground service and the dashboard ViewModel. The Apple app has no foreground service or Room flow."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/SelectedDays.kt::selectedDayReadings/2#1",
+      "identity_sha256": "7a1ca9daea06b757701e7c28852da964cb89493099fb891d15f614a788a64fb0",
+      "platform": "kotlin",
+      "rationale": "Cancels the old Room subscription with flatMapLatest and carries the device ID through Kotlin Flow errors and duplicate suppression. Apple uses main-actor repository refreshes without a Flow subscription."
     }
   ]
 }

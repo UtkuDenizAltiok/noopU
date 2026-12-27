@@ -750,7 +750,8 @@ object StrainScorer {
 
     /** Replay the full workout when a saved Effort is absent. The workout's
      * actual supported duration, rather than the span across a gap, must
-     * reach ten minutes. Daily scoring is independent. */
+     * reach ten minutes. Daily scoring is independent.
+     * Swift twin `StrainScorer.workoutStrain`. */
     suspend fun workoutStrain(
         from: Long,
         until: Long,
@@ -781,6 +782,7 @@ object StrainScorer {
         return trimpToStrain(load, logMapDenominator(method, sex))
     }
 
+    // Swift twin `StrainScorer.banisterRate`.
     private fun banisterRate(
         bpm: Double,
         restingHR: Double,

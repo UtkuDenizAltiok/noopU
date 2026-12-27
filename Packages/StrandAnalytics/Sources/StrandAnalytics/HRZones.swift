@@ -182,7 +182,7 @@ public enum HRZones {
             clock.append(sample) { bins.add($0, $1) }
         }
         clock.finish { bins.add($0, $1) }
-        return bins.result
+        return bins.result()
     }
 
     /// Read ascending pages from the store, which uses an inclusive upper
@@ -194,14 +194,16 @@ public enum HRZones {
     ) async -> TimeInZone? {
         var bins = ZoneBins(zoneSet: zoneSet)
         let complete = await visitWorkout(from: from, until: until, read: read) { bins.add($0, $1) }
-        return complete && bins.result.total > 0 ? bins.result : nil
+        guard complete else { return nil }
+        let result = bins.result()
+        return result.total > 0 ? result : nil
     }
 
     private struct ZoneBins {
         let zoneSet: HRZoneSet
         var seconds = [Double](repeating: 0, count: 5)
         var below = 0.0
-        var result: TimeInZone { TimeInZone(seconds: seconds, belowZone1: below) }
+        func result() -> TimeInZone { TimeInZone(seconds: seconds, belowZone1: below) }
 
         mutating func add(_ sample: HRSample, _ duration: Int) {
             let zone = zoneSet.zoneNumber(forBPM: Double(sample.bpm))

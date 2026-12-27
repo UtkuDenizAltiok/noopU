@@ -164,7 +164,8 @@ object HrZones {
     }
 
     /** A single hold per second, clipped to the half-open workout clock.
-     * A local cadence handles 1 Hz live and 30 s history in the same stream. */
+     * A local cadence handles 1 Hz live and 30 s history in the same stream.
+     * Swift twin `HRZones.timeInZone`. */
     fun timeInZone(
         hr: List<HrSample>,
         zoneSet: HrZoneSet,
@@ -189,7 +190,8 @@ object HrZones {
     }
 
     /** The DAO range is inclusive. Carry the clock across pages, including
-     * the two pending readings needed to confirm a cadence change. */
+     * the two pending readings needed to confirm a cadence change.
+     * Swift twin `HRZones.workoutTimeInZone`. */
     suspend fun workoutTimeInZone(
         from: Long,
         until: Long,
@@ -204,13 +206,16 @@ object HrZones {
     private class ZoneBins(private val zoneSet: HrZoneSet) {
         private val seconds = DoubleArray(5)
         private var below = 0.0
+        // Swift twin `ZoneBins.result`.
         fun result(): TimeInZone = TimeInZone(seconds.toList(), below)
+        // Swift twin `ZoneBins.add`.
         fun add(sample: HrSample, duration: Int) {
             val zone = zoneSet.zoneNumber(sample.bpm.toDouble())
             if (zone in 1..5) seconds[zone - 1] += duration.toDouble() else below += duration
         }
     }
 
+    // Swift twin `HRZones.visitWorkout`.
     internal suspend fun visitWorkout(
         from: Long,
         until: Long,
@@ -246,6 +251,7 @@ object HrZones {
         private var older = 0
         private var previous = 0
 
+        // Swift twin `SampleClock.append`.
         fun append(sample: HrSample) {
             val head = current
             val second = next
@@ -258,19 +264,23 @@ object HrZones {
             if (current == null) current = sample else next = sample
         }
 
+        // Swift twin `SampleClock.finish`.
         fun finish() {
             current?.let { credit(it, next?.ts, null) }
             next?.let { credit(it, null, null) }
         }
 
+        // Swift twin `SampleClock.gap`.
         private fun gap(a: Long, b: Long?): Int {
             if (b == null || b <= a) return 61
             val d = b - a
             return if (d in 1L..60L) d.toInt() else 61
         }
 
+        // Swift twin `SampleClock.agree`.
         private fun agree(a: Int, b: Int) = a in 1..60 && b in 1..60 && abs(a - b) <= minOf(a, b) / 10
 
+        // Swift twin `SampleClock.credit`.
         private fun credit(sample: HrSample, to: Long?, after: Long?) {
             val step = gap(sample.ts, to)
             val following = to?.let { gap(it, after) } ?: 61

@@ -2526,7 +2526,8 @@ class WhoopRepository(
             else importedSourceIdsFor(activeStrapId)
 
         /** Counters are cumulative. Count a single owner, including the finish
-         * counter needed for the last delta. Never mix two straps' counters. */
+         * counter needed for the last delta. Never mix two straps' counters.
+         * Swift twin `Repository.strapStepTicks(from:to:source:)`. */
         internal suspend fun workoutTicks(
             source: String, rowDeviceId: String, activeStrapId: String,
             read: suspend (String) -> List<StepSample>,

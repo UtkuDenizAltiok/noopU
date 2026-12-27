@@ -220,10 +220,12 @@ object HrvAnalyzer {
         cleanSeries(rr.size, { rr[it] }, { 0L })
 
     /** Same-second order and short batches are meaningful. A longer gap or
-     * a clock reversal breaks the pair without removing either observation. */
+     * a clock reversal breaks the pair without removing either observation.
+     * Swift twin `HRVAnalyzer.cleanTimedRR`. */
     internal fun cleanTimedRR(rows: List<RrInterval>): CleanSeries =
         cleanSeries(rows.size, { rows[it].rrMs.toDouble() }, { rows[it].ts })
 
+    // Swift twin `HRVAnalyzer.cleanSeries`.
     private inline fun cleanSeries(count: Int, value: (Int) -> Double, seconds: (Int) -> Long): CleanSeries {
         val rangedIdx = ArrayList<Int>(count)
         val rangedVal = ArrayList<Double>(count)
@@ -321,6 +323,7 @@ object HrvAnalyzer {
         return analyzeClean(cleanTimedRR(inWindow), inWindow.size, null)
     }
 
+    // Swift twin `HRVAnalyzer.analyzeTimed`.
     fun analyzeTimed(tsSec: List<Long>, rrMs: List<Double>): HrvResult {
         require(tsSec.size == rrMs.size)
         val cleaned = cleanSeries(rrMs.size, { rrMs[it] }, { tsSec[it] })
@@ -341,6 +344,7 @@ object HrvAnalyzer {
         return analyzeClean(cleanRRGapAware(rawRR), rawRR.size, maxRejectedFraction)
     }
 
+    // Swift twin `HRVAnalyzer.analyzeClean`.
     private fun analyzeClean(cleaned: CleanSeries, nInput: Int, maxRejectedFraction: Double?): HrvResult {
         val clean = cleaned.nn
         if (clean.size < MIN_BEATS) {
