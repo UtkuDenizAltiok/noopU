@@ -666,12 +666,12 @@
     <string name="l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9">Za mało nakładającej się historii, aby powiązać nastrój z Twoim body metrics yet.</string>
     <string name="l10n_mind_section_one_check_in_per_day_picking_b103f22e">Jedno zameldowanie dziennie; wybranie innej twarzy zastępuje dzisiejszą.</string>
     <string name="l10n_mind_section_reading_your_check_ins_71a100a9">Czytanie Twoich meldowań…</string>
-    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">OPŁATA</string>
+    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">ENERGIA</string>
     <string name="l10n_noop_compact_glance_widget_effort_660752e7">WYSIŁEK</string>
     <string name="l10n_noop_compact_glance_widget_heart_rate_410aa15c">Tętno</string>
     <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">ODPOCZYNEK</string>
     <string name="l10n_noop_compact_glance_widget_strap_battery_a6c7f09c">Bateria na pasek</string>
-    <string name="l10n_noop_glance_widget_charge_49a8cb83">OPŁATA</string>
+    <string name="l10n_noop_glance_widget_charge_49a8cb83">ENERGIA</string>
     <string name="l10n_noop_glance_widget_effort_660752e7">WYSIŁEK</string>
     <string name="l10n_noop_glance_widget_heart_rate_410aa15c">Tętno</string>
     <string name="l10n_noop_glance_widget_rest_cbaaa181">ODPOCZYNEK</string>
@@ -2907,7 +2907,14 @@
     <string name="support_link">Konfiguracja, aktualizacje i rozwiązywanie problemów</string>
     <string name="support_models">WHOOP 4.0, 5.0 i MG</string>
     <string name="widget_open_connect">Otwórz noopU, aby się połączyć</string>
-    <string name="charge_from_file">Ten wynik Charge pochodzi z importu. Plik zawiera wynik bez podziału na punkty.</string>
-    <string name="charge_no_points">Dostępne odczyty nie pozwalają wyjaśnić, jak naliczono punkty w zapisanym wyniku Charge.</string>
-    <string name="charge_point_comparison">Każdy wiersz porównuje Charge z danym odczytem i bez niego. Suma punktów nie równa się wynikowi.</string>
+    <string name="charge_from_file">Ten wynik energii pochodzi z importu. Plik zawiera wynik bez podziału na punkty.</string>
+    <string name="charge_no_points">Dostępne odczyty nie pozwalają wyjaśnić, jak naliczono punkty w zapisanym wyniku energii.</string>
+    <string name="charge_point_comparison">Każdy wiersz porównuje energię z danym odczytem i bez niego. Suma punktów nie równa się wynikowi.</string>
+    <string name="l10n_app_changelog_meet_noopu_e2f23c6a">Poznaj noopU</string>
+    <string name="l10n_app_changelog_december_2026_df4f424a">Grudzień 2026</string>
+    <string name="l10n_app_changelog_noop_13_is_now_noopu_update_c682e3a7">NOOP 13 to teraz noopU. Zaktualizuj zainstalowaną aplikację, aby zachować historię, ustawienia i dziennik siłowni.</string>
+    <string name="l10n_app_changelog_tap_charge_to_see_that_night_682ac45f">Stuknij Energia, aby zobaczyć odczyty z danej nocy. Podział punktów widać tylko wtedy, gdy noopU może odtworzyć swój wynik.</string>
+    <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Kroki i wysiłek mogą się teraz aktualizować po otrzymaniu zaległych danych o ruchu lub tętnie.</string>
+    <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Zdrowie i Sen pomijają przyszłe daty. Niesprawdzone szacunki natlenienia nie są porównywane z zakresem odniesienia.</string>
+    <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Osobisty poziom stresu odświeża się po imporcie historii. Podczas treningu wysiłek aktualizuje się bez przeliczania całej sesji.</string>
 </resources>

@@ -158,7 +158,7 @@ struct HeartRateWidgetView: View {
                         let ticks = HrTrace.bpmTicks(stats)
                         VStack(alignment: .trailing) {
                             ForEach(Array(ticks.enumerated()), id: \.offset) { index, tick in
-                                Text("\(tick)")
+                                Text(tick, format: .number)
                                     .font(.system(size: 10))
                                     .foregroundStyle(StrandPalette.textSecondary)
                                 if index < ticks.count - 1 { Spacer(minLength: 0) }

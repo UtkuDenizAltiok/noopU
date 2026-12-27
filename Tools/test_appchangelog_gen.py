@@ -81,6 +81,13 @@ class EmittedBlockTests(unittest.TestCase):
         block = acg.kt_block("9.2.1", self.WN)
         self.assertNotRegex(block, r'title\s*=\s*"')
 
+    def test_localized_card_uses_translations_for_title_date_and_each_item(self):
+        notes = {**self.WN, "localize_card": True}
+        swift, kotlin = acg.sw_block("9.2.1", notes), acg.kt_block("9.2.1", notes)
+        for phrase in [notes["title"], notes["date"], *notes["items"]]:
+            self.assertIn(f'String(localized: "{phrase}")', swift)
+            self.assertIn(f"uiString(R.string.{acg.title_key(phrase)})", kotlin)
+
     def test_swift_title_stays_a_literal(self):
         """SwiftUI auto-extracts into the catalog, so Apple needs no reference — and changing it
         would break the baseline that tracks these titles."""
@@ -120,6 +127,22 @@ class TitleRefreshTests(unittest.TestCase):
              '            title = uiString(R.string.l10n_app_changelog_old_one_aaaaaaaa),\n'
              '            date = "July 2026",\n'
              '        ),\n')
+
+    def test_full_refresh_only_replaces_the_matching_top_entry(self):
+        prior = self.ENTRY.replace("9.9.9", "9.0.0")
+        path = self._file(self.ENTRY + prior)
+        try:
+            for _ in range(2):
+                acg.apply(path, "val releases: List<Release> = listOf(\n",
+                          acg.kt_block("9.9.9", EmittedBlockTests.WN), "9.9.9",
+                          r'(const val CURRENT_VERSION = ")[^"]*(")', r'\g<1>9.9.9\g<2>',
+                          replace_card=True)
+            out = path.read_text()
+            self.assertEqual(1, out.count('version = "9.9.9"'))
+            self.assertEqual(1, out.count('**One.** A thing.'))
+            self.assertIn(prior, out)
+        finally:
+            path.unlink()
 
     def test_existing_entry_gets_its_title_updated(self):
         path = self._file(self.ENTRY)

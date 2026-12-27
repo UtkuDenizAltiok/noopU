@@ -2924,4 +2924,11 @@
     <string name="charge_from_file">This Charge was imported. The file includes the score without a point breakdown.</string>
     <string name="charge_no_points">The available readings cannot explain this saved Charge in points.</string>
     <string name="charge_point_comparison">Each line compares Charge with and without one reading. The points do not add up to the score.</string>
+    <string name="l10n_app_changelog_meet_noopu_e2f23c6a">Meet noopU</string>
+    <string name="l10n_app_changelog_december_2026_df4f424a">December 2026</string>
+    <string name="l10n_app_changelog_noop_13_is_now_noopu_update_c682e3a7">NOOP 13 is now noopU. Update over the existing app to keep your history, settings and Lift Log.</string>
+    <string name="l10n_app_changelog_tap_charge_to_see_that_night_682ac45f">Tap Charge to see that night’s readings. Point changes appear only when noopU can reproduce a score it calculated.</string>
+    <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Steps and Effort can now update when earlier movement or heart readings arrive late.</string>
+    <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Health and Sleep skip future readings. Unverified oxygen estimates stay out of range checks.</string>
+    <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Personal Stress refreshes after a history import. Live workouts update Effort without recalculating the whole session.</string>
 </resources>

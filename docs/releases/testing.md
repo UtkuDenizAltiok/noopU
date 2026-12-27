@@ -1,5 +1,7 @@
-Readiness now looks only at the selected day and earlier readings. A later workout cannot change an earlier suggestion. Missing days break the training comparison, recorded zeros still count, and the app shows how many days it actually compared. A week of training alone cannot produce a readiness verdict.
+**NOOP 13 is now noopU.** If you already use this edition, download the update here. Older builds can miss the new name. Keep the app installed and use your existing signing account or Android variant.
 
-In Simple mode on iPhone, Your day explains the suggestion using your readings. Tap the information button to see the numbers. A previous Charge keeps its date and cannot set a new Effort range. The sync indicator gives priority to pending history, repeated empty transfers and errors over an older completion time.
+- Steps and Effort refresh when earlier movement or heart data arrives. Live workouts update the running score as each reading arrives.
+- Tap Charge to see that night’s readings. Only a matching score calculated by noopU gets a point breakdown.
+- Health and Sleep skip future readings. Unverified oxygen estimates stay out of range checks. Personal Stress updates after a history import.
 
-Install over the current app. There are no changes to stored scores, Bluetooth timing or firmware. Tests used synthetic histories and simulated screens. Live WHOOP 5.0 reconnection, background transfers and battery use still need hardware testing.
+The score formulas, data format, radio timing and firmware behavior are unchanged. This independent testing build was checked with recorded datasets and simulated screens. Live strap behavior still needs hardware testing.

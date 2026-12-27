@@ -1,26 +1,22 @@
-# Changelog
+# noopU changes
 
-All notable changes to NOOP. NOOP is an independent, experimental project — not the WHOOP app, and
-not affiliated with WHOOP. It reads a strap you own, on your own device, fully offline. Dates are
-approximate; downloads are on the [Releases](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest) page.
+[Download the current build](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Installation](docs/INSTALL.md) · [Reading guide](docs/READINGS.md)
 
-## What to expect
+## 13.0.0 · Meet noopU
 
-- **Independent, and experimental.** Treat NOOP as a capable work-in-progress rather than a finished
-  product.
-- **WHOOP 4.0 is the supported path.** It is tested and works end to end. WHOOP 5.0/MG is newer: live
-  heart rate works today, but deeper metrics (recovery, strain, sleep) for 5/MG are still being
-  figured out. NOOP always tells you what's live versus still building.
-- **Your scores build over a few nights.** Live heart rate is instant; recovery, strain and sleep
-  sharpen as NOOP learns your baseline. Import your WHOOP export to backfill your history instantly.
-- **Everything stays on your device.** No account, no cloud, no sync.
+**December 2026 · iPhone 449 · macOS 205 · Android 564**
 
----
+- NOOP 13 is now noopU. Update over the existing app to keep your history, settings and Lift Log.
+- Tap Charge to see that night’s readings. Point changes appear only when noopU can reproduce a score it calculated.
+- Steps and Effort can now update when earlier movement or heart readings arrive late.
+- Health and Sleep skip future readings. Unverified oxygen estimates stay out of range checks.
+- Personal Stress refreshes after a history import. Live workouts update Effort without recalculating the whole session.
 
-## 13.0.0: NOOP 13: a calm Simple mode, truer sleep, and your own sleep need (all platforms)
+Read the [complete release notes](docs/releases/v13.0.0.md). Older builds may miss the rename in the update checker. Keep the app installed and use the direct download with your existing signing identity.
 
-NOOP 13 is its own project: Utku Deniz Altiok's continuation of NOOP 12.0.0 (ryanbr/noop), maintained
-independently from 27 November 2026 under the same PolyForm Noncommercial 1.0.0 license, with every credit kept.
+### Earlier NOOP 13 builds
+
+Utku Deniz Altiok began this independent continuation on 27 November 2026. These entries preserve the history of version 13 before the rename. Use the current installation and reading guides above.
 
 - **NOOP 13 is its own project.** It continues NOOP 12.0.0 (ryanbr/noop, PolyForm Noncommercial 1.0.0) independently, with every original credit kept; all of NOOP's features are still here.
 - **Simple mode.** Each screen answers one question in plain words, compares every number with your own normal, and keeps everything else one tap away with "Show everything on this screen". Settings turns it off.
@@ -40,6 +36,10 @@ independently from 27 November 2026 under the same PolyForm Noncommercial 1.0.0 
 - Keep estimates in the optional morning check-in. Manual changes under Sleep can still leave heart readings and Charge based on the original interval. The editor now explains this limit.
 
 This update preserves stored data and scoring formulas. Android downloads are unchanged.
+
+## Original NOOP history
+
+The following entries describe earlier releases of [NOOP by NoopApp](https://github.com/ryanbr/noop). Historical download and support links belong to those releases.
 
 ## 12.0.0: Today your way, heart rate any app can read, and Italian (all platforms)
 

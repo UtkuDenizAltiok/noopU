@@ -200,7 +200,7 @@
     <string name="trends_next_week">Settimana successiva</string>
     <string name="trends_daily_signals">Segnali giornalieri</string>
     <string name="trends_week_in_review">La settimana in sintesi</string>
-    <string name="trends_charge_effort_rest">Carica · sforzo · riposo</string>
+    <string name="trends_charge_effort_rest">Carica · Sforzo · Riposo</string>
     <string name="trends_calendar">Calendario</string>
     <string name="trends_avg">Media</string>
     <string name="trends_peak">Picco</string>
@@ -2859,7 +2859,14 @@
     <string name="support_link">Configurazione, aggiornamenti e risoluzione dei problemi</string>
     <string name="support_models">WHOOP 4.0, 5.0 e MG</string>
     <string name="widget_open_connect">Apri noopU per connetterti</string>
-    <string name="charge_from_file">Questo punteggio Charge è stato importato. Il file contiene il punteggio senza il dettaglio dei punti.</string>
-    <string name="charge_no_points">I valori disponibili non permettono di spiegare nel dettaglio questo punteggio Charge salvato.</string>
-    <string name="charge_point_comparison">Ogni riga confronta Charge con e senza una misurazione. La somma dei punti non dà il punteggio.</string>
+    <string name="charge_from_file">Questo punteggio di Carica è stato importato. Il file contiene il punteggio senza il dettaglio dei punti.</string>
+    <string name="charge_no_points">I valori disponibili non permettono di spiegare nel dettaglio questo punteggio di Carica salvato.</string>
+    <string name="charge_point_comparison">Ogni riga confronta la Carica con e senza una misurazione. La somma dei punti non dà il punteggio.</string>
+    <string name="l10n_app_changelog_meet_noopu_e2f23c6a">Scopri noopU</string>
+    <string name="l10n_app_changelog_december_2026_df4f424a">Dicembre 2026</string>
+    <string name="l10n_app_changelog_noop_13_is_now_noopu_update_c682e3a7">NOOP 13 ora si chiama noopU. Aggiorna l’app installata per conservare cronologia, impostazioni e diario dei pesi.</string>
+    <string name="l10n_app_changelog_tap_charge_to_see_that_night_682ac45f">Tocca Carica per vedere i dati della notte. I punti sono spiegati solo se noopU può riprodurre il proprio calcolo.</string>
+    <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Passi e Sforzo si aggiornano anche quando i dati di movimento o frequenza cardiaca arrivano in ritardo.</string>
+    <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Salute e Sonno ignorano i dati con date future. Le stime di ossigeno non verificate sono escluse dal confronto con gli intervalli.</string>
+    <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Lo Stress personale si aggiorna dopo l’importazione dello storico. Durante un allenamento lo Sforzo si aggiorna senza ricalcolare l’intera sessione.</string>
 </resources>

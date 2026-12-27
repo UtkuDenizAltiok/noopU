@@ -674,13 +674,13 @@
     <string name="l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9">Não existe um histórico de sobreposição suficiente para correlacionar o humor com o teu body metrics yet.</string>
     <string name="l10n_mind_section_one_check_in_per_day_picking_b103f22e">Um check-in por dia; escolher outro rosto substitui o de hoje.</string>
     <string name="l10n_mind_section_reading_your_check_ins_71a100a9">A ler os teus check-ins…</string>
-    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">COBRAR</string>
-    <string name="l10n_noop_compact_glance_widget_effort_660752e7">EFFORT</string>
+    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">CARGA</string>
+    <string name="l10n_noop_compact_glance_widget_effort_660752e7">ESFORÇO</string>
     <string name="l10n_noop_compact_glance_widget_heart_rate_410aa15c">Frequência cardíaca</string>
     <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">DESCANSO</string>
     <string name="l10n_noop_compact_glance_widget_strap_battery_a6c7f09c">Bateria de pega</string>
-    <string name="l10n_noop_glance_widget_charge_49a8cb83">COBRAR</string>
-    <string name="l10n_noop_glance_widget_effort_660752e7">EFFORT</string>
+    <string name="l10n_noop_glance_widget_charge_49a8cb83">CARGA</string>
+    <string name="l10n_noop_glance_widget_effort_660752e7">ESFORÇO</string>
     <string name="l10n_noop_glance_widget_heart_rate_410aa15c">Frequência cardíaca</string>
     <string name="l10n_noop_glance_widget_rest_cbaaa181">DESCANSO</string>
     <string name="l10n_noop_glance_widget_strap_battery_a6c7f09c">Bateria de pega</string>
@@ -2275,7 +2275,7 @@
     <string name="today_card_hydration_subtitle">Líquidos de hoje</string>
     <string name="today_card_coupled">Vista combinada</string>
     <string name="today_card_coupled_subtitle">Recuperação, esforço e sono num relance</string>
-    <string name="today_metric_charge">Energia</string>
+    <string name="today_metric_charge">Carga</string>
     <string name="today_metric_effort">Esforço</string>
     <string name="today_metric_rest">Descanso</string>
     <string name="today_metric_hrv">HRV</string>
@@ -2883,7 +2883,14 @@
     <string name="support_link">Configuração, atualizações e resolução de problemas</string>
     <string name="support_models">WHOOP 4.0, 5.0 e MG</string>
     <string name="widget_open_connect">Abre a noopU para ligar</string>
-    <string name="charge_from_file">Este valor de Charge foi importado. O ficheiro inclui a pontuação sem a discriminação dos pontos.</string>
-    <string name="charge_no_points">Os valores disponíveis não permitem explicar os pontos deste resultado de Charge guardado.</string>
-    <string name="charge_point_comparison">Cada linha compara Charge com e sem um valor. A soma dos pontos não corresponde à pontuação.</string>
+    <string name="charge_from_file">Este valor de Carga foi importado. O ficheiro inclui a pontuação sem a discriminação dos pontos.</string>
+    <string name="charge_no_points">Os valores disponíveis não permitem explicar os pontos deste resultado de Carga guardado.</string>
+    <string name="charge_point_comparison">Cada linha compara a Carga com e sem um valor. A soma dos pontos não corresponde à pontuação.</string>
+    <string name="l10n_app_changelog_meet_noopu_e2f23c6a">Conhece a noopU</string>
+    <string name="l10n_app_changelog_december_2026_df4f424a">Dezembro de 2026</string>
+    <string name="l10n_app_changelog_noop_13_is_now_noopu_update_c682e3a7">A NOOP 13 passa a chamar-se noopU. Atualiza a aplicação instalada para manteres o histórico, as definições e o registo de força.</string>
+    <string name="l10n_app_changelog_tap_charge_to_see_that_night_682ac45f">Toca em Carga para veres as leituras dessa noite. Só há detalhe dos pontos quando a noopU consegue reproduzir o seu próprio cálculo.</string>
+    <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Os passos e o Esforço podem ser atualizados quando chegam leituras anteriores de movimento ou frequência cardíaca.</string>
+    <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Saúde e Sono ignoram leituras com datas futuras. As estimativas de oxigénio não verificadas ficam fora das comparações.</string>
+    <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">O Stress pessoal é atualizado após uma importação do histórico. Durante o treino, o Esforço é atualizado sem recalcular a sessão inteira.</string>
 </resources>

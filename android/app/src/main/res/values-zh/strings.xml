@@ -98,9 +98,9 @@
     <plurals name="trends_n_days">
         <item quantity="other">%1$d 天</item>
     </plurals>
-    <string name="trends_charge">充能</string>
-    <string name="trends_effort">负荷</string>
-    <string name="trends_rest">恢复</string>
+    <string name="trends_charge">能量</string>
+    <string name="trends_effort">消耗</string>
+    <string name="trends_rest">休息</string>
     <string name="trends_hrv_full">心率变异性 (HRV)</string>
     <string name="trends_resting_hr_full">静息心率 (RHR)</string>
     <string name="trends_no_readings_this_week">本周暂无数据</string>
@@ -111,7 +111,7 @@
     <string name="trends_next_week">下一周</string>
     <string name="trends_daily_signals">每日体征</string>
     <string name="trends_week_in_review">本周回顾</string>
-    <string name="trends_charge_effort_rest">充能 · 负荷 · 恢复</string>
+    <string name="trends_charge_effort_rest">能量 · 消耗 · 休息</string>
     <string name="trends_calendar">日历热力图</string>
     <string name="trends_avg">平均</string>
     <string name="trends_peak">峰值</string>
@@ -553,7 +553,7 @@
     <string name="l10n_intelligence_screen_band_ec8a8993">区间 ± %1$s</string>
     <string name="l10n_intelligence_screen_by_day_2e5d14ca">按天查看</string>
     <string name="l10n_intelligence_screen_charge_weighs_your_heart_rate_variability_026745e6">充能 (Charge) 是通过对比您的心率变异性 (HRV) 与个人历史基线得出的指标，衡量您身体的恢复水平。 (~55%%), resting heart rate (~20%%), rest quality (~15%%), respiration (~5%%) and skin-temperature deviation (~5%%). Effort is a 0 - %1$s cardiovascular load from time spent in each heart-rate zone. Rest is staged from movement and heart rate. The full on-device recompute from the strap\'s raw streams is a later port; the scores below are read from each day\'s cached metrics.</string>
-    <string name="l10n_intelligence_screen_effort_8c974bc6">负荷</string>
+    <string name="l10n_intelligence_screen_effort_8c974bc6">消耗</string>
     <string name="l10n_intelligence_screen_estimate_from_today_s_effort_your_667d7560">此预估值基于您今天的运动负荷、常规睡眠习惯，以及您 %1$s 晚的睡眠数据。 recovery baseline - not a measurement. Your real Charge is scored from tomorrow\'s HRV when you wake.</string>
     <string name="l10n_intelligence_screen_how_this_works_b895a8c3">工作原理</string>
     <string name="l10n_intelligence_screen_intelligence_c698f940">智能洞察</string>
@@ -628,7 +628,7 @@
     <string name="l10n_live_session_screen_the_strap_signal_was_gone_for_57a2fead">手环信号已丢失 10 分钟，系统自动结束了本次实时监测。</string>
     <string name="l10n_live_workout_screen_avg_cdc93143">平均</string>
     <string name="l10n_live_workout_screen_cadence_68af11f0">步频/踏频</string>
-    <string name="l10n_live_workout_screen_effort_8c974bc6">负荷</string>
+    <string name="l10n_live_workout_screen_effort_8c974bc6">消耗</string>
     <string name="l10n_live_workout_screen_of_c5e92da0">共 %1$d</string>
     <string name="l10n_live_workout_screen_end_workout_3e8d6238">结束运动</string>
     <string name="l10n_live_workout_screen_peak_c83dbbd3">峰值</string>
@@ -653,15 +653,15 @@
     <string name="l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9">重叠的历史数据不足，无法分析心情与您的 body metrics yet.</string>
     <string name="l10n_mind_section_one_check_in_per_day_picking_b103f22e">每天只需打卡一次；重新选择表情会覆盖今天的记录。</string>
     <string name="l10n_mind_section_reading_your_check_ins_71a100a9">正在读取您的打卡记录…</string>
-    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">充能</string>
-    <string name="l10n_noop_compact_glance_widget_effort_660752e7">负荷</string>
+    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">能量</string>
+    <string name="l10n_noop_compact_glance_widget_effort_660752e7">消耗</string>
     <string name="l10n_noop_compact_glance_widget_heart_rate_410aa15c">心率</string>
-    <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">恢复</string>
+    <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">休息</string>
     <string name="l10n_noop_compact_glance_widget_strap_battery_a6c7f09c">手环电量</string>
-    <string name="l10n_noop_glance_widget_charge_49a8cb83">充能</string>
-    <string name="l10n_noop_glance_widget_effort_660752e7">负荷</string>
+    <string name="l10n_noop_glance_widget_charge_49a8cb83">能量</string>
+    <string name="l10n_noop_glance_widget_effort_660752e7">消耗</string>
     <string name="l10n_noop_glance_widget_heart_rate_410aa15c">心率</string>
-    <string name="l10n_noop_glance_widget_rest_cbaaa181">恢复</string>
+    <string name="l10n_noop_glance_widget_rest_cbaaa181">休息</string>
     <string name="l10n_noop_glance_widget_strap_battery_a6c7f09c">手环电量</string>
     <string name="l10n_notifications_settings_screen_02d_02d_ce23a78c">%1$02d:%2$02d</string>
     <string name="l10n_notifications_settings_screen_all_other_apps_51a8af2c">所有其他 App</string>
@@ -743,7 +743,7 @@
     <string name="l10n_rhythm_screen_rhythm_c715bb28">心跳节律</string>
     <string name="l10n_rhythm_screen_short_axis_66a0b7bf">短轴</string>
     <string name="l10n_rhythm_screen_the_numbers_7b3cbf64">具体数值</string>
-    <string name="l10n_scoring_guide_screen_charge_effort_rest_f396a530">充能 · 负荷 · 恢复</string>
+    <string name="l10n_scoring_guide_screen_charge_effort_rest_f396a530">能量 · 消耗 · 休息</string>
     <string name="l10n_scoring_guide_screen_close_bbfa773e">关闭</string>
     <string name="l10n_scoring_guide_screen_every_score_carries_a_small_honesty_e5b722eb">每个评分都带有一个可信度标签。如果显示“校准中”，说明 noopU 仍在了解您的个人基线。</string>
     <string name="l10n_scoring_guide_screen_got_it_5b8027fa">明白了</string>
@@ -1349,7 +1349,7 @@
     <string name="l10n_health_screen_blood_o_9bf5ed9b">血氧饱和度 (SpO₂)</string>
     <string name="l10n_health_screen_blood_oxygen_a8ad9ff5">血氧饱和度</string>
     <string name="l10n_health_screen_drives_your_fitness_age_9d0d1219">决定您的体能年龄(Fitness Age)</string>
-    <string name="l10n_health_screen_effort_8c974bc6">负荷(Effort)</string>
+    <string name="l10n_health_screen_effort_8c974bc6">消耗</string>
     <string name="l10n_health_screen_fitness_age_12383b4a">体能年龄</string>
     <string name="l10n_health_screen_health_monitor_c4abc3fc">健康监测仪</string>
     <string name="l10n_health_screen_heart_rate_variability_20f0069e">心率变异性(HRV)</string>
@@ -1360,7 +1360,7 @@
     <string name="l10n_health_screen_refresh_fitness_age_now_85fc516f">立即刷新体能年龄</string>
     <string name="l10n_health_screen_resp_rate_1c48dbd8">呼吸频率</string>
     <string name="l10n_health_screen_respiratory_rate_3fbb532f">呼吸频率</string>
-    <string name="l10n_health_screen_rest_b79e5f48">恢复(Rest)</string>
+    <string name="l10n_health_screen_rest_b79e5f48">休息</string>
     <string name="l10n_health_screen_resting_heart_rate_9700f4d8">静息心率</string>
     <string name="l10n_health_screen_skin_temp_a4affc5a">皮肤体温</string>
     <string name="l10n_health_screen_skin_temperature_f59127f6">皮肤体温</string>
@@ -1379,12 +1379,12 @@
     <string name="l10n_hrv_snapshot_screen_a_60_second_snapshot_of_your_35f03f7c">一份基于手环 60 秒连续捕获的心跳间期(R-R)数据的快照，已进行降噪处理... (range and ectopic-beat filtering) before computing RMSSD the same way your overnight HRV is computed.</string>
     <string name="l10n_hrv_snapshot_screen_close_hrv_reading_a29a99a1">关闭 HRV 测量</string>
     <string name="l10n_hrv_snapshot_screen_hrv_reading_a2cf71f3">HRV 测量</string>
-    <string name="l10n_insights_screen_charge_d4e1aee4">充能(Charge)</string>
+    <string name="l10n_insights_screen_charge_d4e1aee4">能量</string>
     <string name="l10n_insights_screen_insights_b4510362">数据洞察</string>
     <string name="l10n_insights_screen_insights_read_your_journal_and_outcomes_6ec8aaf9">数据洞察会分析您的日记行为和指标结果</string>
     <string name="l10n_insights_screen_pre_filled_from_last_night_tap_ce81097c">已从昨晚的数据预填入。点击以确认或修改。</string>
     <string name="l10n_insights_screen_reading_your_journal_and_outcomes_4a59af69">正在分析您的日记与指标数据…</string>
-    <string name="l10n_insights_screen_rest_b79e5f48">恢复(Rest)</string>
+    <string name="l10n_insights_screen_rest_b79e5f48">休息</string>
     <string name="l10n_insights_screen_rhr_04edf9b3">静息心率(RHR)</string>
     <string name="l10n_journal_log_journal_57d7f743">日记</string>
     <string name="l10n_journal_reminder_log_today_s_journal_cb33be3e">记录今天的日志</string>
@@ -1401,7 +1401,7 @@
     <string name="l10n_live_screen_can_t_connect_your_strap_s_cf78be83">无法连接 - 您的手环配对信息已被重置</string>
     <string name="l10n_live_screen_charging_5f99fe21">充电中</string>
     <string name="l10n_live_screen_distance_42320809">距离</string>
-    <string name="l10n_live_screen_effort_8c974bc6">负荷(Effort)</string>
+    <string name="l10n_live_screen_effort_8c974bc6">消耗</string>
     <string name="l10n_live_screen_end_a2bb9d34">结束</string>
     <string name="l10n_live_screen_end_workout_3e8d6238">结束运动</string>
     <string name="l10n_live_screen_history_synced_relativeago_at_0ece753a">历史数据已于 %1$s前 同步</string>
@@ -1447,7 +1447,7 @@
     <string name="l10n_settings_screen_cancel_77dfd213">取消</string>
     <string name="l10n_settings_screen_restore_3cbe6d6b">恢复</string>
     <string name="l10n_settings_screen_card_transparency_c5c7b4f3">卡片透明度</string>
-    <string name="l10n_settings_screen_charge_d4e1aee4">充能(Charge)</string>
+    <string name="l10n_settings_screen_charge_d4e1aee4">能量</string>
     <string name="l10n_settings_screen_charge_effort_and_rest_and_how_d2c423a4">充能(Charge)、负荷(Effort)与恢复(Rest)，以及它们与官方 WHOOP 指标的区别</string>
     <string name="l10n_settings_screen_chart_colours_525f4a37">图表色彩</string>
     <string name="l10n_settings_screen_check_for_updates_736b9062">检查更新</string>
@@ -1674,7 +1674,7 @@
     <string name="l10n_today_screen_sync_chip_experimental_desc_3de06a70">已连接；此手环的历史同步功能为实验性功能。</string>
     <string name="l10n_today_screen_recovery_roundtoint_charge_92fbaa5e">%1$s%% 充能(Charge)</string>
     <string name="l10n_today_screen_respiratory_1cd8c175">呼吸</string>
-    <string name="l10n_today_screen_rest_b79e5f48">恢复(Rest)</string>
+    <string name="l10n_today_screen_rest_b79e5f48">休息</string>
     <string name="l10n_today_screen_rest_hr_04005617">静息心率</string>
     <string name="l10n_today_screen_resting_heart_rate_348928d6">静息心率</string>
     <string name="l10n_today_screen_resting_hr_26677094">静息心率</string>
@@ -1693,8 +1693,8 @@
     <string name="l10n_today_screen_vismin_5d665ceb">最低: %1$s</string>
     <string name="l10n_today_screen_weight_69c0b815">体重</string>
     <string name="l10n_trends_explore_screen_blood_oxygen_a8ad9ff5">血氧饱和度</string>
-    <string name="l10n_trends_explore_screen_charge_d4e1aee4">充能(Charge)</string>
-    <string name="l10n_trends_explore_screen_effort_8c974bc6">负荷(Effort)</string>
+    <string name="l10n_trends_explore_screen_charge_d4e1aee4">能量</string>
+    <string name="l10n_trends_explore_screen_effort_8c974bc6">消耗</string>
     <string name="l10n_trends_explore_screen_respiratory_rate_3fbb532f">呼吸频率</string>
     <string name="l10n_trends_explore_screen_resting_hr_26677094">静息心率</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">睡眠</string>
@@ -1723,9 +1723,9 @@
     <string name="timeline_metric_motion">体动幅度</string>
     <string name="timeline_metric_movement">体动</string>
     <string name="timeline_metric_band_sleep_state">手环端睡眠状态</string>
-    <string name="explore_category_charge">充能(Charge)</string>
-    <string name="explore_category_effort">负荷(Effort)</string>
-    <string name="explore_category_rest">恢复(Rest)</string>
+    <string name="explore_category_charge">能量</string>
+    <string name="explore_category_effort">消耗</string>
+    <string name="explore_category_rest">休息</string>
     <string name="explore_category_health">健康数据</string>
     <string name="explore_category_heart">心脏指标</string>
     <string name="explore_category_nutrition">营养摄入</string>
@@ -2109,7 +2109,7 @@
     <!-- /breath protocol catalog -->
     <string name="l10n_breathe_screen_calm_me_a1b2c3d4">让我平静</string>
     <!-- Home/Today localization boundary: semantic helpers resolve these at the Compose edge. -->
-    <string name="today_section_hero">充能 / 负荷 / 恢复</string>
+    <string name="today_section_hero">能量 / 消耗 / 休息</string>
     <string name="today_section_live_session">开始训练</string>
     <string name="today_section_synthesis">综合分析</string>
     <string name="today_section_key_metrics">关键指标</string>
@@ -2204,7 +2204,7 @@
     <string name="today_card_coupled">综合视图</string>
     <string name="today_card_coupled_subtitle">一览恢复、负荷与睡眠</string>
     <string name="today_metric_charge">能量</string>
-    <string name="today_metric_effort">负荷</string>
+    <string name="today_metric_effort">消耗</string>
     <string name="today_metric_rest">休息</string>
     <string name="today_metric_hrv">HRV</string>
     <string name="today_metric_resting_hr">静息心率</string>
@@ -2861,7 +2861,14 @@
     <string name="support_link">设置、更新与故障排除</string>
     <string name="support_models">WHOOP 4.0、5.0 和 MG</string>
     <string name="widget_open_connect">打开 noopU 以连接</string>
-    <string name="charge_from_file">此 Charge 分数来自导入文件。文件中只有总分，没有分项明细。</string>
-    <string name="charge_no_points">根据现有读数，无法解释这次保存的 Charge 分数中各项的贡献。</string>
-    <string name="charge_point_comparison">每一行比较计入和排除某项读数时的 Charge 分数。各项点数之和不等于总分。</string>
+    <string name="charge_from_file">此能量分数来自导入文件。文件中只有总分，没有分项明细。</string>
+    <string name="charge_no_points">根据现有读数，无法解释这次保存的能量分数中各项的贡献。</string>
+    <string name="charge_point_comparison">每一行比较计入和排除某项读数时的能量分数。各项点数之和不等于总分。</string>
+    <string name="l10n_app_changelog_meet_noopu_e2f23c6a">认识 noopU</string>
+    <string name="l10n_app_changelog_december_2026_df4f424a">2026 年 12 月</string>
+    <string name="l10n_app_changelog_noop_13_is_now_noopu_update_c682e3a7">NOOP 13 现已更名为 noopU。请直接更新已安装的应用，以保留历史记录、设置和力量日志。</string>
+    <string name="l10n_app_changelog_tap_charge_to_see_that_night_682ac45f">轻点“能量”即可查看当晚读数。只有在 noopU 能复现自己计算出的分数时，才会显示各项的分数变化。</string>
+    <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">较早的活动或心率读数延迟到达时，步数和消耗现在也会更新。</string>
+    <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">“健康”和“睡眠”会跳过日期在未来的读数。未经验证的血氧估算值不参与范围比较。</string>
+    <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">导入历史记录后，个人压力曲线会刷新。训练时，消耗会实时更新，无需重新计算整次训练。</string>
 </resources>

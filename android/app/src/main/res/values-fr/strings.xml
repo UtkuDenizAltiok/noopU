@@ -2282,7 +2282,7 @@
     <string name="today_card_hydration_subtitle">Hydratation du jour</string>
     <string name="today_card_coupled">Vue combinée</string>
     <string name="today_card_coupled_subtitle">Récupération, effort et sommeil en un coup d’œil</string>
-    <string name="today_metric_charge">Énergie</string>
+    <string name="today_metric_charge">Charge</string>
     <string name="today_metric_effort">Effort</string>
     <string name="today_metric_rest">Repos</string>
     <string name="today_metric_hrv">HRV</string>
@@ -2893,4 +2893,11 @@
     <string name="charge_from_file">Ce score Charge a été importé. Le fichier contient le score sans le détail des points.</string>
     <string name="charge_no_points">Les mesures disponibles ne permettent pas de détailler les points de ce score Charge enregistré.</string>
     <string name="charge_point_comparison">Chaque ligne compare Charge avec et sans une mesure. La somme des points ne donne pas le score.</string>
+    <string name="l10n_app_changelog_meet_noopu_e2f23c6a">Découvrez noopU</string>
+    <string name="l10n_app_changelog_december_2026_df4f424a">Décembre 2026</string>
+    <string name="l10n_app_changelog_noop_13_is_now_noopu_update_c682e3a7">NOOP 13 devient noopU. Mettez à jour l’application installée pour conserver votre historique, vos réglages et votre carnet de force.</string>
+    <string name="l10n_app_changelog_tap_charge_to_see_that_night_682ac45f">Touchez Charge pour voir les mesures de la nuit. Le détail des points apparaît uniquement si noopU peut reproduire son propre calcul.</string>
+    <string name="l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0">Les pas et l’Effort peuvent se mettre à jour si des mesures de mouvement ou de fréquence cardiaque arrivent en retard.</string>
+    <string name="l10n_app_changelog_health_and_sleep_skip_future_readings_a0027950">Santé et Sommeil ignorent les mesures datées dans le futur. Les estimations d’oxygène non vérifiées sont exclues des comparaisons.</string>
+    <string name="l10n_app_changelog_personal_stress_refreshes_after_a_history_76742399">Le Stress personnel s’actualise après l’import de l’historique. Pendant une séance, l’Effort se met à jour sans tout recalculer.</string>
 </resources>

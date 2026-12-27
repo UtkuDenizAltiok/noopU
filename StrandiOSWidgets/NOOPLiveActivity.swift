@@ -31,10 +31,10 @@ struct NOOPLiveActivity: Widget {
                 // Charge + Effort (#446) on the banner, mirroring the Dynamic Island expanded stats.
                 HStack(spacing: 12) {
                     if !context.isStale, let r = context.state.recovery {
-                        bannerStat(label: "Charge", value: "\(r)%")
+                        bannerStat(label: String(localized: "Charge"), value: "\(r)%")
                     }
                     if !context.isStale, let e = context.state.effort {
-                        bannerStat(label: "Effort", value: "\(e)")
+                        bannerStat(label: String(localized: "Effort"), value: "\(e)")
                     }
                 }
             }
@@ -44,17 +44,17 @@ struct NOOPLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("\(Self.shownBpm(context).map(String.init) ?? "–")", systemImage: "heart.fill")
+                    Label(Self.shownBpm(context).map(String.init) ?? "–", systemImage: "heart.fill")
                         .foregroundStyle(StrandPalette.statusCritical)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     // Charge + Effort (#446) — one more stat alongside the leading live HR.
                     HStack(spacing: 10) {
                         if !context.isStale, let r = context.state.recovery {
-                            statColumn(label: "Charge", value: "\(r)%")
+                            statColumn(label: String(localized: "Charge"), value: "\(r)%")
                         }
                         if !context.isStale, let e = context.state.effort {
-                            statColumn(label: "Effort", value: "\(e)")
+                            statColumn(label: String(localized: "Effort"), value: "\(e)")
                         }
                     }
                 }
@@ -64,7 +64,7 @@ struct NOOPLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: "heart.fill").foregroundStyle(StrandPalette.statusCritical)
             } compactTrailing: {
-                Text("\(Self.shownBpm(context).map(String.init) ?? "–")")
+                Text(Self.shownBpm(context).map(String.init) ?? "–")
             } minimal: {
                 Image(systemName: "heart.fill").foregroundStyle(StrandPalette.statusCritical)
             }

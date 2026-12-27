@@ -21,6 +21,11 @@ A per-version notes file docs/releases/v<VER>.md may carry a YAML front-matter b
     # NOOP v<VER>
     <the full release notes — the GitHub release body; the front-matter is stripped there>
 
+For a fully translated release, set `localize_card: true` and add the title, date
+and every item to Strand/Resources/Localizable.xcstrings. The generator checks the
+translations and writes the Android strings from that catalog. Running it again
+refreshes the newest card for that version without touching older release prose.
+
 Running `Tools/appchangelog-gen.py docs/releases/v8.2.2.md` prepends the generated Release entry to
 `releases` in AppChangelog.kt AND AppChangelog.swift and bumps CURRENT_VERSION/currentVersion to that
 version. Idempotent: if the version is already the newest entry it only re-checks the constant. The
@@ -41,6 +46,7 @@ the same red gate this exists to prevent. An English title in a German card is a
 wart; a red main after every release is not.
 """
 import hashlib
+import json
 import re
 import sys
 import pathlib
@@ -129,14 +135,36 @@ def esc_sw(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def card_translations(wn):
+    """Validate every string before writing files. Android has one Chinese locale."""
+    source = ROOT / "Strand/Resources/Localizable.xcstrings"
+    catalog = json.loads(source.read_text())["strings"]
+    translations = {}
+    for text in [wn["title"], wn["date"], *wn["items"]]:
+        table = catalog.get(text, {}).get("localizations", {})
+        values = {}
+        for loc in set(LOCALE_DIRS) | {"zh-Hant"}:
+            key = "zh-Hans" if loc == "zh" else loc
+            unit = table.get(key, {}).get("stringUnit", {})
+            if unit.get("state") != "translated" or not unit.get("value"):
+                sys.exit(f"appchangelog-gen: missing {key} translation of {text!r}")
+            values[loc] = unit["value"]
+        if values["en"] != text:
+            sys.exit(f"appchangelog-gen: English entry differs from {text!r}")
+        translations[text] = values
+    return translations
+
+
 def kt_block(ver, wn):
-    items = "\n".join(f'                "{esc_kt(i)}",' for i in wn["items"])
+    def render(text):
+        return f'uiString(R.string.{title_key(text)})' if wn.get("localize_card") else f'"{esc_kt(text)}"'
+    items = "\n".join(f'                {render(i)},' for i in wn["items"])
     # #878: a resource reference, never a literal — see the module docstring.
     return (
         "        Release(\n"
         f'            version = "{ver}",\n'
         f'            title = uiString(R.string.{title_key(wn["title"])}),\n'
-        f'            date = "{esc_kt(wn["date"])}",\n'
+        f'            date = {render(wn["date"])},\n'
         "            items = listOf(\n"
         f"{items}\n"
         "            ),\n"
@@ -145,12 +173,15 @@ def kt_block(ver, wn):
 
 
 def sw_block(ver, wn):
-    items = "\n".join(f'                "{esc_sw(i)}",' for i in wn["items"])
+    def render(text):
+        literal = f'"{esc_sw(text)}"'
+        return f"String(localized: {literal})" if wn.get("localize_card") else literal
+    items = "\n".join(f'                {render(i)},' for i in wn["items"])
     return (
         "        Release(\n"
         f'            version: "{ver}",\n'
-        f'            title: "{esc_sw(wn["title"])}",\n'
-        f'            date: "{esc_sw(wn["date"])}",\n'
+        f'            title: {render(wn["title"])},\n'
+        f'            date: {render(wn["date"])},\n'
         "            items: [\n"
         f"{items}\n"
         "            ]\n"
@@ -158,7 +189,7 @@ def sw_block(ver, wn):
     )
 
 
-def apply(path, anchor, block, ver, const_re, const_new, title_line=None):
+def apply(path, anchor, block, ver, const_re, const_new, title_line=None, replace_card=False):
     """Insert `block` at `anchor`, or refresh an existing entry for `ver`, then bump the constant.
 
     `title_line` is the platform's rendered title assignment (Kotlin's `title = uiString(...)`, Swift's
@@ -171,7 +202,13 @@ def apply(path, anchor, block, ver, const_re, const_new, title_line=None):
     text = path.read_text()
     idx = text.index(anchor) + len(anchor)
     already = f'version = "{ver}"' in text[idx:idx + 400] or f'version: "{ver}"' in text[idx:idx + 400]
-    if already:
+    if already and replace_card:
+        first = re.match(r'        Release\(\n            version(?: =|:) "([^"]+)",\n.*?^        \),\n',
+                         text[idx:], re.M | re.S)
+        if not first or first.group(1) != ver or first.group(0).count("        Release(\n") != 1:
+            sys.exit(f"appchangelog-gen: expected the generated {ver} card first in {path.name}")
+        text = text[:idx] + block + text[idx + first.end():]
+    elif already:
         if title_line:
             pat = re.compile(rf'((?:version = "{re.escape(ver)}",|version: "{re.escape(ver)}",)\s*\n\s*)'
                              r'(title[ =:][^\n]*)')
@@ -202,13 +239,18 @@ def main():
     ver = md.stem.lstrip("vV")
     wn = frontmatter(md)
     print(f"appchangelog-gen: v{ver} — {wn['title']}")
-    write_title_strings(title_key(wn["title"]), wn["title"], wn.get("title_locales") or {})
+    localized = wn.get("localize_card") is True
+    if localized:
+        for text, values in card_translations(wn).items():
+            write_title_strings(title_key(text), text, values)
+    else:
+        write_title_strings(title_key(wn["title"]), wn["title"], wn.get("title_locales") or {})
     apply(KT, "val releases: List<Release> = listOf(\n", kt_block(ver, wn), ver,
           r'(const val CURRENT_VERSION = ")[^"]*(")', rf'\g<1>{ver}\g<2>',
-          title_line=f'title = uiString(R.string.{title_key(wn["title"])}),')
+          replace_card=localized, title_line=f'title = uiString(R.string.{title_key(wn["title"])}),')
     apply(SW, "static let releases: [Release] = [\n", sw_block(ver, wn), ver,
           r'(static let currentVersion = ")[^"]*(")', rf'\g<1>{ver}\g<2>',
-          title_line=f'title: "{esc_sw(wn["title"])}",')
+          replace_card=localized, title_line=f'title: "{esc_sw(wn["title"])}",')
     print("appchangelog-gen: done. Review the diff, then compile.")
 
 

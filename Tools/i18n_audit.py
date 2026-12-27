@@ -670,8 +670,13 @@ CATALOGS = [
         [ROOT / "NOOPWatchComplications"],
         ROOT / "NOOPWatchComplications/Localizable.xcstrings",
     ),
+    # WidgetKit resolves Bundle.main in its own extension, even on the lock screen.
     (
-        [ROOT / "Strand", ROOT / "StrandiOS", ROOT / "StrandiOSShared", ROOT / "StrandiOSWidgets"],
+        [ROOT / "StrandiOSWidgets"],
+        ROOT / "StrandiOSWidgets/Localizable.xcstrings",
+    ),
+    (
+        [ROOT / "Strand", ROOT / "StrandiOS", ROOT / "StrandiOSShared"],
         ROOT / "Strand/Resources/Localizable.xcstrings",
     ),
 ]

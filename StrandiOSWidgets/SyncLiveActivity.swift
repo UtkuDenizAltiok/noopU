@@ -60,7 +60,7 @@ struct SyncLiveActivity: Widget {
                 // "…" while connecting and until the first chunk lands; then the chunk count, the only
                 // live number a sync has. Never "0", so the island never claims progress the strap has
                 // not made.
-                Text(context.state.chunks > 0 ? "\(context.state.chunks)" : "…")
+                Text(context.state.chunks > 0 ? context.state.chunks.formatted() : "…")
                     .monospacedDigit()
             } minimal: {
                 syncGlyph(context.state.phase)
