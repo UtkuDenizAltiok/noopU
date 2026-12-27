@@ -46,4 +46,38 @@ final class SyncReminderPolicyTests: XCTestCase {
         fresh.syncReminder = false
         XCTAssertFalse(BehaviorStore().syncReminder, "A user's saved OFF survives relaunch/update")
     }
+    func testDisabledRemindersReconcileOnceEvenAcrossManyLaunchEvents() {
+        var state = SyncReminderUpdates()
+        XCTAssertEqual(state.submit(fire: nil, foreground: false), .init(fire: nil, clearDelivered: true))
+        for i in 0..<100 { XCTAssertNil(state.submit(fire: nil, foreground: i % 2 == 0)) }
+        XCTAssertNil(state.finished())
+        XCTAssertNil(state.submit(fire: nil, foreground: true))
+        XCTAssertNotNil(state.submit(fire: Date(), foreground: false))
+        XCTAssertNil(state.finished())
+        XCTAssertEqual(state.submit(fire: nil, foreground: true), .init(fire: nil, clearDelivered: true))
+    }
+
+    func testSlowCenterCannotLeaveOldRequestArmedAfterOptOut() {
+        var state = SyncReminderUpdates()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        XCTAssertEqual(state.submit(fire: start, foreground: false), .init(fire: start, clearDelivered: false))
+        for i in 1...100 {
+            XCTAssertNil(state.submit(fire: start.addingTimeInterval(Double(i)), foreground: i == 5))
+        }
+        XCTAssertEqual(state.finished(), .init(fire: start.addingTimeInterval(100), clearDelivered: true))
+        XCTAssertNil(state.submit(fire: start.addingTimeInterval(101), foreground: false))
+        XCTAssertNil(state.submit(fire: nil, foreground: false))
+        XCTAssertNil(state.submit(fire: nil, foreground: true))
+        XCTAssertEqual(state.finished(), .init(fire: nil, clearDelivered: true))
+        XCTAssertNil(state.finished())
+    }
+
+    func testReenableWhileWithdrawalRunsKeepsLatestDeadline() {
+        var state = SyncReminderUpdates()
+        let fire = Date(timeIntervalSince1970: 1_700_006_000)
+        XCTAssertNotNil(state.submit(fire: nil, foreground: true))
+        XCTAssertNil(state.submit(fire: fire, foreground: true))
+        XCTAssertEqual(state.finished(), .init(fire: fire, clearDelivered: true))
+        XCTAssertNil(state.finished())
+    }
 }

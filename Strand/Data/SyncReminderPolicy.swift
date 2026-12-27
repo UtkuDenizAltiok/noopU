@@ -29,3 +29,37 @@ enum SyncReminderPolicy {
         return now.addingTimeInterval(quietInterval)
     }
 }
+
+/// Serializes the one OS request. Only the latest date matters, but an
+/// intervening request to clear an already-delivered notice must survive.
+/// A new process reconciles an older installation once, even when disabled.
+struct SyncReminderUpdates {
+    struct Work: Equatable, Sendable {
+        let fire: Date?
+        let clearDelivered: Bool
+    }
+
+    private var queued: Work?
+    private var inFlight = false
+    private var reconciledOff = false
+
+    mutating func submit(fire: Date?, foreground: Bool) -> Work? {
+        if fire == nil, reconciledOff { return nil }
+        reconciledOff = fire == nil
+        queued = Work(fire: fire, clearDelivered: foreground || fire == nil || queued?.clearDelivered == true)
+        guard !inFlight else { return nil }
+        return takeNext()
+    }
+
+    mutating func finished() -> Work? {
+        inFlight = false
+        return takeNext()
+    }
+
+    private mutating func takeNext() -> Work? {
+        guard let queued else { return nil }
+        self.queued = nil
+        inFlight = true
+        return queued
+    }
+}

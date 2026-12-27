@@ -13,6 +13,7 @@ import UserNotifications
 enum WindDownNudge {
 
     private static let requestId = "wind-down-nudge"
+    private static let replacements = NotificationReplacements(ids: [requestId] + perDayRequestIds)
 
     // MARK: - Persisted settings (own keys; default OFF, opt-in like every automation)
 
@@ -173,43 +174,34 @@ enum WindDownNudge {
     ///
     /// `completion` always runs on the main actor (the settings/authorization callbacks fire off-main).
     static func setEnabled(_ on: Bool, completion: (@MainActor (EnableOutcome) -> Void)? = nil) {
+        let edit = replacements.beginEdit()
         guard on else {
             UserDefaults.standard.set(false, forKey: K.enabled)
-            // Clear the single trigger AND any per-day triggers (PR#554) so disabling leaves nothing behind.
-            UNUserNotificationCenter.current()
-                .removePendingNotificationRequests(withIdentifiers: [requestId] + perDayRequestIds)
+            replacements.replace(with: [])
             completion?(.off)
             return
         }
-
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            Task { @MainActor in
-                switch settings.authorizationStatus {
-                case .authorized, .provisional, .ephemeral:
-                    UserDefaults.standard.set(true, forKey: K.enabled)
-                    schedule()
-                    completion?(.scheduled)
-                case .notDetermined:
-                    // First ask — the system dialog appears now (a predictable moment), then we schedule on
-                    // grant so the FIRST night is covered rather than only after some later re-arm.
-                    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                        Task { @MainActor in
-                            if granted {
-                                UserDefaults.standard.set(true, forKey: K.enabled)
-                                schedule()
-                                completion?(.scheduled)
-                            } else {
-                                UserDefaults.standard.set(false, forKey: K.enabled)
-                                completion?(.denied)
-                            }
-                        }
-                    }
-                default:
-                    // .denied (or any future non-authorized case) — don't fake an enabled toggle. The caller
-                    // surfaces a "notifications are off" prompt with a jump to Settings.
-                    UserDefaults.standard.set(false, forKey: K.enabled)
-                    completion?(.denied)
-                }
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            guard replacements.isCurrent(edit) else { return }
+            let granted: Bool
+            switch settings.authorizationStatus {
+            case .authorized, .provisional, .ephemeral:
+                granted = true
+            case .notDetermined:
+                granted = (try? await center.requestAuthorization(options: [.alert, .sound])) == true
+                guard replacements.isCurrent(edit) else { return }
+            default:
+                granted = false
+            }
+            UserDefaults.standard.set(granted, forKey: K.enabled)
+            if granted {
+                schedule()
+                completion?(.scheduled)
+            } else {
+                replacements.replace(with: [])
+                completion?(.denied)
             }
         }
     }
@@ -234,11 +226,8 @@ enum WindDownNudge {
     private static var perDayRequestIds: [String] { (1...7).map { "\(requestId)-wd\($0)" } }
 
     private static func schedule() {
-        let center = UNUserNotificationCenter.current()
-        // Clear BOTH the single trigger and any per-day triggers so switching between the two modes (or
-        // editing an override) never double-fires or leaves an orphaned reminder.
-        center.removePendingNotificationRequests(withIdentifiers: [requestId] + perDayRequestIds)
-
+        var requests: [UNNotificationRequest] = []
+        defer { replacements.replace(with: requests) }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Time to wind down")
         content.body = String(localized: "A calm hour now helps you hit your wake time well-rested.")
@@ -261,7 +250,7 @@ enum WindDownNudge {
                 let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
                 // The request id stays keyed to the wake's weekday so toggling/clearing overrides
                 // always matches the ids `perDayRequestIds` enumerates.
-                center.add(UNNotificationRequest(identifier: "\(requestId)-wd\(weekday)",
+                requests.append(UNNotificationRequest(identifier: "\(requestId)-wd\(weekday)",
                                                  content: content, trigger: trigger))
             }
             return
@@ -274,6 +263,6 @@ enum WindDownNudge {
         // repeats: true → a daily calendar trigger; survives relaunch (it lives in the notification
         // center, not the process), so the nudge keeps firing each evening without the app running.
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-        center.add(UNNotificationRequest(identifier: requestId, content: content, trigger: trigger))
+        requests.append(UNNotificationRequest(identifier: requestId, content: content, trigger: trigger))
     }
 }

@@ -31,3 +31,66 @@ final class NotificationPermissionTests: XCTestCase {
         return try String(contentsOf: repo.appendingPathComponent("Strand/" + path), encoding: .utf8)
     }
 }
+
+private actor NotificationRecorder {
+    var batches: [[String]] = []
+    private var resume: CheckedContinuation<Void, Never>?
+    private var started: CheckedContinuation<Void, Never>?
+
+    func record(_ ids: [String]) async {
+        batches.append(ids)
+        if batches.count == 1 {
+            started?.resume()
+            await withCheckedContinuation { resume = $0 }
+        }
+    }
+
+    func waitForFirst() async {
+        if batches.isEmpty { await withCheckedContinuation { started = $0 } }
+    }
+
+    func finishFirst() { resume?.resume() }
+}
+
+extension NotificationPermissionTests {
+    @MainActor
+    func testOnlyNewestAlarmSurvivesDelayedPermissionAndOffDuringDelivery() async {
+        let recorder = NotificationRecorder()
+        let pending = NotificationReplacements { batch in
+            XCTAssertFalse(Thread.isMainThread)
+            await recorder.record(batch.map(\.identifier))
+        }
+        func wake(_ id: String) -> UNNotificationRequest {
+            UNNotificationRequest(identifier: id, content: UNMutableNotificationContent(), trigger: nil)
+        }
+        let permission = pending.beginEdit()
+        XCTAssertTrue(pending.isCurrent(permission))
+        let service = pending.replace(with: [wake("daily")])
+        await recorder.waitForFirst()
+        let weekday = pending.beginEdit()
+        pending.replace(with: [wake("mon"), wake("wed")])
+        let off = pending.beginEdit()
+        pending.replace(with: [])
+        pending.replace(with: [])
+        XCTAssertFalse(pending.isCurrent(permission))
+        XCTAssertFalse(pending.isCurrent(weekday))
+        XCTAssertTrue(pending.isCurrent(off))
+        await recorder.finishFirst()
+        await service?.value
+        let batches = await recorder.batches
+        XCTAssertEqual(batches, [["daily"], []])
+        XCTAssertNil(pending.replace(with: []))
+        await pending.replace(with: [wake("fri")])?.value
+        let final = await recorder.batches
+        XCTAssertEqual(final, [["daily"], [], ["fri"]])
+    }
+
+    @MainActor
+    func testFreshProcessWithdrawsLegacyRequestsOnce() async {
+        let pending = NotificationReplacements { batch in XCTAssertTrue(batch.isEmpty) }
+        let initial = pending.replace(with: [])
+        XCTAssertNotNil(initial)
+        await initial?.value
+        XCTAssertNil(pending.replace(with: []))
+    }
+}

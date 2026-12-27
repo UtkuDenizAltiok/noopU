@@ -850,8 +850,8 @@ final class AppModel: ObservableObject {
     #if os(iOS)
     /// Move the silent "strap not synced" reminder `SyncReminderPolicy.quietInterval` ahead, or withdraw it when
     /// its switch is off. Called after every completed sync and whenever NOOP comes on screen or leaves it.
-    func rearmSyncReminder() {
-        SyncReminder.rearm(enabled: behavior.syncReminder, lastSyncedAt: live.lastSyncedAt,
+    func rearmSyncReminder(foreground: Bool = false) {
+        SyncReminder.rearm(enabled: behavior.syncReminder, lastSyncedAt: live.lastSyncedAt, foreground: foreground,
                            log: { [live] line in live.append(log: AppModel.stamped(line)) })
     }
     #endif
@@ -1034,7 +1034,7 @@ final class AppModel: ObservableObject {
     /// as a `WorkoutRow`. A session with no HR window AND no real GPS route is discarded quietly (parity
     /// with Android) , but a GPS-only walk with HR not streaming still saves. Double-buzz confirms.
     /// Shortest live session worth keeping. Below this a start/stop is an accident, not training (#2278).
-    static let minimumWorkoutSeconds: TimeInterval = 60
+    nonisolated static let minimumWorkoutSeconds: TimeInterval = 60
 
     /// Whether a finished live session is too short to save.
     ///
@@ -1603,7 +1603,7 @@ final class AppModel: ObservableObject {
             content.title = title
             content.body = body
             content.sound = .default
-            center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
         }
     }
     #endif
@@ -1612,7 +1612,10 @@ final class AppModel: ObservableObject {
     /// this id directly; the per-weekday case fans out to "<base>-d<weekday>" so a re-arm replaces by id
     /// and never stacks. Kept separate from "smart-alarm-wake" (the strap-confirmed mirror) so the two
     /// never collide.
-    private static let smartAlarmBackupId = "smart-alarm-wake-backup"
+    #if os(iOS)
+    private static let smartAlarmReplacements = NotificationReplacements(ids: smartAlarmBackupIds)
+    #endif
+    nonisolated private static let smartAlarmBackupId = "smart-alarm-wake-backup"
     private static var smartAlarmBackupIds: [String] {
         [smartAlarmBackupId] + (1...7).map { "\(smartAlarmBackupId)-d\($0)" }
     }
@@ -1635,8 +1638,7 @@ final class AppModel: ObservableObject {
     /// prior set first, so a re-arm replaces rather than stacks. `weekdays` empty = every day (single daily
     /// trigger); a non-empty set fans out to one weekday-pinned trigger per selected day. No-op on macOS.
     /// `log` (optional): strap-log sink for the not-authorized bail (#401 close-out) — a silent no-op left a
-    /// user whose backup never fired with nothing in the log. The caller wraps the sink in a main-actor hop
-    /// (the auth check completes off-main). Diagnostic only.
+    /// user whose backup never fired with nothing in the log. Diagnostic only.
     ///
     /// #1864: `overrides` carries the per-weekday wake-time overrides (#554 / `WindDownNudge.perDayWakeOverrides`).
     /// A weekday with an override fires at ITS OWN time, not the shared `minutes` — so a user who sets
@@ -1648,91 +1650,61 @@ final class AppModel: ObservableObject {
                                                      allowNotificationPrompt: Bool,
                                                      log: ((String) -> Void)? = nil) {
         #if os(iOS)
-        let center = UNUserNotificationCenter.current()
-        // Always clear BOTH the single and the per-day ids so switching modes (or editing the weekday set)
-        // never leaves an orphaned trigger or double-fires.
-        center.removePendingNotificationRequests(withIdentifiers: smartAlarmBackupIds)
-        // #34: the backup follows THE ALARM, not the wrist-alerts master. This is only reached from
-        // applySmartAlarm() with the alarm enabled, so the alarm being on IS the correct gate — a user who
-        // sets a smart alarm but never turned on the separate wrist HR/strain alerts must still get a backup
-        // wake. The old `notif.masterEnabled` guard suppressed it for exactly those users, so a strap that
-        // couldn't arm left them with nothing.
+        let edit = smartAlarmReplacements.beginEdit()
         let valid = weekdays.filter { (1...7).contains($0) }
-        // A non-empty selection that filters to nothing (only out-of-range numbers) has no day to fire on.
-        if !weekdays.isEmpty && valid.isEmpty { return }
-        // #1864: only valid override entries (day 1…7, minute in [0, 1440)) count; a day without an override
-        // uses the default `minutes`. When the map is empty this is byte-for-byte the old path.
-        let cleanOverrides = overrides.filter { (1...7).contains($0.key) && (0..<24 * 60).contains($0.value) }
-
-        // Build + add the repeating trigger(s). Factored so the already-authorized and the just-granted
-        // paths schedule identically.
-        func addRequests() {
+        guard (0..<1440).contains(minutes), weekdays.isEmpty || !valid.isEmpty else {
+            smartAlarmReplacements.replace(with: [])
+            return
+        }
+        let cleanOverrides = overrides.filter { (1...7).contains($0.key) && (0..<1440).contains($0.value) }
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            guard smartAlarmReplacements.isCurrent(edit) else { return }
+            switch settings.authorizationStatus {
+            case .authorized:
+                break
+            case .notDetermined where allowNotificationPrompt:
+                let granted = try? await center.requestAuthorization(options: [.alert, .sound])
+                guard smartAlarmReplacements.isCurrent(edit) else { return }
+                guard granted == true else {
+                    smartAlarmReplacements.replace(with: [])
+                    log?("Smart alarm: backup notification NOT scheduled (notification permission denied)")
+                    return
+                }
+            default:
+                smartAlarmReplacements.replace(with: [])
+                log?("Smart alarm: backup notification NOT scheduled (notifications not authorized)")
+                return
+            }
             let content = UNMutableNotificationContent()
             content.title = String(localized: "Smart alarm")
             content.body = String(localized: "Backup wake: your smart alarm time is here.")
             content.sound = .default
-            if weekdays.isEmpty {
-                // Every day. When overrides exist, fan out to per-weekday triggers (each at its own time)
-                // so an override on a day the weekday set doesn't restrict still fires at the right time.
-                // Without overrides this stays the single daily trigger (byte-for-byte the old path).
-                if cleanOverrides.isEmpty {
-                    let hour = minutes / 60
-                    let minute = minutes % 60
-                    var comps = DateComponents()
-                    comps.hour = hour
-                    comps.minute = minute
-                    let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-                    center.add(UNNotificationRequest(identifier: smartAlarmBackupId, content: content, trigger: trigger))
-                } else {
-                    for weekday in 1...7 {
-                        let m = cleanOverrides[weekday] ?? minutes
-                        var comps = DateComponents()
-                        comps.weekday = weekday
-                        comps.hour = m / 60
-                        comps.minute = m % 60
-                        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-                        center.add(UNNotificationRequest(identifier: "\(smartAlarmBackupId)-d\(weekday)",
-                                                         content: content, trigger: trigger))
-                    }
-                }
-            } else {
-                for weekday in valid {
-                    let m = cleanOverrides[weekday] ?? minutes
-                    var comps = DateComponents()
-                    comps.weekday = weekday   // Calendar weekday 1=Sun…7=Sat , fires weekly on that day
-                    comps.hour = m / 60
-                    comps.minute = m % 60
-                    let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-                    center.add(UNNotificationRequest(identifier: "\(smartAlarmBackupId)-d\(weekday)",
-                                                     content: content, trigger: trigger))
-                }
+            func request(_ day: Int?) -> UNNotificationRequest {
+                let time = day.flatMap { cleanOverrides[$0] } ?? minutes
+                var comps = DateComponents()
+                comps.weekday = day
+                comps.hour = time / 60
+                comps.minute = time % 60
+                let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+                let id = day.map { "\(smartAlarmBackupId)-d\($0)" } ?? smartAlarmBackupId
+                return UNNotificationRequest(identifier: id, content: content, trigger: trigger)
             }
-        }
-
-        center.getNotificationSettings { settings in
-            switch settings.authorizationStatus {
-            case .authorized:
-                addRequests()
-            case .notDetermined where allowNotificationPrompt:
-                // The user just enabled the alarm but was never asked for notification permission (nothing
-                // else prompted — wrist alerts, which used to, may be off). Ask now, then schedule on grant
-                // so the FIRST night is covered rather than only after some later re-arm.
-                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                    if granted { addRequests() }
-                    else { log?("Smart alarm: backup notification NOT scheduled (notification permission denied)") }
-                }
-            default:
-                log?("Smart alarm: backup notification NOT scheduled (notifications not authorized)")
+            if valid.isEmpty && cleanOverrides.isEmpty {
+                smartAlarmReplacements.replace(with: [request(nil)])
+            } else {
+                let days = valid.isEmpty ? Array(1...7) : valid.sorted()
+                smartAlarmReplacements.replace(with: days.map { request($0) })
             }
         }
         #endif
     }
 
-    /// Cancel the smart-alarm backup wake notification(s). Called on disarm. No-op on macOS.
     static func cancelSmartAlarmBackupNotification() {
         #if os(iOS)
-        UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: smartAlarmBackupIds)
+        _ = smartAlarmReplacements.beginEdit()
+        smartAlarmReplacements.replace(with: [])
         #endif
     }
 
@@ -1790,15 +1762,11 @@ final class AppModel: ObservableObject {
         }
         ble.armStrapAlarm(at: next)
         // Replace (remove + re-add by stable identifier) on every re-arm so the backup never stacks.
-        // The log sink hops to the main actor because the auth check completes off-main and LiveState is
-        // @MainActor - the same Task hop the importTraceSink uses.
         Self.scheduleSmartAlarmBackupNotification(minutes: behavior.smartAlarmMinutes,
                                                   weekdays: behavior.smartAlarmWeekdays,
                                                   overrides: overrides,
                                                   allowNotificationPrompt: allowNotificationPrompt,
-                                                  log: { [weak self] line in
-                                                      Task { @MainActor in self?.live.append(log: line) }
-                                                  })
+                                                  log: { [weak self] in self?.live.append(log: $0) })
     }
 
     /// Compute the next fire date for the smart alarm, honouring the weekday selection.

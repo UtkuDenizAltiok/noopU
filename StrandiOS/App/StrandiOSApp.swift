@@ -361,8 +361,7 @@ struct StrandiOSApp: App {
                 SyncLiveActivityController.shared.reconcile(live: model.live)
                 // NOOP is running again: a "strap not synced" reminder already shown is over, and the next
                 // one is three hours from now unless a sync moves it further.
-                SyncReminder.clearDelivered()
-                model.rearmSyncReminder()
+                model.rearmSyncReminder(foreground: true)
                 // Re-arm the strap's smart alarm on foreground: the firmware alarm is a single instant
                 // and iOS can't re-arm it while suspended, so it would otherwise fire once and stop.
                 model.applySmartAlarm()
@@ -382,7 +381,7 @@ struct StrandiOSApp: App {
                 // serialises itself, so overlapping with the sync this foreground also kicks off is safe.
                 Task { await model.runDeferredRescoreIfOwed() }
                 Task {
-                    health.refreshAuthIfPreviouslyGranted()
+                    await health.refreshAuthIfPreviouslyGranted()
                     HealthWritebackBackgroundScheduler.updateSchedule(
                         isAuthorized: health.auth == .authorized)
                     await HealthSyncRefreshCoordinator.run(

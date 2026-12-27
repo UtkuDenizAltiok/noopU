@@ -63,6 +63,8 @@ final class HealthKitBridge: ObservableObject {
     @Published private(set) var lastError: String?
 
     private let store = HKHealthStore()
+    private let grantProbe = HealthGrantProbe()
+    private var requestingAccess = false
     private let repo: Repository
     /// Source id imported HealthKit data lands under (matches `AppModel.appleDeviceId`).
     private let appleDeviceId: String
@@ -215,6 +217,9 @@ final class HealthKitBridge: ObservableObject {
     /// Request read + write permission. HealthKit never reveals whether *read* was granted, so we
     /// treat a successful request as `.authorized` and let queries return empty if the user declined.
     func requestAuthorization() async {
+        guard !requestingAccess else { return }
+        requestingAccess = true
+        defer { requestingAccess = false }
         guard HKHealthStore.isHealthDataAvailable() else { auth = .unavailable; return }
         // A free-signed build (no `com.apple.developer.healthkit` entitlement) can NEVER reach Health:
         // `requestAuthorization` either throws "Missing application-identifier"/"missing entitlement"
@@ -249,40 +254,21 @@ final class HealthKitBridge: ObservableObject {
         enableLiveDelivery()
     }
 
-    /// Resume a prior grant on launch without re-prompting. `auth` is a fresh `.unknown` every
-    /// process (the bridge isn't persisted), so a user who already enabled Apple Health would
-    /// otherwise have to re-tap "Enable" each session before the scenePhase sync runs. HealthKit
-    /// never reveals *read* status, but *write*/share status is observable — if the user already
-    /// authorized all of our write types, treat the bridge as `.authorized`. This only reads
-    /// status, so no system permission sheet is shown.
-    func refreshAuthIfPreviouslyGranted() {
-        guard auth == .unknown, HKHealthStore.isHealthDataAvailable() else { return }
-        // Share authorization is per type. Resume when at least one write type is granted so a person
-        // who intentionally declined (for example) workouts still gets sleep/vitals exported after a
-        // relaunch. Requiring every legacy type made partial grants look wholly disconnected.
-        let granted = writeTypes.contains { store.authorizationStatus(for: $0) == .sharingAuthorized }
-        if granted {
-            auth = .authorized
-            // A returning user who already granted access should get the live stream re-armed for this
-            // process. enableLiveDelivery is idempotent (HealthKit dedups observers + background
-            // delivery per type), so calling it here as well as after a fresh requestAuthorization is safe.
-            enableLiveDelivery()
-            // The high-res write-back added share types (HR stream, workouts, energy/distance) that a
-            // pre-update grant has as `.notDetermined`. Re-request once: HealthKit shows a single sheet
-            // listing ONLY the new types, and each write feature independently guards on its own type's
-            // share status, so declining any checkbox just skips that feature.
-            // Raw request, NOT requestAuthorization(): that method reclassifies a thrown error as
-            // `.denied`, which must never demote a bridge that just resumed a valid legacy grant.
-            //
-            // FOREGROUND only, for the same reason `requestNewAuthorizationTypesIfNeeded` is: this resume is now
-            // also called from the offload write-back (#1021), which runs in processes that were never
-            // foregrounded. Asking there would spend the one request we get where no sheet can be
-            // presented. The status read above is unaffected, so a legacy grant still resumes.
-            let newTypesPending = writeTypes.contains { store.authorizationStatus(for: $0) == .notDetermined }
-            if newTypesPending, UIApplication.shared.applicationState == .active {
-                Task { try? await store.requestAuthorization(toShare: writeTypes, read: readTypes) }
-            }
+    /// Any granted share type is enough to resume. HealthKit does not reveal
+    /// read access. Its per-type status checks can block on a system service
+    /// at cold launch. Keep them off the main actor and never prompt here.
+    func refreshAuthIfPreviouslyGranted() async {
+        // init already handles unavailable hardware and a missing entitlement.
+        guard auth == .unknown, !requestingAccess else { return }
+        let types = writeTypes
+        let granted = await grantProbe.anyGrant { [store] in
+            types.contains { store.authorizationStatus(for: $0) == .sharingAuthorized }
         }
+        // An explicit permission choice during the probe takes precedence.
+        guard granted, auth == .unknown, !requestingAccess else { return }
+        auth = .authorized
+        enableLiveDelivery()
+        // sync() handles a changed read/share signature once in the foreground.
     }
 
     // MARK: - Live delivery (continuous ingestion)
@@ -569,7 +555,7 @@ final class HealthKitBridge: ObservableObject {
         // Body composition — READ-ONLY import under the apple-health source (#20). Weight, lean mass
         // and BMI are point-in-time readings, so take the latest-of-day; body-fat reads fine as a
         // daily average. Body-fat HealthKit gives a 0…1 fraction, scaled to percent like spo2 above.
-        let bodyMassRead = await collect(.bodyMass, unit: .gramUnit(with: .kilo), start: start, end: end, op: .discreteMostRecent) { day, v in
+        let bodyMassRead = await collect(.bodyMass, unit: .gramUnit(with: .kilo), start: start, end: end, op: .mostRecent) { day, v in
             var a = agg(day); a.weightKg = v; byDay[day] = a
         }
         note(bodyMassRead, "bodyMass")
@@ -577,11 +563,11 @@ final class HealthKitBridge: ObservableObject {
             var a = agg(day); a.bodyFatPct = v * 100; byDay[day] = a   // 0…1 → percent
         }
         note(bodyFatPercentageRead, "bodyFatPercentage")
-        let leanBodyMassRead = await collect(.leanBodyMass, unit: .gramUnit(with: .kilo), start: start, end: end, op: .discreteMostRecent) { day, v in
+        let leanBodyMassRead = await collect(.leanBodyMass, unit: .gramUnit(with: .kilo), start: start, end: end, op: .mostRecent) { day, v in
             var a = agg(day); a.leanMassKg = v; byDay[day] = a
         }
         note(leanBodyMassRead, "leanBodyMass")
-        let bodyMassIndexRead = await collect(.bodyMassIndex, unit: .count(), start: start, end: end, op: .discreteMostRecent) { day, v in
+        let bodyMassIndexRead = await collect(.bodyMassIndex, unit: .count(), start: start, end: end, op: .mostRecent) { day, v in
             var a = agg(day); a.bmi = v; byDay[day] = a
         }
         note(bodyMassIndexRead, "bodyMassIndex")
@@ -785,7 +771,7 @@ final class HealthKitBridge: ObservableObject {
         // only resume runs on scenePhase == .active, so without this the guard below would silently drop
         // exactly the writes this is meant to deliver. Idempotent, and never prompts: it reads share
         // status, and its re-request for new types is foreground-gated.
-        refreshAuthIfPreviouslyGranted()
+        await refreshAuthIfPreviouslyGranted()
         // No authorization is a successful no-op for a background task. The scheduler is cancelled by
         // its app-owned operation after observing this state, so it does not keep waking unnecessarily.
         guard auth == .authorized else { return true }
@@ -1527,7 +1513,7 @@ final class HealthKitBridge: ObservableObject {
                     case .cumulativeSum:     q = stats.sumQuantity()
                     case .discreteAverage:   q = stats.averageQuantity()
                     case .discreteMax:       q = stats.maximumQuantity()
-                    case .discreteMostRecent: q = stats.mostRecentQuantity()
+                    case .mostRecent: q = stats.mostRecentQuantity()
                     default:                 q = stats.averageQuantity()
                     }
                     if let q { sink(HealthKitBridge.dayString(stats.startDate), q.doubleValue(for: unit)) }
