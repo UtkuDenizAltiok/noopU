@@ -583,31 +583,58 @@ private struct RecoveryContributorsSection: View {
     var body: some View {
         let today = BodyVitalSigns.logicalDayKey(Date())
         if let row = ChargeBreakdownWiring.nightReadings(repo.days, through: today) {
-            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-                SectionHeader("Your readings", overline: "Sleep",
-                              trailing: TodayView.lastChargeDateFmt(row.day, relativeTo: today))
-                NoopCard(tint: StrandPalette.chargeColor) {
-                    VStack(alignment: .leading, spacing: NoopMetrics.space4) {
-                        reading("HRV", row.avgHrv.map { "\(Int($0.rounded())) ms" })
-                        reading("Resting HR", row.restingHr.map { "\($0) bpm" })
-                        reading("Sleep", row.totalSleepMin.map { minutes in
-                            let total = max(0, Int(minutes.rounded()))
-                            return "\(total / 60)h \(total % 60)m"
-                        })
-                        reading("Breathing rate", row.respRateBpm.map {
-                            String(format: "%.1f /min", locale: AppLanguage.activeLocale, ($0 * 10).rounded() / 10)
-                        })
-                        if row.recovery != nil, let baselines = repo.chargeBaselines,
-                           let info = ChargeBreakdownWiring.breakdown(
-                                baselines: baselines, row: row, sleepPerfPercent: nil) {
-                            DisclosureGroup("What shaped your Charge") {
-                                ChargeBreakdownSection(drivers: info.drivers, confidence: info.confidence,
-                                    skinTempRel: RecoveryScorer.skinTempRelative(deviationC: row.skinTempDevC))
-                            }
-                            .tint(StrandPalette.accent)
-                            .font(StrandFont.body)
-                            .id(row.day)
+            NightReadingsCard(row: row, offerBreakdown: true)
+        }
+    }
+}
+
+/// Shared by Health and the Charge sheets. A saved score remains visible even
+/// when its exact point breakdown is unavailable. Keep each value on its own night.
+struct NightReadingsCard: View {
+    @EnvironmentObject var repo: Repository
+    let row: DailyMetric
+    var offerBreakdown = false
+
+    static func note(imported: Bool) -> String {
+        imported
+            ? String(localized: "This Charge was imported. The file includes the score without a point breakdown.")
+            : String(localized: "The available readings cannot explain this saved Charge in points.")
+    }
+
+    var body: some View {
+        let today = BodyVitalSigns.logicalDayKey(Date())
+        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("Your readings", overline: "Sleep",
+                          trailing: TodayView.lastChargeDateFmt(row.day, relativeTo: today))
+            NoopCard(tint: StrandPalette.chargeColor) {
+                VStack(alignment: .leading, spacing: NoopMetrics.space4) {
+                    if !offerBreakdown {
+                        let saved = repo.chargeBaselines?.savedCharges[row.day]
+                        Text(Self.note(imported: saved?.imported == true && saved?.value == row.recovery))
+                            .font(StrandFont.subhead)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    reading("HRV", row.avgHrv.flatMap { Int(exactly: $0.rounded()) }.map { "\($0) ms" })
+                    reading("Resting HR", row.restingHr.map { "\($0) bpm" })
+                    reading("Sleep", row.totalSleepMin.flatMap { Int(exactly: $0.rounded()) }.map { minutes in
+                        let total = max(0, minutes)
+                        return "\(total / 60)h \(total % 60)m"
+                    })
+                    reading("Breathing rate", row.respRateBpm.flatMap { value -> String? in
+                        guard (value * 10).isFinite else { return nil }
+                        return String(format: "%.1f /min", locale: AppLanguage.activeLocale, (value * 10).rounded() / 10)
+                    })
+                    if offerBreakdown, row.recovery != nil, let baselines = repo.chargeBaselines,
+                       let info = ChargeBreakdownWiring.breakdown(
+                            baselines: baselines, row: row, sleepPerfPercent: nil) {
+                        DisclosureGroup("What shaped your Charge") {
+                            ChargeBreakdownSection(drivers: info.drivers, confidence: info.confidence,
+                                skinTempRel: RecoveryScorer.skinTempRelative(deviationC: row.skinTempDevC))
                         }
+                        .tint(StrandPalette.accent)
+                        .font(StrandFont.body)
+                        .id(row.day)
                     }
                 }
             }

@@ -31,7 +31,7 @@ final class ChargeBreakdownWiringTests: XCTestCase {
                            hrvEpoch: Double = 0) -> (drivers: [ChargeDriver], confidence: ScoreConfidence)? {
         let baselines = ChargeBaselines.resolve(imported: imported, own: days, anchorDay: row.day,
                                                 hrvEpoch: hrvEpoch, recoveryEpoch: 0)
-        return ChargeBreakdownWiring.breakdown(baselines: baselines, row: row, sleepPerfPercent: 85)
+        return ChargeBreakdownWiring.projection(baselines: baselines, row: row, sleepPerfPercent: 85)
     }
 
     func testHealthUsesOneActualNightAndDoesNotBackfillMissingFields() {
@@ -49,27 +49,53 @@ final class ChargeBreakdownWiringTests: XCTestCase {
         XCTAssertNil(ChargeBreakdownWiring.nightReadings([empty, future], through: "2026-01-09"))
     }
 
+    func testOnlyAReproducibleLocalChargeCanShowPointChanges() throws {
+        let history = (1...6).map { day(String(format: "2026-01-%02d", $0)) }
+        let key = "2026-01-07"
+        let raw = day(key, hrv: 63, rhr: 51)
+        let base = ChargeBaselines.resolve(imported: [], own: history + [raw], anchorDay: key,
+                                           hrvEpoch: 0, recoveryEpoch: 0)
+        let score = try XCTUnwrap(RecoveryScorer.recovery(hrv: 63, rhr: 51, resp: nil,
+            hrvBaseline: base.hrv, rhrBaseline: base.restingHR, respBaseline: base.resp, sleepPerf: 0.9))
+        let local = day(key, hrv: 63, rhr: 51, recovery: score)
+        func visible(_ own: [DailyMetric], _ imported: [DailyMetric], _ row: DailyMetric) -> Bool {
+            let resolved = ChargeBaselines.resolve(imported: imported, own: history + own,
+                anchorDay: key, hrvEpoch: 0, recoveryEpoch: 0)
+            return ChargeBreakdownWiring.breakdown(baselines: resolved, row: row, sleepPerfPercent: 90) != nil
+        }
+        XCTAssertTrue(visible([local], [], local))
+        XCTAssertFalse(visible([], [local], local), "an identical imported number still has no local explanation")
+        XCTAssertFalse(visible([local], [local], local), "an imported value wins on this day")
+        XCTAssertTrue(visible([local], [raw], local), "an imported blank cannot mask the local score")
+        XCTAssertFalse(visible([local], [], day(key, hrv: 42, rhr: 70, recovery: score)),
+                       "merging different readings must not turn them into point changes")
+        let mismatch = day(key, hrv: 63, rhr: 51, recovery: 1)
+        XCTAssertFalse(visible([mismatch], [], mismatch))
+        XCTAssertFalse(visible([local], [], mismatch))
+        XCTAssertFalse(visible([raw], [], raw))
+    }
+
     func testChargeSleepDriverUsesTheScoredNightsCompositeThenEfficiency() throws {
         let days = (1...6).map { day(String(format: "2026-01-%02d", $0)) }
         let row = try XCTUnwrap(days.last)
         let baselines = ChargeBaselines.resolve(imported: [], own: days, anchorDay: row.day,
                                                 hrvEpoch: 0, recoveryEpoch: 0)
-        let noRest = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+        let noRest = try XCTUnwrap(ChargeBreakdownWiring.projection(
             baselines: baselines, row: row, sleepPerfPercent: nil))
         let percent = try XCTUnwrap(AnalyticsEngine.Rest.composite(
             daily: row, needHours: SleepNeed.currentHours(), consistency: SleepRegularity.consistency))
-        let same = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+        let same = try XCTUnwrap(ChargeBreakdownWiring.projection(
             baselines: baselines, row: row, sleepPerfPercent: percent))
-        let explicit = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+        let explicit = try XCTUnwrap(ChargeBreakdownWiring.projection(
             baselines: baselines, row: row, sleepPerfPercent: 12))
         XCTAssertEqual(noRest.drivers, same.drivers)
         XCTAssertNotEqual(noRest.drivers, explicit.drivers)
         let partial = DailyMetric(day: row.day, totalSleepMin: nil, efficiency: 0.9, deepMin: nil,
                                   remMin: nil, lightMin: nil, disturbances: nil, restingHr: 55,
                                   avgHrv: 55, recovery: 64, strain: nil, exerciseCount: nil)
-        let efficiencyOnly = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+        let efficiencyOnly = try XCTUnwrap(ChargeBreakdownWiring.projection(
             baselines: baselines, row: partial, sleepPerfPercent: nil))
-        let equivalent = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+        let equivalent = try XCTUnwrap(ChargeBreakdownWiring.projection(
             baselines: baselines, row: partial, sleepPerfPercent: 90))
         XCTAssertEqual(efficiencyOnly.drivers, equivalent.drivers)
     }

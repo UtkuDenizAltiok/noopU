@@ -340,7 +340,21 @@ struct SimpleScorePageView: View {
     private var movedCard: some View {
         switch kind {
         case .charge:
-            if snapshot.stored != nil { chargeMovedCard }
+            if let stored = snapshot.stored {
+                let saved = repo.chargeBaselines?.savedCharges[snapshot.scoreDayKey]
+                if !snapshot.drivers.isEmpty, saved?.imported == false, saved?.value == stored {
+                    chargeMovedCard
+                } else if let row = repo.days.last(where: { $0.day == snapshot.scoreDayKey && $0.recovery == stored }) {
+                    NightReadingsCard(row: row)
+                } else {
+                    NoopCard {
+                        Text("The readings behind this score aren't available for this day.")
+                            .font(StrandFont.subhead)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
         case .effort:
             effortMovedCard
         case .rest:
@@ -357,26 +371,23 @@ struct SimpleScorePageView: View {
         NoopCard {
             VStack(alignment: .leading, spacing: 12) {
                 movedHeading()
-                if snapshot.drivers.isEmpty {
-                    Text("The readings behind this score aren't available for this day.")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text(SimpleScorePageView.chargeRowsIntro(carriedDayKey: snapshot.isCarried ? snapshot.scoreDayKey : nil))
-                        .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    // Every reading, in the breakdown's own order. One bar scale for all rows, as on Today.
-                    let maxMagnitude = snapshot.drivers.map { abs($0.deltaPoints) }.max() ?? 1
-                    ForEach(Array(snapshot.drivers.enumerated()), id: \.offset) { _, line in
-                        ChargeDriverRow(driver: ChargeDriver(label: line.label, deltaPoints: line.deltaPoints,
-                                                             valueText: line.valueText,
-                                                             baselineText: line.baselineText,
-                                                             verdict: line.verdict),
-                                        maxMagnitude: maxMagnitude, twoSided: true)
-                    }
+                Text(SimpleScorePageView.chargeRowsIntro(carriedDayKey: snapshot.isCarried ? snapshot.scoreDayKey : nil))
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                // Every reading, in the breakdown's own order. One bar scale for all rows, as on Today.
+                let maxMagnitude = snapshot.drivers.map { abs($0.deltaPoints) }.max() ?? 1
+                ForEach(Array(snapshot.drivers.enumerated()), id: \.offset) { _, line in
+                    ChargeDriverRow(driver: ChargeDriver(label: line.label, deltaPoints: line.deltaPoints,
+                                                         valueText: line.valueText,
+                                                         baselineText: line.baselineText,
+                                                         verdict: line.verdict),
+                                    maxMagnitude: maxMagnitude, twoSided: true)
                 }
+                Text(ChargeBreakdownFormat.pointExplanation)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

@@ -2859,4 +2859,7 @@
     <string name="support_link">Configurazione, aggiornamenti e risoluzione dei problemi</string>
     <string name="support_models">WHOOP 4.0, 5.0 e MG</string>
     <string name="widget_open_connect">Apri noopU per connetterti</string>
+    <string name="charge_from_file">Questo punteggio Charge è stato importato. Il file contiene il punteggio senza il dettaglio dei punti.</string>
+    <string name="charge_no_points">I valori disponibili non permettono di spiegare nel dettaglio questo punteggio Charge salvato.</string>
+    <string name="charge_point_comparison">Ogni riga confronta Charge con e senza una misurazione. La somma dei punti non dà il punteggio.</string>
 </resources>

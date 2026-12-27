@@ -2905,4 +2905,7 @@
     <string name="support_link">Einrichtung, Updates und Fehlerbehebung</string>
     <string name="support_models">WHOOP 4.0, 5.0 und MG</string>
     <string name="widget_open_connect">Zum Verbinden noopU öffnen</string>
+    <string name="charge_from_file">Dieser Charge-Wert wurde importiert. Die Datei enthält den Wert ohne Aufschlüsselung der Punkte.</string>
+    <string name="charge_no_points">Die verfügbaren Messwerte reichen nicht aus, um die Punkte dieses gespeicherten Charge-Werts aufzuschlüsseln.</string>
+    <string name="charge_point_comparison">Jede Zeile vergleicht den Charge-Wert mit und ohne einen Messwert. Die Punkte ergeben zusammen nicht den Gesamtwert.</string>
 </resources>

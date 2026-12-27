@@ -2921,4 +2921,7 @@
     <string name="support_link">Setup, updates and troubleshooting</string>
     <string name="support_models">WHOOP 4.0, 5.0 and MG</string>
     <string name="widget_open_connect">Open noopU to connect</string>
+    <string name="charge_from_file">This Charge was imported. The file includes the score without a point breakdown.</string>
+    <string name="charge_no_points">The available readings cannot explain this saved Charge in points.</string>
+    <string name="charge_point_comparison">Each line compares Charge with and without one reading. The points do not add up to the score.</string>
 </resources>

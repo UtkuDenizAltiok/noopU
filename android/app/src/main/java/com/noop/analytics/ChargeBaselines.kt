@@ -118,6 +118,27 @@ object ChargeBaselines {
         )
     }
 
+    /** Non-null imported scores have the same precedence as mergeDaily. Only this
+     *  short window can be explained with the current dashboard references. */
+    data class SavedCharge(val value: Double, val imported: Boolean)
+
+    private fun savedCharges(
+        imported: List<DailyMetric>, own: List<DailyMetric>, anchorDay: String,
+    ): Map<String, SavedCharge> {
+        val oldest = Baselines.cutoffKey(anchorDay, windowDays - 1)
+        val result = mutableMapOf<String, SavedCharge>()
+        fun include(rows: List<DailyMetric>, fromImport: Boolean) {
+            for (row in rows) {
+                if (row.day < oldest || row.day > anchorDay) continue
+                val score = row.recovery?.takeIf { it.isFinite() } ?: continue
+                result[row.day] = SavedCharge(score, fromImport)
+            }
+        }
+        include(own, false)
+        include(imported, true)
+        return result
+    }
+
     /**
      * The Charge baselines the dashboard reads, resolved from the stored daily rows with the same rule the
      * engine's pass-2 fold applies (#2525), so the "What shaped it" rows, the calibration count and the
@@ -130,6 +151,7 @@ object ChargeBaselines {
         val hrv: BaselineState,
         val restingHR: BaselineState,
         val resp: BaselineState,
+        val savedCharges: Map<String, SavedCharge> = emptyMap(),
     )
 
     /**
@@ -168,6 +190,7 @@ object ChargeBaselines {
             hrv = Baselines.foldHistory(hrvHistory.values, hrvHistory.dayKeys, hrvCfg, hrvEpoch),
             restingHR = Baselines.foldHistory(rhrHistory.values, rhrHistory.dayKeys, rhrCfg, recoveryEpoch),
             resp = Baselines.foldHistory(respHistory.values, respHistory.dayKeys, respCfg, recoveryEpoch),
+            savedCharges = savedCharges(imported, own, anchorDay),
         )
     }
 

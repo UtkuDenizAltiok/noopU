@@ -2907,4 +2907,7 @@
     <string name="support_link">Konfiguracja, aktualizacje i rozwiązywanie problemów</string>
     <string name="support_models">WHOOP 4.0, 5.0 i MG</string>
     <string name="widget_open_connect">Otwórz noopU, aby się połączyć</string>
+    <string name="charge_from_file">Ten wynik Charge pochodzi z importu. Plik zawiera wynik bez podziału na punkty.</string>
+    <string name="charge_no_points">Dostępne odczyty nie pozwalają wyjaśnić, jak naliczono punkty w zapisanym wyniku Charge.</string>
+    <string name="charge_point_comparison">Każdy wiersz porównuje Charge z danym odczytem i bez niego. Suma punktów nie równa się wynikowi.</string>
 </resources>

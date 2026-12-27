@@ -2883,4 +2883,7 @@
     <string name="support_link">Configuração, atualizações e resolução de problemas</string>
     <string name="support_models">WHOOP 4.0, 5.0 e MG</string>
     <string name="widget_open_connect">Abre a noopU para ligar</string>
+    <string name="charge_from_file">Este valor de Charge foi importado. O ficheiro inclui a pontuação sem a discriminação dos pontos.</string>
+    <string name="charge_no_points">Os valores disponíveis não permitem explicar os pontos deste resultado de Charge guardado.</string>
+    <string name="charge_point_comparison">Cada linha compara Charge com e sem um valor. A soma dos pontos não corresponde à pontuação.</string>
 </resources>

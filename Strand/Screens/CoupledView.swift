@@ -557,6 +557,8 @@ struct CoupledView: View {
                                 confidence: breakdown.confidence,
                                 skinTempRel: RecoveryScorer.skinTempRelative(deviationC: breakdownRow?.skinTempDevC))
                         }
+                    } else if let row = breakdownRow, row.recovery != nil {
+                        NightReadingsCard(row: row)
                     } else {
                         if let banked = calibrationNights {
                             calibrationCard(banked: banked)

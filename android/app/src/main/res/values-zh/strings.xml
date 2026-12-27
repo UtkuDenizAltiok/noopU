@@ -2861,4 +2861,7 @@
     <string name="support_link">设置、更新与故障排除</string>
     <string name="support_models">WHOOP 4.0、5.0 和 MG</string>
     <string name="widget_open_connect">打开 noopU 以连接</string>
+    <string name="charge_from_file">此 Charge 分数来自导入文件。文件中只有总分，没有分项明细。</string>
+    <string name="charge_no_points">根据现有读数，无法解释这次保存的 Charge 分数中各项的贡献。</string>
+    <string name="charge_point_comparison">每一行比较计入和排除某项读数时的 Charge 分数。各项点数之和不等于总分。</string>
 </resources>

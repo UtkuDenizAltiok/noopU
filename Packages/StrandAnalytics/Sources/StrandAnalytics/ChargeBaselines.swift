@@ -121,6 +121,28 @@ public enum ChargeBaselines {
                        ownValidNights: ownValid, importedNights: importedByDay.count)
     }
 
+    /// Only the short dashboard window needs a source witness. The same numerical
+    /// score can appear in an import and in a local analysis of the very same night.
+    public struct SavedCharge: Equatable, Sendable {
+        public let value: Double
+        public let imported: Bool
+    }
+
+    private static func savedCharges(imported: [DailyMetric], own: [DailyMetric],
+                                     anchorDay: String) -> [String: SavedCharge] {
+        let oldest = Baselines.cutoffKey(todayKey: anchorDay, carryDays: windowDays - 1)
+        var result: [String: SavedCharge] = [:]
+        func include(_ rows: [DailyMetric], fromImport: Bool) {
+            for row in rows where row.day >= oldest && row.day <= anchorDay {
+                guard let score = row.recovery, score.isFinite else { continue }
+                result[row.day] = SavedCharge(value: score, imported: fromImport)
+            }
+        }
+        include(own, fromImport: false)
+        include(imported, fromImport: true) // A non-null import wins as in mergeDaily.
+        return result
+    }
+
     /// The Charge baselines the dashboard reads, resolved from the stored daily rows with the same rule the
     /// engine's pass-2 fold applies (#2525), so the "What shaped it" rows, the calibration count and the
     /// confidence tier describe the baseline the Charge headline was scored against.
@@ -131,15 +153,18 @@ public enum ChargeBaselines {
         public let hrv: BaselineState
         public let restingHR: BaselineState
         public let resp: BaselineState
+        public let savedCharges: [String: SavedCharge]
 
         public init(hrvHistory: History, restingHRHistory: History, respHistory: History,
-                    hrv: BaselineState, restingHR: BaselineState, resp: BaselineState) {
+                    hrv: BaselineState, restingHR: BaselineState, resp: BaselineState,
+                    savedCharges: [String: SavedCharge] = [:]) {
             self.hrvHistory = hrvHistory
             self.restingHRHistory = restingHRHistory
             self.respHistory = respHistory
             self.hrv = hrv
             self.restingHR = restingHR
             self.resp = resp
+            self.savedCharges = savedCharges
         }
     }
 
@@ -167,7 +192,8 @@ public enum ChargeBaselines {
             restingHR: Baselines.foldHistory(rhrHistory.values, dayKeys: rhrHistory.dayKeys, cfg: rhrCfg,
                                              baselineEpoch: recoveryEpoch),
             resp: Baselines.foldHistory(respHistory.values, dayKeys: respHistory.dayKeys, cfg: respCfg,
-                                        baselineEpoch: recoveryEpoch))
+                                        baselineEpoch: recoveryEpoch),
+            savedCharges: savedCharges(imported: imported, own: own, anchorDay: anchorDay))
     }
 
     /// The Recovery test-mode line naming what each Charge baseline was folded from this pass. Per metric,

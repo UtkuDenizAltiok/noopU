@@ -16,6 +16,10 @@ import StrandAnalytics
 // supporting term reads green and a limiting term reads red, matching the Charge colour world.
 
 enum ChargeBreakdownFormat {
+    static var pointExplanation: String {
+        String(localized: "Each line compares Charge with and without one reading. The points do not add up to the score.")
+    }
+
 
     // MARK: - Signed point-delta chip (A1)
 
@@ -365,6 +369,10 @@ struct ChargeBreakdownSection: View {
                                     maxMagnitude: maxMag)
                 }
             }
+            Text(ChargeBreakdownFormat.pointExplanation)
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             // A5 , the night's relative skin-temp marker, tagged REL., shown as a deviation from the
             // personal normal rather than a fake clinical absolute. Only when the night carries one AND no
             // driver row above already reports it.

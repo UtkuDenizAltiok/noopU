@@ -2787,4 +2787,7 @@
     <string name="support_link">Настройка, обновления и устранение неполадок</string>
     <string name="support_models">WHOOP 4.0, 5.0 и MG</string>
     <string name="widget_open_connect">Откройте noopU для подключения</string>
+    <string name="charge_from_file">Этот показатель Charge импортирован. В файле есть итоговая оценка без разбивки по баллам.</string>
+    <string name="charge_no_points">Доступных показаний недостаточно, чтобы объяснить сохранённую оценку Charge по баллам.</string>
+    <string name="charge_point_comparison">Каждая строка сравнивает Charge с учётом одного показателя и без него. Сумма баллов не равна итоговой оценке.</string>
 </resources>

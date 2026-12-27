@@ -563,13 +563,13 @@ internal fun NightReadingsCard(day: DailyMetric) {
         )
         NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
-                NightReadingRow(uiString(R.string.today_metric_hrv), day.avgHrv?.let { "${it.roundToInt()} ms" })
+                NightReadingRow(uiString(R.string.today_metric_hrv), day.avgHrv?.takeIf { it.isFinite() }?.let { "${it.roundToInt()} ms" })
                 NightReadingRow(uiString(R.string.l10n_health_screen_resting_hr_26677094), day.restingHr?.let { "$it bpm" })
-                NightReadingRow(uiString(R.string.l10n_health_screen_sleep_3cac34e6), day.totalSleepMin?.let {
+                NightReadingRow(uiString(R.string.l10n_health_screen_sleep_3cac34e6), day.totalSleepMin?.takeIf { it.isFinite() }?.let {
                     val minutes = it.roundToInt().coerceAtLeast(0)
                     "${minutes / 60}h ${minutes % 60}m"
                 })
-                NightReadingRow(uiString(R.string.night_breathing), day.respRateBpm?.let {
+                NightReadingRow(uiString(R.string.night_breathing), day.respRateBpm?.takeIf { (it * 10).isFinite() }?.let {
                     String.format(Locale.getDefault(), "%.1f /min", (it * 10).roundToInt() / 10.0)
                 })
             }

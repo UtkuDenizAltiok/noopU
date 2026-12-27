@@ -2195,6 +2195,8 @@ struct TodayView: View {
                                                    confidence: breakdown.confidence,
                                                    skinTempRel: chargeSkinTempRel)
                         }
+                    } else if let row = chargeBreakdownRow, row.recovery != nil {
+                        NightReadingsCard(row: row)
                     } else {
                         // #1505 / #233: a night whose beats predate transport labelling, and a night with no
                         // deep sleep under the Deep HRV window, both have a known specific cause, so each

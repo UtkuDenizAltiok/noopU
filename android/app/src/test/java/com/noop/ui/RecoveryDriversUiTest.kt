@@ -2,6 +2,7 @@ package com.noop.ui
 
 import com.noop.analytics.ChargeBaselines
 import com.noop.analytics.ScoreConfidence
+import com.noop.analytics.RecoveryScorer
 import com.noop.analytics.ChargeDriverLabel
 import com.noop.data.DailyMetric
 import org.junit.Assert.assertEquals
@@ -40,7 +41,7 @@ class RecoveryDriversUiTest {
     ) = ChargeBaselines.resolve(imported, days, anchor, hrvEpoch = hrvEpoch, recoveryEpoch = 0.0)
 
     private fun drivers(days: List<DailyMetric>, day: DailyMetric?, hrvEpoch: Double = 0.0) =
-        recoveryChargeDrivers(resolved(days, day?.day ?: days.last().day, hrvEpoch = hrvEpoch), day)
+        recoveryChargeProjection(resolved(days, day?.day ?: days.last().day, hrvEpoch = hrvEpoch), day)
 
     private fun tier(days: List<DailyMetric>, day: DailyMetric?, hrvEpoch: Double = 0.0) =
         chargeConfidenceTier(resolved(days, day?.day ?: days.last().day, hrvEpoch = hrvEpoch), day)
@@ -61,6 +62,29 @@ class RecoveryDriversUiTest {
             assertEquals(partial, nightReadings(rows, "2026-01-09"))
         }
         assertEquals(null, nightReadings(listOf(empty, future), "2026-01-09"))
+    }
+
+    @Test fun onlyAReproducibleLocalChargeCanShowPointChanges() {
+        val history = (1..6).map { day("2026-01-0$it", resp = null) }
+        val key = "2026-01-07"
+        val raw = day(key, hrv = 63.0, rhr = 51, resp = null, sleepMin = null)
+        val base = resolved(history + raw, key)
+        val score = requireNotNull(RecoveryScorer.recovery(
+            hrv = 63.0, rhr = 51.0, resp = null, hrvBaseline = base.hrv,
+            rhrBaseline = base.restingHR, respBaseline = base.resp, sleepPerf = 0.9,
+        ))
+        val local = raw.copy(recovery = score)
+        fun visible(own: List<DailyMetric>, imported: List<DailyMetric>, row: DailyMetric): Boolean =
+            recoveryChargeDrivers(resolved(history + own, key, imported), row).isNotEmpty()
+        assertTrue(visible(listOf(local), emptyList(), local))
+        assertFalse(visible(emptyList(), listOf(local), local))
+        assertFalse(visible(listOf(local), listOf(local), local))
+        assertTrue(visible(listOf(local), listOf(raw), local))
+        assertFalse(visible(listOf(local), emptyList(), local.copy(avgHrv = 42.0, restingHr = 70)))
+        val mismatch = local.copy(recovery = 1.0)
+        assertFalse(visible(listOf(mismatch), emptyList(), mismatch))
+        assertFalse(visible(listOf(local), emptyList(), mismatch))
+        assertFalse(visible(listOf(raw), emptyList(), raw))
     }
 
     @Test fun scoredDayProducesDriverRows() {
@@ -161,8 +185,8 @@ class RecoveryDriversUiTest {
         val today = day("2026-01-21", hrv = 72.0, recovery = 70.0)
         // Inside the window and on the same days: only the handoff can keep it out of the baseline.
         val lowImport = (1..20).map { day("2026-01-%02d".format(it), hrv = 40.0).copy(deviceId = "my-whoop") }
-        val alone = recoveryChargeDrivers(resolved(own + today, today.day), today)
-        val withImport = recoveryChargeDrivers(resolved(own + today, today.day, imported = lowImport), today)
+        val alone = recoveryChargeProjection(resolved(own + today, today.day), today)
+        val withImport = recoveryChargeProjection(resolved(own + today, today.day, imported = lowImport), today)
         assertEquals(alone.map { it.baseline }, withImport.map { it.baseline })
         assertEquals(alone.map { it.deltaPoints }, withImport.map { it.deltaPoints })
     }

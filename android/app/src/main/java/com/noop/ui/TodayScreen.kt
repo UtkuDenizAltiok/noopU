@@ -5453,7 +5453,15 @@ internal fun RecoveryDriversSection(
     // baselines already carry both recalibration epochs (#2315), applied where they were resolved (#2525).
     val readDay = carriedDay ?: displayDay
     val drivers = remember(chargeBaselines, readDay) { recoveryChargeDrivers(chargeBaselines, readDay) }
-    if (drivers.isEmpty()) return
+    if (drivers.isEmpty()) {
+        if (readDay?.recovery != null) {
+            val saved = chargeBaselines?.savedCharges?.get(readDay.day)
+            val imported = saved?.imported == true && saved.value == readDay.recovery
+            Text(uiString(if (imported) R.string.charge_from_file else R.string.charge_no_points),
+                style = NoopType.subhead, color = Palette.textSecondary)
+        }
+        return
+    }
 
     val tier = remember(chargeBaselines, readDay) { chargeConfidenceTier(chargeBaselines, readDay) }
     val overline = carriedDay?.let { uiString(R.string.today_charge_carried, carriedCaption(it.day).localized()) }
@@ -5474,7 +5482,7 @@ internal fun RecoveryDriversSection(
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
                 drivers.forEach { DriverRow(it) }
                 Text(
-                    uiString(R.string.today_charge_driver_guidance),
+                    uiString(R.string.charge_point_comparison),
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
                 )

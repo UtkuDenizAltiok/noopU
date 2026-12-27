@@ -28,6 +28,16 @@ enum ChargeBreakdownWiring {
     }
 
 
+    /// Only attribute points to a saved local score reproduced from this exact row.
+    /// A later import, changed sleep need or a new baseline can invalidate a projection.
+    static func breakdown(baselines: ChargeBaselines.Resolved,
+                          row: DailyMetric,
+                          sleepPerfPercent: Double?) -> (drivers: [ChargeDriver], confidence: ScoreConfidence)? {
+        guard let score = row.recovery, let saved = baselines.savedCharges[row.day],
+              !saved.imported, saved.value == score else { return nil }
+        return projection(baselines: baselines, row: row, sleepPerfPercent: sleepPerfPercent, matching: score)
+    }
+
     /// The ordered Charge driver rows for `row` plus its confidence tier, scored against `baselines`, or nil
     /// when the night cannot honestly score (missing HRV or resting HR, or an HRV baseline that is not yet
     /// usable) so the sheet hides rather than showing fabricated rows.
@@ -46,10 +56,11 @@ enum ChargeBreakdownWiring {
     /// `chargeDrivers` both apply that gate themselves since #1990, so these are belt-and-braces rather
     /// than load-bearing; they are kept because they say the intent at the call site, which is where a
     /// reader looks first.
-    static func breakdown(baselines: ChargeBaselines.Resolved,
-                          row: DailyMetric,
-                          sleepPerfPercent: Double?) -> (drivers: [ChargeDriver], confidence: ScoreConfidence)? {
-        guard let hrv = row.avgHrv, let rhr = row.restingHr else { return nil }
+    static func projection(baselines: ChargeBaselines.Resolved, row: DailyMetric,
+                           sleepPerfPercent: Double?, matching score: Double? = nil)
+        -> (drivers: [ChargeDriver], confidence: ScoreConfidence)? {
+        guard let hrv = row.avgHrv, hrv.isFinite, let rhr = row.restingHr,
+              row.respRateBpm?.isFinite != false, row.skinTempDevC?.isFinite != false else { return nil }
         let hrvBase = baselines.hrv
         guard hrvBase.usable else { return nil }
         let rhrBase = baselines.restingHR
@@ -58,12 +69,21 @@ enum ChargeBreakdownWiring {
         // Android recoveryChargeDrivers without ever borrowing another night's Rest.
         let rest = sleepPerfPercent ?? AnalyticsEngine.Rest.composite(
             daily: row, needHours: SleepNeed.currentHours(), consistency: SleepRegularity.consistency)
+        let sleepPerf = rest.map { $0 / 100.0 } ?? row.efficiency
+        guard sleepPerf?.isFinite != false else { return nil }
+        if let score {
+            guard let replay = RecoveryScorer.recovery(
+                hrv: hrv, rhr: Double(rhr), resp: row.respRateBpm,
+                hrvBaseline: hrvBase, rhrBaseline: rhrBase, respBaseline: respBase,
+                sleepPerf: sleepPerf, skinTempDev: row.skinTempDevC),
+                  abs(replay - score) <= 1e-9 else { return nil }
+        }
         let drivers = RecoveryScorer.chargeDrivers(
             hrv: hrv, rhr: Double(rhr), resp: row.respRateBpm,
             hrvBaseline: hrvBase,
             rhrBaseline: rhrBase.usable ? rhrBase : nil,
             respBaseline: respBase.usable ? respBase : nil,
-            sleepPerf: rest.map { $0 / 100.0 } ?? row.efficiency,
+            sleepPerf: sleepPerf,
             skinTempDev: row.skinTempDevC)
         return (drivers, ScoreConfidence.charge(recovery: row.recovery, hrvBaseline: hrvBase))
     }

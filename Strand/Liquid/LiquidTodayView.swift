@@ -1766,10 +1766,12 @@ struct LiquidTodayView: View {
         let rhr = (displayDay?.restingHr ?? restingHrDay?.restingHr).map(Double.init)
         let resp = displayDay?.respRateBpm ?? vitalsDay?.respRateBpm
         let drivers = simplePlainDrivers
+        let saved = repo.chargeBaselines?.savedCharges[simpleChargeRowsCarriedDay ?? selectedDayKey]
+        let hasUnexplainedScore = drivers.isEmpty && chargeDisplay.pct != nil
         return card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("What's behind your Charge")
+                    Text(hasUnexplainedScore ? String(localized: "Your readings") : String(localized: "What's behind your Charge"))
                         .font(StrandFont.overline).tracking(1.6).textCase(.uppercase)
                         .foregroundStyle(StrandPalette.textSecondary)
                     Spacer(minLength: 8)
@@ -1782,7 +1784,9 @@ struct LiquidTodayView: View {
                     .accessibilityLabel("What the numbers mean")
                 }
                 if drivers.isEmpty {
-                    Text("Charge is built mostly from these overnight readings. Once noopU knows your normal, this shows how each one moved your score.")
+                    Text(hasUnexplainedScore
+                         ? NightReadingsCard.note(imported: saved?.imported == true && saved?.value == chargeDisplay.pct)
+                         : String(localized: "Charge is built mostly from these overnight readings. Once noopU knows your normal, this shows how each one moved your score."))
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)

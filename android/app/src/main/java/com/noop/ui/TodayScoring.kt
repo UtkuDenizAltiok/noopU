@@ -6,6 +6,7 @@ import com.noop.analytics.Baselines
 import com.noop.analytics.ChargeBaselines
 import com.noop.analytics.ChargeDriver
 import com.noop.analytics.RecoveryDrivers
+import com.noop.analytics.RecoveryScorer
 import com.noop.analytics.RestScorer
 import com.noop.analytics.ScoreConfidence
 import com.noop.data.DailyMetric
@@ -55,6 +56,18 @@ internal fun recoveryCalibrationNights(
     return n.takeIf { it in 0 until seed }
 }
 
+/** An import can have the same number as a local score. Check the saved source first,
+ * then replay the score from the same readings, references and sleep input as the rows. */
+internal fun recoveryChargeDrivers(
+    baselines: ChargeBaselines.Resolved?,
+    displayDay: DailyMetric?,
+): List<ChargeDriver> {
+    val score = displayDay?.recovery ?: return emptyList()
+    val saved = baselines?.savedCharges?.get(displayDay.day) ?: return emptyList()
+    if (saved.imported || saved.value != score) return emptyList()
+    return recoveryChargeProjection(baselines, displayDay, matching = score)
+}
+
 /**
  * The ordered "What shaped it" Charge driver rows for [displayDay], scored against [baselines], the
  * Charge baselines [AppViewModel.chargeBaselines] resolves with the engine's own rule (#2525), so the bars
@@ -67,13 +80,15 @@ internal fun recoveryCalibrationNights(
  * missing input / no baselines yet), so the section hides rather than faking rows. Mirrors the iOS
  * `ChargeBreakdownWiring.breakdown`.
  */
-internal fun recoveryChargeDrivers(
+internal fun recoveryChargeProjection(
     baselines: ChargeBaselines.Resolved?,
     displayDay: DailyMetric?,
+    matching: Double? = null,
 ): List<ChargeDriver> {
     val resolved = baselines ?: return emptyList()
     val day = displayDay ?: return emptyList()
-    val hrv = day.avgHrv ?: return emptyList()
+    val hrv = day.avgHrv?.takeIf { it.isFinite() } ?: return emptyList()
+    if (day.respRateBpm?.isFinite() == false || day.skinTempDevC?.isFinite() == false) return emptyList()
     val rhr = day.restingHr?.toDouble() ?: return emptyList()
 
     val hrvBase = resolved.hrv
@@ -88,6 +103,15 @@ internal fun recoveryChargeDrivers(
     // recomputeRecovery uses, so the Sleep driver scores against the headline's own input.
     val sleepPerf = RestScorer.composite(day, needHours = SleepNeed.currentHours(), consistency = SleepRegularity.consistency)?.let { it / 100.0 } ?: day.efficiency
 
+    if (sleepPerf?.isFinite() == false) return emptyList()
+    if (matching != null) {
+        val replay = RecoveryScorer.recovery(
+            hrv = hrv, rhr = rhr, resp = day.respRateBpm,
+            hrvBaseline = hrvBase, rhrBaseline = rhrBase, respBaseline = respBase,
+            sleepPerf = sleepPerf, skinTempDev = day.skinTempDevC,
+        ) ?: return emptyList()
+        if (!replay.isFinite() || kotlin.math.abs(replay - matching) > 1e-9) return emptyList()
+    }
     return RecoveryDrivers.chargeDrivers(
         hrv = hrv,
         rhr = rhr,
