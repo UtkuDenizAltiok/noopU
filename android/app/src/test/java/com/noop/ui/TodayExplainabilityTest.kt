@@ -70,8 +70,8 @@ class TodayExplainabilityTest {
         val state = scoreStateForToday(todayRecovery = null, calibratingNights = null, carriedDay = prior,
             today = "2026-01-15")
         assertEquals(ScoreState.CarriedLastNight("14 Jan", false), state)
-        assertEquals(R.string.score_state_title_last_night, state.titleRes)
-        assertEquals(R.string.score_state_detail_carried_fresh, state.detailRes)
+        assertEquals(R.string.reading_from, state.titleRes)
+        assertEquals(R.string.carry_check_sync, state.detailRes)
     }
 
     @Test
@@ -82,7 +82,7 @@ class TodayExplainabilityTest {
         val state = scoreStateForToday(todayRecovery = null, calibratingNights = null, carriedDay = prior,
             today = "2026-02-11")
         assertEquals(ScoreState.CarriedLastNight("14 Jan", true), state)
-        assertEquals(R.string.score_state_title_latest_sleep, state.titleRes)
+        assertEquals(R.string.reading_from, state.titleRes)
         assertEquals(R.string.score_state_detail_carried_stale, state.detailRes)
     }
 
@@ -148,14 +148,19 @@ class TodayExplainabilityTest {
     }
 
     @Test
-    fun carriedCaption_capsLastNightToTwoDays() {
-        // Within the cap → "Last night"; older → "Latest sleep". The cap is inclusive at 2 days. (#779)
+    fun carriedCaption_alwaysShowsTheWakeDate() {
+        // The two-day limit controls Rest availability, not the Charge caption.
         assertEquals(false, isCarryStale("2026-01-13", "2026-01-15"))
-        assertEquals(DisplayText.Resource(R.string.score_state_title_last_night, listOf("13 Jan")), carriedCaption("2026-01-13", "2026-01-15"))
+        assertEquals(DisplayText.Resource(R.string.reading_from, listOf("13 Jan")), carriedCaption("2026-01-13", "2026-01-15"))
         assertEquals(true, isCarryStale("2026-01-12", "2026-01-15"))
-        assertEquals(DisplayText.Resource(R.string.score_state_title_latest_sleep, listOf("12 Jan")), carriedCaption("2026-01-12", "2026-01-15"))
-        // An unparseable key never reads stale (never over-claims).
-        assertEquals(false, isCarryStale("not-a-date", "2026-01-15"))
+        assertEquals(DisplayText.Resource(R.string.reading_from, listOf("12 Jan")), carriedCaption("2026-01-12", "2026-01-15"))
+        for (day in listOf("2026-01-16", "2026-02-30", "2026-01-1", "not-a-date")) {
+            assertEquals(true, isCarryStale(day, "2026-01-15"))
+            assertEquals(null, freshRestScore(null, day, 89.0, true, "2026-01-15"))
+        }
+        assertEquals(false, isCarryStale("2024-02-29", "2024-03-02"))
+        assertEquals(true, isCarryStale("2024-02-28", "2024-03-02"))
+        assertEquals("31 Dec 2025", lastChargeDateLabel("2025-12-31", "2026-01-01"))
     }
 
     @Test

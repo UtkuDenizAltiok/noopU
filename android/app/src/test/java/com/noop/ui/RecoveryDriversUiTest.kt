@@ -52,6 +52,17 @@ class RecoveryDriversUiTest {
         return past + today
     }
 
+    @Test fun healthKeepsOneRealNightAndDoesNotBorrowAnOlderValue() {
+        val prior = day("2026-01-07")
+        val partial = day("2026-01-08", hrv = null)
+        val future = day("2026-01-10")
+        val empty = day("2026-01-09", hrv = null, rhr = null, resp = null, sleepMin = null)
+        for (rows in listOf(listOf(future, prior, partial, empty), listOf(prior, empty, partial, future))) {
+            assertEquals(partial, nightReadings(rows, "2026-01-09"))
+        }
+        assertEquals(null, nightReadings(listOf(empty, future), "2026-01-09"))
+    }
+
     @Test fun scoredDayProducesDriverRows() {
         val days = scoredHistory()
         val rows = drivers(days, days.last())

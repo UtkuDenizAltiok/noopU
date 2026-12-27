@@ -45,7 +45,7 @@ final class LiquidChargeCarryTests: XCTestCase {
             return XCTFail("an unscored today with a scored prior night must carry it, got \(d)")
         }
         XCTAssertEqual(pct, 82.3, "the carried value is the prior row's REAL recovery, never fabricated")
-        XCTAssertTrue(caption.hasPrefix("Last night"),
+        XCTAssertTrue(caption.hasPrefix("From "),
                       "a fresh carry is stamped as last night's, not passed off as today's: \(caption)")
     }
 
@@ -54,7 +54,7 @@ final class LiquidChargeCarryTests: XCTestCase {
         let d = Display.resolve(todayRecovery: nil, priorScored: day("2026-06-01", recovery: 55),
                                 calibrationNights: nil, todayKey: "2026-07-15")
         guard case .carried(_, let caption) = d else { return XCTFail("expected a carry, got \(d)") }
-        XCTAssertTrue(caption.hasPrefix("Latest sleep"),
+        XCTAssertTrue(caption.hasPrefix("From "),
                       "a month-old night must not be surfaced as 'Last night': \(caption)")
     }
 
@@ -98,7 +98,7 @@ final class LiquidChargeCarryTests: XCTestCase {
     /// The hero draws `pct`. A carried state MUST yield a number — that is the whole fix; before it, the
     /// vessel got nil and rendered its "–" empty state.
     func testCarriedStateYieldsANumberForTheHero() {
-        XCTAssertEqual(Display.carried(pct: 82.3, caption: "Last night · 4 Jul").pct, 82.3)
+        XCTAssertEqual(Display.carried(pct: 82.3, caption: "From 4 Jul").pct, 82.3)
         XCTAssertEqual(Display.scored(pct: 61).pct, 61)
     }
 
@@ -115,7 +115,7 @@ final class LiquidChargeCarryTests: XCTestCase {
         XCTAssertNotEqual(Display.noData.stateLabel, "Calibrating",
                           "a trusted baseline with no scored night is missing data, not calibrating")
         XCTAssertEqual(Display.scored(pct: 61).stateLabel, "Solid")
-        XCTAssertEqual(Display.carried(pct: 82.3, caption: "Last night · 4 Jul").stateLabel, "Last night",
+        XCTAssertEqual(Display.carried(pct: 82.3, caption: "From 4 Jul").stateLabel, "Earlier",
                        "the pill labels the carry as prior — the number beside it is not today's")
     }
 
@@ -139,7 +139,7 @@ final class LiquidChargeCarryTests: XCTestCase {
     /// readiness one-liner (`synthLine`) untouched — no stray "N of 4" appears once the baseline is trusted.
     func testOnlyCalibratingStateHasASynthesisDetailLine() {
         XCTAssertNil(Display.scored(pct: 61).calibrationDetail)
-        XCTAssertNil(Display.carried(pct: 82.3, caption: "Last night · 4 Jul").calibrationDetail)
+        XCTAssertNil(Display.carried(pct: 82.3, caption: "From 4 Jul").calibrationDetail)
         XCTAssertNil(Display.noData.calibrationDetail)
     }
 }

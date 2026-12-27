@@ -91,7 +91,7 @@ struct AutomationsView: View {
                  active: wristAlertsMaster) {
             VStack(spacing: 0) {
                 ToggleRow(label: String(localized: "Enable wrist alerts"),
-                          help: String(localized: "The master switch for every wrist buzz (inactivity, stress, alerts). Off keeps the strap quiet no matter what else is on."),
+                          help: String(localized: "This controls inactivity reminders and phone alerts. Alarms, heart rate warnings and zone coaching have separate switches."),
                           isOn: $wristAlertsMaster)
             }
         }

@@ -18,6 +18,14 @@ import WhoopStore
 // HRV baseline the drivers scored with, so the header and the rows agree by construction. The baselines
 // themselves are resolved once per refresh by `Repository.chargeBaselines` (#2525).
 enum ChargeBreakdownWiring {
+    /// Keep one dated row, even if a more recent day contains activity alone.
+    static func nightReadings(_ days: [DailyMetric], through: String) -> DailyMetric? {
+        days.lazy.filter { row in
+            row.day <= through && (row.avgHrv != nil || row.restingHr != nil ||
+                                    row.totalSleepMin != nil || row.respRateBpm != nil)
+        }.max { $0.day < $1.day }
+    }
+
 
     /// The ordered Charge driver rows for `row` plus its confidence tier, scored against `baselines`, or nil
     /// when the night cannot honestly score (missing HRV or resting HR, or an HRV baseline that is not yet
@@ -45,12 +53,16 @@ enum ChargeBreakdownWiring {
         guard hrvBase.usable else { return nil }
         let rhrBase = baselines.restingHR
         let respBase = baselines.resp
+        // The same-night Rest series may not be available yet. Follow pass two and
+        // Android recoveryChargeDrivers without ever borrowing another night's Rest.
+        let rest = sleepPerfPercent ?? AnalyticsEngine.Rest.composite(
+            daily: row, needHours: SleepNeed.currentHours(), consistency: SleepRegularity.consistency)
         let drivers = RecoveryScorer.chargeDrivers(
             hrv: hrv, rhr: Double(rhr), resp: row.respRateBpm,
             hrvBaseline: hrvBase,
             rhrBaseline: rhrBase.usable ? rhrBase : nil,
             respBaseline: respBase.usable ? respBase : nil,
-            sleepPerf: sleepPerfPercent.map { $0 / 100.0 },
+            sleepPerf: rest.map { $0 / 100.0 } ?? row.efficiency,
             skinTempDev: row.skinTempDevC)
         return (drivers, ScoreConfidence.charge(recovery: row.recovery, hrvBaseline: hrvBase))
     }

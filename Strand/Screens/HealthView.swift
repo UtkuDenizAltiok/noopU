@@ -91,9 +91,7 @@ private struct HealthSectionsStack: View {
                 // Vitality / Body Age (weekly, computed by IntelligenceEngine from the mortality-
                 // hazard model). Its own view depending only on repo/profile.
                 VitalitySection()
-                // Screen-5 recovery detail: the CONTRIBUTORS to today's recovery as
-                // labelled progress bars (HRV / Resting HR / Sleep / Respiratory), each
-                // scored against the on-device baseline. Depends only on `repo`.
+                // Keep the four dated readings together and offer the same explanation as Charge.
                 RecoveryContributorsSection()
                 // The static vitals grid is its own view depending only on `repo`,
                 // so it is unaffected by live HR ticks.
@@ -575,168 +573,56 @@ private struct LiveTimeChart: View {
     }
 }
 
-// MARK: - Recovery contributors (screen-5: labelled progress bars)
+// MARK: - Nightly readings and the Charge explanation
 
-/// The README "Recovery detail · CONTRIBUTORS" section: the inputs to today's recovery
-/// (HRV, Resting HR, Sleep, Respiratory) as labelled zone/stage progress bars, each scored
-/// 0–100 against the user's on-device baseline. Depends only on `repo`, so the ~1Hz live HR
-/// stream never re-renders it. Presentation-only — every value reads off the latest
-/// `DailyMetric` and the baseline mean of prior nights; nothing here changes data or scoring.
+/// Read one night at a time. A missing value must not borrow an older reading, and a raw
+/// duration or rate is not a score. The disclosure uses the engine's learned baselines.
 private struct RecoveryContributorsSection: View {
     @EnvironmentObject var repo: Repository
 
-    /// One contributor row's resolved read-out: its 0–100 strength, the qualitative word,
-    /// the metric hue, and the right-aligned raw value.
-    private struct Contributor {
-        let label: LocalizedStringKey
-        let strength: Double?      // 0…100, nil while calibrating / no value
-        let word: String
-        let detail: String         // right-aligned raw reading ("64 ms")
-        let tint: Color
-    }
-
     var body: some View {
-        let latest = repo.days.last
-        // A contributor needs at least the recovery seed depth of prior nights to score against
-        // a baseline; below that we show CALIBRATING and leave the bars unfilled but honest.
-        let priorCount = repo.days.dropLast().compactMap(\.avgHrv).filter { $0 > 0 }.count
-        let ready = priorCount >= Baselines.minNightsSeed
-        let contributors = buildContributors(latest)
-
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                SectionHeader("Contributors", overline: "Recovery", trailing: nil)
-                if ready {
-                    ScoreStatePill(.solid)
-                } else {
-                    ScoreStatePill(.calibrating, text: "Calibrating (\(priorCount) of \(Baselines.minNightsSeed))")
-                }
-            }
-            NoopCard(tint: StrandPalette.chargeColor) {
-                VStack(alignment: .leading, spacing: NoopMetrics.space4) {
-                    ForEach(Array(contributors.enumerated()), id: \.offset) { idx, c in
-                        ContributorBar(label: c.label, strength: ready ? c.strength : nil,
-                                       word: ready ? c.word : String(localized: "Calibrating"),
-                                       detail: c.detail, tint: c.tint)
-                            .staggeredAppear(index: idx)
+        let today = Repository.localDayKey(Date())
+        if let row = ChargeBreakdownWiring.nightReadings(repo.days, through: today) {
+            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+                SectionHeader("Your readings", overline: "Sleep",
+                              trailing: TodayView.lastChargeDateFmt(row.day, relativeTo: today))
+                NoopCard(tint: StrandPalette.chargeColor) {
+                    VStack(alignment: .leading, spacing: NoopMetrics.space4) {
+                        reading("HRV", row.avgHrv.map { "\(Int($0.rounded())) ms" })
+                        reading("Resting HR", row.restingHr.map { "\($0) bpm" })
+                        reading("Sleep", row.totalSleepMin.map { minutes in
+                            let total = max(0, Int(minutes.rounded()))
+                            return "\(total / 60)h \(total % 60)m"
+                        })
+                        reading("Breathing rate", row.respRateBpm.map {
+                            String(format: "%.1f /min", locale: AppLanguage.activeLocale, ($0 * 10).rounded() / 10)
+                        })
+                        if row.recovery != nil, let baselines = repo.chargeBaselines,
+                           let info = ChargeBreakdownWiring.breakdown(
+                                baselines: baselines, row: row, sleepPerfPercent: nil) {
+                            DisclosureGroup("What shaped your Charge") {
+                                ChargeBreakdownSection(drivers: info.drivers, confidence: info.confidence,
+                                    skinTempRel: RecoveryScorer.skinTempRelative(deviationC: row.skinTempDevC))
+                            }
+                            .tint(StrandPalette.accent)
+                            .font(StrandFont.body)
+                            .id(row.day)
+                        }
                     }
                 }
             }
-            Text("Baselines are learned on-device over your first 14 days. Until then, typical ranges apply.")
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textTertiary)
+        }
+    }
+
+    private func reading(_ name: LocalizedStringKey, _ value: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.gap) {
+            Text(name).font(StrandFont.body).foregroundStyle(StrandPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Text(value ?? "—").font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textPrimary)
+                .fixedSize()
         }
-    }
-
-    /// Resolve each contributor from the latest day against the baseline mean of prior nights.
-    /// HRV and Sleep score higher when above baseline; Resting HR and Respiratory score higher
-    /// when at/below baseline (lower is better). Strength is a centred 0–100 (baseline ≈ 70).
-    private func buildContributors(_ latest: DailyMetric?) -> [Contributor] {
-        let hrvBase  = baseline { $0.avgHrv }
-        let rhrBase  = baseline { $0.restingHr.map(Double.init) }
-        let sleepBase = baseline { $0.totalSleepMin }
-        let respBase = baseline { $0.respRateBpm }
-
-        return [
-            Contributor(
-                label: "HRV",
-                strength: higherIsBetter(latest?.avgHrv, base: hrvBase),
-                word: word(higherIsBetter(latest?.avgHrv, base: hrvBase)),
-                detail: latest?.avgHrv.map { "\(Int($0.rounded())) ms" } ?? "—",
-                tint: StrandPalette.metricCyan),       // HRV = teal
-            Contributor(
-                label: "Resting HR",
-                strength: lowerIsBetter(latest?.restingHr.map(Double.init), base: rhrBase),
-                word: word(lowerIsBetter(latest?.restingHr.map(Double.init), base: rhrBase)),
-                detail: latest?.restingHr.map { "\($0) bpm" } ?? "—",
-                tint: StrandPalette.chargeColor),       // recovery contributor = WHOOP green
-            Contributor(
-                label: "Sleep",
-                strength: higherIsBetter(latest?.totalSleepMin, base: sleepBase),
-                word: word(higherIsBetter(latest?.totalSleepMin, base: sleepBase)),
-                detail: latest?.totalSleepMin.map { sleepText($0) } ?? "—",
-                tint: StrandPalette.sleepLight),       // sleep = blue
-            Contributor(
-                label: "Respiratory",
-                strength: lowerIsBetter(latest?.respRateBpm, base: respBase),
-                word: word(lowerIsBetter(latest?.respRateBpm, base: respBase)),
-                detail: latest?.respRateBpm.map { String(format: "%.1f rpm", $0) } ?? "—",
-                tint: StrandPalette.sleepLight),       // respiratory shares the blue world
-        ]
-    }
-
-    /// Mean of a per-day column across prior nights (excludes the latest day so "vs baseline"
-    /// compares the latest reading against history). nil until enough nights exist.
-    private func baseline(_ key: (DailyMetric) -> Double?) -> Double? {
-        let prior = repo.days.dropLast().compactMap(key).filter { $0 > 0 }
-        guard prior.count >= Baselines.minNightsSeed else { return nil }
-        return prior.reduce(0, +) / Double(prior.count)
-    }
-
-    /// Centre a "higher is better" reading on a 0…100 strength: at baseline → 70, scaling up to
-    /// 100 by ~+30% above and down to 0 by ~-40% below. nil inputs return nil (no bar fill).
-    private func higherIsBetter(_ value: Double?, base: Double?) -> Double? {
-        guard let value, let base, base > 0 else { return nil }
-        let ratio = value / base
-        return clampStrength(70 + (ratio - 1) * 100)
-    }
-    /// Centre a "lower is better" reading (RHR, respiratory) — at baseline → 70, better as it falls.
-    private func lowerIsBetter(_ value: Double?, base: Double?) -> Double? {
-        guard let value, let base, base > 0 else { return nil }
-        let ratio = value / base
-        return clampStrength(70 - (ratio - 1) * 200)
-    }
-    private func clampStrength(_ v: Double) -> Double { min(100, max(0, v)) }
-
-    /// The qualitative word under the bar's right edge — banded like the contributor strengths.
-    private func word(_ strength: Double?) -> String {
-        guard let s = strength else { return "—" }
-        switch s {
-        case ..<40:  return String(localized: "Low")
-        case ..<60:  return String(localized: "Fair")
-        case ..<78:  return String(localized: "Good")
-        default:     return String(localized: "Strong")
-        }
-    }
-
-    private func sleepText(_ minutes: Double) -> String {
-        let m = max(0, Int(minutes.rounded()))
-        return "\(m / 60)h \(m % 60)m"
-    }
-}
-
-/// One README "zone / stage bar": a label + qualitative word on top, the signature liquid `LiquidTube`
-/// (a metric-tinted horizontal tube that fills to the 0…100 strength, matching Today's Key-Metrics and
-/// Last-Workouts tubes), and a right-aligned raw reading. Used for the recovery contributors. A nil
-/// strength (calibrating) renders an empty tube — no fabricated fill.
-private struct ContributorBar: View {
-    let label: LocalizedStringKey
-    /// 0…100 strength; nil renders an empty (calibrating) track.
-    let strength: Double?
-    let word: String
-    let detail: String
-    let tint: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(label).strandOverline()
-                Text("· \(word)")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(strength == nil ? StrandPalette.textTertiary : tint)
-                Spacer()
-                Text(detail)
-                    .font(StrandFont.captionNumber)
-                    .foregroundStyle(StrandPalette.textSecondary)
-            }
-            // The signature liquid tube: fills to the 0…1 strength, tinted to the contributor's world.
-            // Static (posed) — a row of small bars shouldn't each run a live 30fps Canvas. Calibrating
-            // (nil) reads as an empty 0 tube.
-            LiquidTube(frac: (strength ?? 0) / 100, tint: tint, height: 10, animated: false)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(detail), \(word)")
+        .accessibilityElement(children: .combine)
     }
 }
 

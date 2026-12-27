@@ -757,20 +757,26 @@ struct TodayView: View {
         return max(0, gap)
     }
 
-    /// Carry-over recency cap (#779): the "Last night" framing only holds when the carried scored day is
-    /// within this many days of today. A weeks-old import is still carried so the recovery side isn't a bare
-    /// blank, but it is relabelled "Latest sleep · <date>" so a stale number is NEVER passed off as today's.
+    /// Rest may fall back by at most two wake dates. Never present a future or malformed
+    /// date as current. These are Gregorian day keys, independent of daylight saving.
     static let carryFreshnessDays = 2
 
-    /// True when the carried scored day is OLDER than the freshness cap (#779), which drives the "Latest
-    /// sleep" relabel. Pure + unit-testable. Both keys are "yyyy-MM-dd"; an unparseable key (or non-positive gap)
-    /// reads as fresh so we never over-claim staleness. `todayKey` is today's logical-day key (carry-over is
-    /// today-only). Mirror EXACTLY in Kotlin.
+    private static let scoreDateParser: DateFormatter = {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.timeZone = TimeZone(secondsFromGMT: 0)
+        parser.dateFormat = "yyyy-MM-dd"
+        parser.isLenient = false
+        return parser
+    }()
+
     static func isCarryStale(priorDayKey: String, todayKey: String) -> Bool {
-        guard let prior = dayKeyParser.date(from: priorDayKey),
-              let today = dayKeyParser.date(from: todayKey) else { return false }
-        let days = Calendar.current.dateComponents([.day], from: prior, to: today).day ?? 0
-        return days > carryFreshnessDays
+        guard let prior = scoreDateParser.date(from: priorDayKey),
+              let today = scoreDateParser.date(from: todayKey),
+              scoreDateParser.string(from: prior) == priorDayKey,
+              scoreDateParser.string(from: today) == todayKey else { return true }
+        let days = Int(today.timeIntervalSince(prior) / 86_400)
+        return !(0...carryFreshnessDays).contains(days)
     }
 
     /// #977 — HONEST Rest resolution for the selected day. Today's own scored Rest wins; otherwise, ONLY on
@@ -812,15 +818,10 @@ struct TodayView: View {
         return backfilling || historyPendingSync
     }
 
-    /// The carried recovery caption stamp, keyed on that scored day's own date and its recency. Within the
-    /// freshness cap it reads "Last night · <date>"; once the carried day is older than the cap (#779) it
-    /// reads "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every
-    /// carried recovery read-out so the prior-day provenance reads identically. Mirror EXACTLY in Kotlin.
+    /// The wake date identifies the score even if another night has since been recorded.
     static func carriedCaption(priorDayKey: String, todayKey: String) -> String {
-        let date = lastChargeDateFmt(priorDayKey)
-        return isCarryStale(priorDayKey: priorDayKey, todayKey: todayKey)
-            ? String(localized: "Latest sleep · \(date)")
-            : String(localized: "Last night · \(date)")
+        let date = lastChargeDateFmt(priorDayKey, relativeTo: todayKey)
+        return String(localized: "From \(date)")
     }
 
     /// Instance convenience over the pure `carriedCaption`. `selectedDayKey` is today's logical-day key in
@@ -895,7 +896,7 @@ struct TodayView: View {
         MetricTileState.resolve(
             hasTodayValue: displayDay?.recovery != nil,
             calibratingNightsRemaining: recoveryCalibration.map { max(1, Baselines.minNightsSeed - $0) },
-            carriedDate: lastScoredRecoveryDay.map { Self.lastChargeDateFmt($0.day) },
+            carriedDate: lastScoredRecoveryDay.map { Self.lastChargeDateFmt($0.day, relativeTo: selectedDayKey) },
             carriedStale: lastScoredRecoveryDay.map {
                 Self.isCarryStale(priorDayKey: $0.day, todayKey: selectedDayKey)
             } ?? false)
@@ -1098,11 +1099,14 @@ struct TodayView: View {
     }()
     /// "d MMM" for a stored `yyyy-MM-dd` day key, used by the carried-over Charge caption (#543). Falls
     /// back to the raw key if it can't be parsed so the caption is never empty.
-    static func lastChargeDateFmt(_ dayKey: String) -> String {
-        guard let date = dayKeyParser.date(from: dayKey) else { return dayKey }
+    static func lastChargeDateFmt(_ dayKey: String, relativeTo today: String? = nil) -> String {
+        guard let date = scoreDateParser.date(from: dayKey),
+              scoreDateParser.string(from: date) == dayKey else { return dayKey }
         let f = DateFormatter()
         f.locale = AppLanguage.activeLocale
-        f.setLocalizedDateFormatFromTemplate("dMMM")
+        f.timeZone = scoreDateParser.timeZone
+        let differentYear = today.map { $0.prefix(4) != dayKey.prefix(4) } ?? false
+        f.setLocalizedDateFormatFromTemplate(differentYear ? "dMMMy" : "dMMM")
         return f.string(from: date)
     }
 
@@ -3025,7 +3029,7 @@ struct TodayView: View {
                     }
                     .padding(.top, 10)
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("These vitals are from \(carriedCaption(prior))")
+                    .accessibilityLabel("These vitals are from \(Self.lastChargeDateFmt(prior.day, relativeTo: selectedDayKey))")
                 }
             }
         }
@@ -5806,9 +5810,7 @@ enum MetricTileState: Equatable {
     /// Baselines still cold-start: `nightsRemaining` more nights until the score is personal. No number.
     case calibrating(nightsRemaining: Int)
     /// A prior scored day shown pre-tonight (#543 carry-over). `date` is that scored day's own date.
-    /// `stale` is true when that day is older than the freshness cap (#779): the carry is still shown so the
-    /// recovery side isn't a bare blank, but it's relabelled "Latest sleep" so a weeks-old import is never
-    /// passed off as "Last night".
+    /// The wake date always appears. Older carries offer different follow-up guidance.
     case carriedLastNight(date: String, stale: Bool)
     /// No data for the period, strap not worn / not connected / not synced. No number.
     case needsStrap
@@ -5819,10 +5821,7 @@ enum MetricTileState: Equatable {
         switch self {
         case .scored:                       return nil
         case .calibrating:                  return "Calibrating"
-        case .carriedLastNight(let date, let stale):
-            // A LocalizedStringKey literal so the extractor catalogues the "Latest sleep · %@" /
-            // "Last night · %@" format keys; the rendered English string is unchanged.
-            return stale ? "Latest sleep · \(date)" : "Last night · \(date)"
+        case .carriedLastNight(let date, _): return "From \(date)"
         case .needsStrap:                   return "Needs the strap"
         }
     }
@@ -5839,11 +5838,9 @@ enum MetricTileState: Equatable {
                 ? "Building your baseline. About 1 more night until your scores are personal."
                 : "Building your baseline. About \(n) more nights until your scores are personal."
         case .carriedLastNight(_, let stale):
-            // A fresh post-rollover carry tells you tonight's score is on its way; a stale carry (an older
-            // import, #779) instead explains the number is from that earlier session, not today.
             return stale
                 ? "This is your last scored session. Wear the strap overnight for a fresh score."
-                : "Tonight's lands after you sleep with the strap on."
+                : "Sync your strap to check for newer readings."
         case .needsStrap:
             return "No data for today. Was your strap worn and connected overnight?"
         }
@@ -5860,9 +5857,10 @@ enum MetricTileState: Equatable {
                 ? String(localized: "Calibrating. Building your baseline. About 1 more night until your scores are personal.")
                 : String(localized: "Calibrating. Building your baseline. About \(n) more nights until your scores are personal.")
         case .carriedLastNight(let date, let stale):
-            return stale
-                ? String(localized: "Latest sleep, \(date). This is your last scored session. Wear the strap overnight for a fresh score.")
-                : String(localized: "Last night, \(date). Tonight's lands after you sleep with the strap on.")
+            let advice = stale
+                ? String(localized: "This is your last scored session. Wear the strap overnight for a fresh score.")
+                : String(localized: "Sync your strap to check for newer readings.")
+            return String(localized: "From \(date)") + ". " + advice
         case .needsStrap:
             return String(localized: "Needs the strap. No data for today. Was your strap worn and connected overnight?")
         }

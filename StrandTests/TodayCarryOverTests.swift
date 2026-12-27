@@ -6,7 +6,7 @@ import WhoopStore
 /// rollover. When today isn't scored yet (the new night isn't computed until you wear it tonight), every
 /// recovery-derived read-out (the Charge ring, the HRV / resting-HR / respiratory / SpO₂ tiles, the
 /// Synthesis / Contributors / Readiness reads) carries the LAST scored day's value, clearly stamped
-/// "Last night · <date>", instead of blanking to "No Data" while live HR ticks — the confusing state the
+/// "From <date>", instead of blanking to "No Data" while live HR ticks — the confusing state the
 /// reporter hit. This pins the GATE + SELECTION that drives all of that: it must only carry on today,
 /// only when today is unscored, only when not mid-calibration, must exclude today's own (still-nil) row,
 /// and must pick the freshest scored prior day. Mirrors the Android `lastScoredRecoveryDay` test.
@@ -117,36 +117,24 @@ final class TodayCarryOverTests: XCTestCase {
         XCTAssertEqual(carried?.respRateBpm, 14.2)
     }
 
-    // MARK: recency cap + relabel (#779)
-
-    func testCarryWithinTwoDays_readsLastNight() {
-        // A genuine post-rollover carry (yesterday's score on today) stays "Last night · <date>".
-        XCTAssertFalse(TodayView.isCarryStale(priorDayKey: "2026-06-18", todayKey: "2026-06-19"))
-        XCTAssertEqual(TodayView.carriedCaption(priorDayKey: "2026-06-18", todayKey: "2026-06-19"),
-                       "Last night · " + dMMM("2026-06-18"))
+    func testOnlyRealRecentDatesCanSupplyRest() {
+        for day in ["2026-06-20", "2026-02-30", "2026-06-19+", "2026-06-1", "not-a-date", "2026-06-16"] {
+            XCTAssertTrue(TodayView.isCarryStale(priorDayKey: day, todayKey: "2026-06-19"), day)
+            XCTAssertNil(TodayView.freshRestScore(todayValue: nil, lastDay: day, lastValue: 89,
+                                                  isTodaySelected: true, todayKey: "2026-06-19"), day)
+        }
+        XCTAssertFalse(TodayView.isCarryStale(priorDayKey: "2024-02-29", todayKey: "2024-03-02"))
+        XCTAssertTrue(TodayView.isCarryStale(priorDayKey: "2024-02-28", todayKey: "2024-03-02"))
     }
 
-    func testCarryAtExactlyTwoDays_stillReadsLastNight() {
-        // The cap is inclusive at 2 days, so a strap off for a day still reads as a recent "Last night".
+    func testCarriedReadingsShowTheWakeDateEvenWithinTheTwoDayWindow() {
+        for day in ["2026-06-18", "2026-06-17", "2026-05-22"] {
+            XCTAssertEqual(TodayView.carriedCaption(priorDayKey: day, todayKey: "2026-06-19"),
+                           "From " + dMMM(day))
+        }
         XCTAssertFalse(TodayView.isCarryStale(priorDayKey: "2026-06-17", todayKey: "2026-06-19"))
-    }
-
-    func testCarryOlderThanTwoDays_relabelsLatestSleep() {
-        // #779: a weeks-old import (here ~4 weeks) is still carried (not a bare blank) but must NOT be
-        // labelled "Last night"; it relabels to "Latest sleep · <date>".
-        XCTAssertTrue(TodayView.isCarryStale(priorDayKey: "2026-05-22", todayKey: "2026-06-19"))
-        XCTAssertEqual(TodayView.carriedCaption(priorDayKey: "2026-05-22", todayKey: "2026-06-19"),
-                       "Latest sleep · " + dMMM("2026-05-22"))
-    }
-
-    func testCarryJustBeyondCap_relabelsLatestSleep() {
-        // 3 days out is the first day past the cap.
-        XCTAssertTrue(TodayView.isCarryStale(priorDayKey: "2026-06-16", todayKey: "2026-06-19"))
-    }
-
-    func testStaleness_unparseableKeyReadsFresh_neverOverClaims() {
-        // A malformed key must never be reported stale (we'd rather under-claim than wrongly relabel).
-        XCTAssertFalse(TodayView.isCarryStale(priorDayKey: "not-a-date", todayKey: "2026-06-19"))
+        XCTAssertTrue(TodayView.carriedCaption(priorDayKey: "2025-12-31", todayKey: "2026-01-01")
+            .contains("2025"))
     }
 
     /// Locale-formatted "d MMM" matching the production `lastChargeDateFmt`, so the caption assertions

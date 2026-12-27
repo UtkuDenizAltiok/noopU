@@ -121,8 +121,11 @@ fun HealthScreen(
     val context = LocalContext.current
     val profile = remember { ProfileStore.from(context.applicationContext) }
     val today by vm.today.collectAsStateWithLifecycle()
+    val chargeBaselines by vm.chargeBaselines.collectAsStateWithLifecycle()
     // Full merged daily history — feeds the personal-baseline banding of the vitals grid.
     val days by vm.recentDays.collectAsStateWithLifecycle()
+    val todayKey = LocalDate.now().toString()
+    val latestNight = remember(days, todayKey) { nightReadings(days, todayKey) }
     // v5 skin-temp suite engine results (Cycle / Body clock / Illness heads-up), recomputed each
     // analytics pass and published by the ViewModel. Cycle awareness gates on its opt-in pref.
     val v5Signals by vm.v5Signals.collectAsStateWithLifecycle()
@@ -172,7 +175,7 @@ fun HealthScreen(
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
         fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
-        if (today == null && !hasLiveHr) {
+        if (today == null && days.isEmpty() && !hasLiveHr) {
             // Even with no history yet, a freshly-connected strap can be told to sync now (#364) — the
             // manual "Sync now" + honest status sits above the empty state so it's always reachable.
             item { SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() }) }
@@ -229,10 +232,28 @@ fun HealthScreen(
                     onTurnOffCycle = { vm.setCycleTrackingEnabled(false) },
                 )
             }
-            // CONTRIBUTORS (README screen #5, recovery detail) — the signals behind recovery as
-            // labelled progress bars in the shared stage/zone bar style, mirroring Today's section.
-            item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-            item { HealthContributorsSection(today) }
+            if (latestNight != null) {
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item {
+                    val drivers = remember(latestNight, chargeBaselines) {
+                        if (latestNight.recovery == null) emptyList()
+                        else recoveryChargeDrivers(chargeBaselines, latestNight)
+                    }
+                    var expanded by remember(latestNight.day) { mutableStateOf(false) }
+                    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+                        NightReadingsCard(latestNight)
+                        if (drivers.isNotEmpty()) {
+                            NoopButton(
+                                text = if (expanded) uiString(R.string.today_action_collapse)
+                                    else uiString(R.string.l10n_today_screen_what_shaped_your_charge_9f53a2b3),
+                                kind = NoopButtonKind.Secondary, fullWidth = true,
+                                onClick = { expanded = !expanded },
+                            )
+                            if (expanded) RecoveryDriversSection(chargeBaselines, latestNight)
+                        }
+                    }
+                }
+            }
             // RECORDS & SOURCES (Swift parity) — deep-link rows into the local Lab Book and the
             // "Your Data, Fused" record, so both are discoverable from Health, not just the drawer.
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
@@ -529,108 +550,42 @@ private fun SkinTempSuiteSection(
     }
 }
 
-// MARK: - Contributors (README screen #5) — labelled progress bars on the health detail
-//
-// "CONTRIBUTORS" — the signals that drive recovery (HRV / Resting HR / Sleep / Respiratory), each as a
-// labelled progress bar in the shared stage/zone bar style (inset track, round-capped metric-hue fill,
-// right-aligned read-out). Per the Titanium & Gold recovery detail, HRV + Resting HR read on the gold
-// recovery world and Sleep + Respiratory on the blue sleep world. A SOLID/CALIBRATING pill states data
-// confidence. Fractions are presentation-only normalisations of today's row to typical adult spans —
-// no scoring change. Mirrors the Today RecoveryContributorsSection so the two screens read identically.
-
+// The same four raw values on Health and in Charge. The real driver section supplies the
+// personal comparisons. Fixed adult ranges cannot explain an individual's score.
 @Composable
-private fun HealthContributorsSection(day: DailyMetric?) {
-    val hrv = day?.avgHrv
-    val rhr = day?.restingHr?.toDouble()
-    val sleepMin = day?.totalSleepMin
-    val resp = day?.respRateBpm
-    if (hrv == null && rhr == null && sleepMin == null && resp == null) return
-
-    // SOLID once recovery has been scored from these signals; CALIBRATING while the baseline seeds.
-    val solid = day.recovery != null
+internal fun NightReadingsCard(day: DailyMetric) {
+    if (day.avgHrv == null && day.restingHr == null && day.totalSleepMin == null && day.respRateBpm == null) return
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.weight(1f)) {
-                SectionHeader("Contributors", overline = "Recovery")
-            }
-            StatePill(
-                title = if (solid) "SOLID" else "CALIBRATING",
-                tone = if (solid) StrandTone.Accent else StrandTone.Neutral,
-            )
-        }
+        SectionHeader(
+            uiString(R.string.night_readings),
+            overline = uiString(R.string.l10n_health_screen_sleep_3cac34e6),
+            trailing = lastChargeDateLabel(day.day, LocalDate.now().toString()),
+        )
         NoopCard {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
-                // Recovery-world tints, matched to HealthView.swift's RecoveryContributorsSection (NO gold):
-                // HRV = teal (metricCyan), Resting HR = WHOOP green (chargeColor, the recovery contributor
-                // hue), Sleep + Respiratory share the blue sleep world (sleepLight). Each bar reveals with
-                // a staggered fade+rise, mirroring iOS `.staggeredAppear(index:)`.
-                ContributorBar(
-                    label = "HRV",
-                    readout = hrv?.let { "${it.roundToInt()} ms" } ?: "—",
-                    fraction = hrv?.let { (it - 20.0) / 100.0 },
-                    color = Palette.metricCyan,
-                    modifier = Modifier.staggeredAppear(0),
-                )
-                ContributorBar(
-                    label = uiString(R.string.l10n_health_screen_resting_hr_26677094),
-                    readout = rhr?.let { "${it.roundToInt()} bpm" } ?: "—",
-                    fraction = rhr?.let { 1.0 - ((it - 40.0) / 40.0) },
-                    color = Palette.chargeColor,
-                    modifier = Modifier.staggeredAppear(1),
-                )
-                ContributorBar(
-                    label = uiString(R.string.l10n_health_screen_sleep_3cac34e6),
-                    readout = sleepMin?.let { sleepHoursText(it) } ?: "—",
-                    fraction = sleepMin?.let { (it / 60.0) / 8.0 },
-                    color = Palette.sleepLight,
-                    modifier = Modifier.staggeredAppear(2),
-                )
-                ContributorBar(
-                    label = uiString(R.string.l10n_health_screen_respiratory_1cd8c175),
-                    readout = resp?.let { String.format(Locale.US, "%.1f rpm", it) } ?: "—",
-                    fraction = resp?.let { 1.0 - ((it - 12.0) / 8.0) },
-                    color = Palette.sleepLight,
-                    modifier = Modifier.staggeredAppear(3),
-                )
-                Text(
-                    uiString(R.string.l10n_health_screen_baselines_learned_on_device_over_14_c107f375),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
+                NightReadingRow(uiString(R.string.today_metric_hrv), day.avgHrv?.let { "${it.roundToInt()} ms" })
+                NightReadingRow(uiString(R.string.l10n_health_screen_resting_hr_26677094), day.restingHr?.let { "$it bpm" })
+                NightReadingRow(uiString(R.string.l10n_health_screen_sleep_3cac34e6), day.totalSleepMin?.let {
+                    val minutes = it.roundToInt().coerceAtLeast(0)
+                    "${minutes / 60}h ${minutes % 60}m"
+                })
+                NightReadingRow(uiString(R.string.night_breathing), day.respRateBpm?.let {
+                    String.format(Locale.getDefault(), "%.1f /min", (it * 10).roundToInt() / 10.0)
+                })
             }
         }
     }
 }
 
-/** "Hh Mm" for sleep minutes, matching the Today Rest read-out. */
-private fun sleepHoursText(totalMin: Double): String {
-    val t = totalMin.roundToInt()
-    return "${t / 60}h ${t % 60}m"
-}
-
-/** One labelled contributor bar: a label + right-aligned read-out over the NOOP signature segmented
- *  [PipBar] (metric-hue pips that cascade up to the strength on appear/change), mirroring
- *  HealthView.swift's `ContributorBar` / `PipBar(value:tint:)`. A null fraction renders an empty
- *  (calibrating) bar — no fabricated fill. */
 @Composable
-private fun ContributorBar(
-    label: String,
-    readout: String,
-    fraction: Double?,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    // PipBar takes a 0…100 value; map the presentation fraction up onto that span (null → empty bar).
-    val strength = fraction?.coerceIn(0.0, 1.0)?.let { (it * 100.0).toFloat() } ?: 0f
-    Column(
-        modifier = modifier.semantics { contentDescription = uiString(R.string.l10n_health_screen_label_readout_3f166607, label, readout) },
-        verticalArrangement = Arrangement.spacedBy(Metrics.space6),
+private fun NightReadingRow(name: String, value: String?) {
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Overline(label, modifier = Modifier.weight(1f))
-            Text(readout, style = NoopType.captionNumber, color = Palette.textPrimary)
-        }
-        PipBar(value = strength, tint = color)
+        Text(name, modifier = Modifier.weight(1f), style = NoopType.body, color = Palette.textSecondary)
+        Text(value ?: "—", style = NoopType.captionNumber, color = Palette.textPrimary)
     }
 }
 
@@ -1258,6 +1213,8 @@ private fun yearWord(years: Int): String = if (kotlin.math.abs(years) == 1) "yea
 @Composable
 fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
+    val todayKey = LocalDate.now().toString()
+    val latestNight = remember(days, todayKey) { nightReadings(days, todayKey) }
     val spo2CandidateByDay by vm.spo2CandidateByDay.collectAsStateWithLifecycle()
     val hrvOverCountByDay by vm.hrvOverCountByDay.collectAsStateWithLifecycle()   // #1118
     var selectedDayOffset by remember { mutableIntStateOf(0) }
@@ -1889,6 +1846,8 @@ internal fun spo2EmptyState(
 @Composable
 fun VitalDetailScreen(vm: AppViewModel, key: String) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
+    val todayKey = LocalDate.now().toString()
+    val latestNight = remember(days, todayKey) { nightReadings(days, todayKey) }
     val context = LocalContext.current
     val tempUnit = UnitPrefs.temperature(context)
     // The Effort detail renders per the user's Effort display scale (0-100 vs 0-21), like the Today tile.

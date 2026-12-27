@@ -5336,7 +5336,7 @@ internal fun ChargeBreakdownSheet(
                 // The breakdown self-gates: a calibrating night (empty drivers) renders nothing here, the
                 // Contributors + Readiness below still give an honest read, never a blank sheet.
                 RecoveryDriversSection(chargeBaselines = chargeBaselines, displayDay = displayDay, carriedDay = carriedDay)
-                RecoveryContributorsSection(day = displayDay, carriedDay = carriedDay)
+                (carriedDay ?: displayDay)?.let { NightReadingsCard(it) }
                 // S4: the SEPARATE Readiness block now lives here behind the Charge-ring tap (today-only,
                 // matching the old inline gate). A one-word read (Push / Maintain / Rest) stays on the hero.
                 if (showReadiness && displayDay?.recovery != null) ReadinessSection(days, displayDay.day)
@@ -5447,7 +5447,7 @@ internal fun ChargeBreakdownSheet(
 // (cold-start / no drivers). Byte-aligned with the iOS "What shaped it" section. No em-dashes.
 
 @Composable
-private fun RecoveryDriversSection(
+internal fun RecoveryDriversSection(
     chargeBaselines: ChargeBaselines.Resolved?,
     displayDay: DailyMetric?,
     carriedDay: DailyMetric? = null,
@@ -5614,96 +5614,6 @@ private fun DriverRow(driver: ChargeDriver) {
     }
 }
 
-// MARK: - Recovery contributors (README screen #5), labelled progress bars
-//
-// "CONTRIBUTORS", what drove today's Charge, each as a labelled progress bar in the shared stage/zone
-// bar style (inset track, round-capped metric-hue fill, right-aligned read-out). Design-Reset tokens
-// (iOS RecoveryContributorsSection parity): HRV reads teal (metricCyan), Resting HR the recovery/Charge
-// world (chargeColor), Sleep and Respiratory the blue sleep world. Each bar's fraction is a
-// presentation-only normalisation of the day's value to a typical adult span, no scoring/logic change.
-// Suppressed entirely until at least one contributor has a value.
-
-@Composable
-private fun RecoveryContributorsSection(day: DailyMetric?, carriedDay: DailyMetric? = null) {
-    // The row the contributors read from: today's own when it carries recovery, else the carried last
-    // scored day (#543) so the bars don't all read "No Data" at the rollover while live HR ticks. The
-    // overline stamps "Last night · <date>" when carrying so the prior read isn't passed off as today's.
-    val cd = carriedDay ?: day
-    val hrv = cd?.avgHrv
-    val rhr = cd?.restingHr?.toDouble()
-    val sleepMin = cd?.totalSleepMin
-    val resp = cd?.respRateBpm
-    if (hrv == null && rhr == null && sleepMin == null && resp == null) return
-
-    val overline = carriedDay?.let { uiString(R.string.today_recovery_carried, carriedCaption(it.day).localized()) }
-        ?: uiString(R.string.l10n_today_screen_recovery_ea924f72)
-    SectionHeader(uiString(R.string.today_contributors), overline = overline, trailing = uiString(R.string.today_what_drove_charge))
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
-            // HRV, higher is better; map a typical 20–120 ms span. Teal (its biometric hue; iOS metricCyan).
-            ContributorBar(
-                label = uiString(R.string.today_metric_hrv),
-                readout = hrv?.let { "${it.roundToInt()} ms" } ?: NO_DATA,
-                fraction = hrv?.let { ((it - 20.0) / 100.0) },
-                color = Palette.metricCyan,
-            )
-            // Resting HR, lower is better, so invert a typical 40–80 bpm span. Charge/recovery world (iOS
-            // chargeColor, the recovery contributor reads on the WHOOP-green Charge world, not gold).
-            ContributorBar(
-                label = uiString(R.string.l10n_today_screen_resting_hr_26677094),
-                readout = rhr?.let { "${it.roundToInt()} bpm" } ?: NO_DATA,
-                fraction = rhr?.let { 1.0 - ((it - 40.0) / 40.0) },
-                color = Palette.chargeColor,
-            )
-            // Sleep, hours in bed against an 8h target. Blue (sleep world).
-            ContributorBar(
-                label = uiString(R.string.l10n_today_screen_sleep_3cac34e6),
-                readout = sleepMin?.let { sleepValue(cd) } ?: NO_DATA,
-                fraction = sleepMin?.let { (it / 60.0) / 8.0 },
-                color = Palette.sleepLight,
-            )
-            // Respiratory, stability around a typical 12–20 rpm span. Deep blue (sleep world).
-            ContributorBar(
-                label = uiString(R.string.l10n_today_screen_respiratory_1cd8c175),
-                readout = resp?.let { String.format(Locale.getDefault(), "%.1f rpm", it) } ?: NO_DATA,
-                fraction = resp?.let { 1.0 - ((it - 12.0) / 8.0) },
-                color = Palette.sleepDeep,
-            )
-            Text(
-                uiString(R.string.l10n_today_screen_baselines_learned_on_device_over_14_359f6812),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
-        }
-    }
-}
-
-/** One labelled contributor bar: a label + right-aligned read-out over a liquid TUBE filled to [fraction].
- *  These ARE genuine single-value progress bars (each signal against a typical adult span), so the liquid
- *  finish reads well here (matching how the iOS liquid Today draws its single-value goal/strain bars as
- *  tubes). Static (not per-frame) — they sit in the tapped-open Charge breakdown, not a live surface, so
- *  `animated = false` keeps the sheet cheap. A null fraction renders an empty tube. */
-@Composable
-private fun ContributorBar(label: String, readout: String, fraction: Double?, color: Color) {
-    val fillFrac = fraction?.coerceIn(0.0, 1.0) ?: 0.0
-    val displayReadout = localizedMetricValue(readout)
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Overline(label, modifier = Modifier.weight(1f))
-            Text(displayReadout, style = NoopType.captionNumber, color = Palette.textPrimary)
-        }
-        LiquidTube(
-            frac = fillFrac,
-            tint = color,
-            height = Metrics.progressHeight,
-            animated = false,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = uiString(R.string.l10n_today_screen_label_readout_3f166607, label, displayReadout) },
-        )
-    }
-}
-
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
 // Explainability layer, COMPONENTS 2, 3, 4 (spec: 2026-06-20-sleep-guidance-explainability.md)
 //
@@ -5744,7 +5654,7 @@ private fun scoreStateDetail(state: ScoreState): String = when (state) {
         uiPlural(R.plurals.score_state_detail_calibrating, state.nightsRemaining, state.nightsRemaining)
     is ScoreState.CarriedLastNight ->
         if (state.stale) uiString(R.string.score_state_detail_carried_stale)
-        else uiString(R.string.score_state_detail_carried_fresh)
+        else uiString(R.string.carry_check_sync)
     ScoreState.NeedsStrap -> uiString(R.string.score_state_detail_needs_strap)
 }
 

@@ -3612,14 +3612,14 @@ extension LiquidTodayView {
         }
 
         /// The short Charge-state pill beside the greeting. It shares a row with the greeting under a
-        /// `fixedSize`, so it stays SHORT — the carried day's full "Last night · <date>" stamp lives in
+        /// `fixedSize`, so it stays SHORT — the carried day's full date stamp lives in
         /// `caption`, not here. Only `.calibrating` may say "Calibrating": the pill used to key off
         /// `recovery != nil` and so claimed a calibrating baseline on every unscored day, including a
         /// trusted wearer who simply hadn't worn the strap that night.
         var stateLabel: String {
             switch self {
             case .scored: return String(localized: "Solid")
-            case .carried: return String(localized: "Last night")
+            case .carried: return String(localized: "Earlier")
             case .calibrating: return String(localized: "Calibrating")
             case .noData: return String(localized: "No data")
             }

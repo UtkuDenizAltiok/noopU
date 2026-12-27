@@ -34,6 +34,46 @@ final class ChargeBreakdownWiringTests: XCTestCase {
         return ChargeBreakdownWiring.breakdown(baselines: baselines, row: row, sleepPerfPercent: 85)
     }
 
+    func testHealthUsesOneActualNightAndDoesNotBackfillMissingFields() {
+        let old = day("2026-01-07")
+        let partial = day("2026-01-08", hrv: nil)
+        let future = day("2026-01-10")
+        let empty = DailyMetric(day: "2026-01-09", totalSleepMin: nil, efficiency: nil, deepMin: nil,
+                                remMin: nil, lightMin: nil, disturbances: nil, restingHr: nil,
+                                avgHrv: nil, recovery: nil, strain: 10, exerciseCount: 1)
+        for rows in [[future, old, partial, empty], [old, empty, partial, future]] {
+            let shown = ChargeBreakdownWiring.nightReadings(rows, through: "2026-01-09")
+            XCTAssertEqual(shown, partial)
+            XCTAssertNil(shown?.avgHrv)
+        }
+        XCTAssertNil(ChargeBreakdownWiring.nightReadings([empty, future], through: "2026-01-09"))
+    }
+
+    func testChargeSleepDriverUsesTheScoredNightsCompositeThenEfficiency() throws {
+        let days = (1...6).map { day(String(format: "2026-01-%02d", $0)) }
+        let row = try XCTUnwrap(days.last)
+        let baselines = ChargeBaselines.resolve(imported: [], own: days, anchorDay: row.day,
+                                                hrvEpoch: 0, recoveryEpoch: 0)
+        let noRest = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+            baselines: baselines, row: row, sleepPerfPercent: nil))
+        let percent = try XCTUnwrap(AnalyticsEngine.Rest.composite(
+            daily: row, needHours: SleepNeed.currentHours(), consistency: SleepRegularity.consistency))
+        let same = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+            baselines: baselines, row: row, sleepPerfPercent: percent))
+        let explicit = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+            baselines: baselines, row: row, sleepPerfPercent: 12))
+        XCTAssertEqual(noRest.drivers, same.drivers)
+        XCTAssertNotEqual(noRest.drivers, explicit.drivers)
+        let partial = DailyMetric(day: row.day, totalSleepMin: nil, efficiency: 0.9, deepMin: nil,
+                                  remMin: nil, lightMin: nil, disturbances: nil, restingHr: 55,
+                                  avgHrv: 55, recovery: 64, strain: nil, exerciseCount: nil)
+        let efficiencyOnly = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+            baselines: baselines, row: partial, sleepPerfPercent: nil))
+        let equivalent = try XCTUnwrap(ChargeBreakdownWiring.breakdown(
+            baselines: baselines, row: partial, sleepPerfPercent: 90))
+        XCTAssertEqual(efficiencyOnly.drivers, equivalent.drivers)
+    }
+
     /// A history with no banked resting HR folds to `foldHistory`'s synthetic midpoint (about 75 bpm),
     /// which is nobody's resting HR, so the row must be absent. The HRV row still stands, since that
     /// baseline is real. The display day itself carries a reading, so this pins the BASELINE being

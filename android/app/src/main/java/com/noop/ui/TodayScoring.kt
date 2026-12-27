@@ -16,6 +16,13 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
+/** Latest single night at or before the requested wake date. Mirrors ChargeBreakdownWiring.nightReadings. */
+internal fun nightReadings(days: List<DailyMetric>, through: String): DailyMetric? =
+    days.asSequence().filter { row ->
+        row.day <= through && (row.avgHrv != null || row.restingHr != null ||
+            row.totalSleepMin != null || row.respRateBpm != null)
+    }.maxByOrNull { it.day }
+
 /**
  * The recovery baseline's real seed count while it still cold-starts, the honest "calibrating N of
  * <seed>" progress shown in place of "No Data"; null once recovery exists or the baseline has crossed
@@ -138,25 +145,24 @@ internal fun lastScoredRecoveryDay(
  *  recovery hasn't been scored yet (#543). Mirrors the iOS lastScoredCharge tuple. */
 internal data class LastCharge(val value: Double, val caption: String)
 
-/** "d MMM" for a stored `yyyy-MM-dd` day key, used by the carried-over Charge caption (#543). Parses
- *  the key and falls back to the raw key so the caption is never empty. Mirrors iOS lastChargeDateFmt. */
-internal fun lastChargeDateLabel(dayKey: String): String =
+/** Use the wake date and add the year when the two calendar years differ. */
+internal fun lastChargeDateLabel(dayKey: String, relativeTo: String? = null): String =
     runCatching {
-        LocalDate.parse(dayKey).format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+        val includeYear = relativeTo != null && relativeTo.take(4) != dayKey.take(4)
+        val format = if (includeYear) "d MMM yyyy" else "d MMM"
+        LocalDate.parse(dayKey).format(DateTimeFormatter.ofPattern(format, Locale.getDefault()))
     }.getOrDefault(dayKey)
 
-/** Carry-over recency cap (#779): the "Last night" framing only holds when the carried scored day is
- *  within this many days of today. Mirrors iOS TodayView.carryFreshnessDays. */
 internal const val CARRY_FRESHNESS_DAYS = 2L
 
-/** True when the carried scored day is OLDER than the freshness cap (#779), which drives the "Latest
- *  sleep" relabel. Pure + unit-testable. Both keys are "yyyy-MM-dd"; an unparseable key (or non-positive gap)
- *  reads as fresh so we never over-claim staleness. [today] is today's key (carry-over is today-only),
- *  defaulted to the device's current date for the composable call sites. Mirrors iOS isCarryStale. */
+/** Rest can fall back across at most two wake dates. An invalid or future key cannot supply it. */
 internal fun isCarryStale(priorDayKey: String, today: String = LocalDate.now().toString()): Boolean =
     runCatching {
-        ChronoUnit.DAYS.between(LocalDate.parse(priorDayKey), LocalDate.parse(today)) > CARRY_FRESHNESS_DAYS
-    }.getOrDefault(false)
+        val prior = LocalDate.parse(priorDayKey)
+        val anchor = LocalDate.parse(today)
+        prior.year !in 1..9999 || anchor.year !in 1..9999 ||
+            ChronoUnit.DAYS.between(prior, anchor) !in 0L..CARRY_FRESHNESS_DAYS
+    }.getOrDefault(true)
 
 /** #977 - HONEST Rest resolution for the selected day. Today's own scored Rest wins; otherwise, ONLY on
  *  today, tail-fall-back to the last scored night, but ONLY when that night is within the carry-freshness
@@ -174,16 +180,9 @@ internal fun freshRestScore(
     return if (isCarryStale(lastDay, today)) null else lastValue
 }
 
-/** The carried recovery caption stamp, keyed on that scored day's own date and its recency. Within the
- *  freshness cap it reads "Last night · <date>"; once the carried day is older than the cap (#779) it reads
- *  "Latest sleep · <date>" so a weeks-old import is never surfaced as "Last night". Shared by every carried
- *  recovery read-out so the prior-day provenance reads identically. Mirrors iOS carriedCaption. */
+/** Even a recent carried score may precede the last sleep. Always show its wake date. */
 internal fun carriedCaption(priorDayKey: String, today: String = LocalDate.now().toString()): DisplayText =
-    DisplayText.Resource(
-        if (isCarryStale(priorDayKey, today)) R.string.score_state_title_latest_sleep
-        else R.string.score_state_title_last_night,
-        listOf(lastChargeDateLabel(priorDayKey)),
-    )
+    DisplayText.Resource(R.string.reading_from, listOf(lastChargeDateLabel(priorDayKey, today)))
 
 // Explainability layer, COMPONENTS 2, 3, 4 (spec: 2026-06-20-sleep-guidance-explainability.md)
 //
@@ -208,10 +207,7 @@ sealed class ScoreState {
      *  Shows NO number (calibrating never fakes a value). */
     data class Calibrating(val nightsRemaining: Int) : ScoreState()
 
-    /** A prior scored day shown before tonight is scored (#543 carry-over), stamped with [dateLabel]
-     *  ("d MMM") so the prior read is never passed off as today's. [stale] is true when that day is older
-     *  than the freshness cap (#779): the carry is still shown so the recovery side isn't a bare blank, but
-     *  it's relabelled "Latest sleep" so a weeks-old import is never passed off as "Last night". */
+    /** A prior scored day. Older carries have different follow-up guidance. */
     data class CarriedLastNight(val dateLabel: String, val stale: Boolean = false) : ScoreState()
 
     /** No data for today at all, strap not worn / not connected / not synced. Shows NO number. */
@@ -221,7 +217,7 @@ sealed class ScoreState {
         get() = when (this) {
             is Scored -> null
             is Calibrating -> R.string.score_state_title_calibrating
-            is CarriedLastNight -> if (stale) R.string.score_state_title_latest_sleep else R.string.score_state_title_last_night
+            is CarriedLastNight -> R.string.reading_from
             NeedsStrap -> R.string.score_state_title_needs_strap
         }
 
@@ -229,7 +225,7 @@ sealed class ScoreState {
         get() = when (this) {
             is Scored -> null
             is Calibrating -> R.plurals.score_state_detail_calibrating
-            is CarriedLastNight -> if (stale) R.string.score_state_detail_carried_stale else R.string.score_state_detail_carried_fresh
+            is CarriedLastNight -> if (stale) R.string.score_state_detail_carried_stale else R.string.carry_check_sync
             NeedsStrap -> R.string.score_state_detail_needs_strap
         }
 
@@ -287,7 +283,7 @@ internal fun scoreStateForToday(
     calibratingNights != null -> ScoreState.Calibrating((seed - calibratingNights).coerceAtLeast(1))
     // #779: a carry older than the freshness cap is still shown (not a bare blank) but relabelled to
     // "Latest sleep" so a weeks-old import is never passed off as "Last night".
-    carriedDay != null -> ScoreState.CarriedLastNight(lastChargeDateLabel(carriedDay.day), isCarryStale(carriedDay.day, today))
+    carriedDay != null -> ScoreState.CarriedLastNight(lastChargeDateLabel(carriedDay.day, today), isCarryStale(carriedDay.day, today))
     else -> ScoreState.NeedsStrap
 }
 

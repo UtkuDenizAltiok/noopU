@@ -6,8 +6,8 @@ import WhoopStore
 
 /// Renders a `LocalizedStringKey` to its user-visible string so tests can keep pinning verbatim copy.
 ///
-/// The production `title` keys are deliberately built with interpolation ("Last night · \(date)") so the
-/// string-catalog extractor sees the "Last night · %@" format key (#779). `LocalizedStringKey` equality
+/// The production `title` keys are deliberately built with interpolation ("From \(date)") so the
+/// string-catalog extractor sees the "From %@" format key (#779). `LocalizedStringKey` equality
 /// compares the key pattern + formatting flag, so an interpolated key never equals a literal one — tests
 /// must compare the rendered text instead. Mirror is the only supported-ish way to get at the key and its
 /// arguments; if SwiftUI's internals shift, this fails loudly (nil) rather than passing vacuously.
@@ -63,16 +63,16 @@ final class TodayExplainabilityTests: XCTestCase {
     }
 
     func testScoreState_carryWithinCap_isFreshLastNight() {
-        // #779: a recent carry keeps the "Last night" framing.
+        // #779: a recent carry still needs its date.
         let s = MetricTileState.resolve(hasTodayValue: false,
                                    calibratingNightsRemaining: nil,
                                    carriedDate: "14 Jun",
                                    carriedStale: false)
         XCTAssertEqual(s, .carriedLastNight(date: "14 Jun", stale: false))
-        XCTAssertEqual(rendered(s.title), "Last night · 14 Jun")
+        XCTAssertEqual(rendered(s.title), "From 14 Jun")
     }
 
-    func testScoreState_staleCarry_relabelsLatestSleep() {
+    func testScoreState_staleCarry_keepsDateAndAdvice() {
         // #779: a weeks-old carry is still shown (not a bare blank) but relabelled so the number is never
         // passed off as "Last night".
         let s = MetricTileState.resolve(hasTodayValue: false,
@@ -80,9 +80,9 @@ final class TodayExplainabilityTests: XCTestCase {
                                    carriedDate: "14 May",
                                    carriedStale: true)
         XCTAssertEqual(s, .carriedLastNight(date: "14 May", stale: true))
-        XCTAssertEqual(rendered(s.title), "Latest sleep · 14 May")
+        XCTAssertEqual(rendered(s.title), "From 14 May")
         XCTAssertEqual(s.accessibilityText,
-                       "Latest sleep, 14 May. This is your last scored session. Wear the strap overnight for a fresh score.")
+                       "From 14 May. This is your last scored session. Wear the strap overnight for a fresh score.")
     }
 
     func testScoreState_gapLongerThanTheChargeWindow_calibratesRatherThanCarrying() {
@@ -185,7 +185,7 @@ final class TodayExplainabilityTests: XCTestCase {
 
     func testScoreState_carriedLastNight_stampsDate() {
         XCTAssertEqual(MetricTileState.carriedLastNight(date: "14 Jun", stale: false).accessibilityText,
-                       "Last night, 14 Jun. Tonight's lands after you sleep with the strap on.")
+                       "From 14 Jun. Sync your strap to check for newer readings.")
     }
 
     func testScoreState_needsStrap_copy() {
