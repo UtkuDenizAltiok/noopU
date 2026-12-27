@@ -89,7 +89,7 @@ enum StressDayCurve {
             // than as stress. Empty on hardware or imports without gravity, which degrades to no masking
             // exactly as the screen does.
             let gravity = await repo.gravitySamplesUnion(from: from, to: to, limit: 200_000)
-            let tz = TimeZone.current.secondsFromGMT(for: now)
+            let tz = calendar.timeZone.secondsFromGMT(for: now)
             let mode = await DaytimeStressMode.selected(
                 repo: repo,
                 startOfToday: startOfDay,
@@ -127,23 +127,9 @@ enum StressDayCurve {
         return (scored, day)
     }
 
-    /// Days since the epoch on the LOCAL calendar.
-    ///
-    /// RESTATED from `WidgetSnapshot.localDayNumber` rather than shared, because there is no module
-    /// both readers can see: `WidgetSnapshot` lives in the iOS/widget sources, which the macOS app does
-    /// not compile, and the widget extension links no packages, so it cannot reach this file either.
-    ///
-    /// The two MUST agree. The widget stores the day this returns and later compares it against
-    /// `WidgetSnapshot.localDayNumber` to decide whether the stored curve is still today's, so a
-    /// divergence would silently drop a valid curve. `HostedCardPrefsTests` pins them equal from the
-    /// app target, which can see both.
-    ///
-    /// Counted by the calendar rather than by dividing by 86 400, because that arithmetic is wrong on a
-    /// DST day: `Europe/London` produces one day a year whose number would equal the previous day's.
+    /// The shared trace model is built into the app and the widget extension.
     static func localDayNumber(_ date: Date, calendar: Calendar = .current) -> Int {
-        let epoch = calendar.startOfDay(for: Date(timeIntervalSince1970: 0))
-        return calendar.dateComponents([.day], from: epoch,
-                                       to: calendar.startOfDay(for: date)).day ?? 0
+        StressTrace.epochDay(at: date, calendar: calendar)
     }
 
     /// Drops both memo slots so a test starts from a known state.

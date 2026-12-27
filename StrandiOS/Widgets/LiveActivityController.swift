@@ -79,9 +79,8 @@ final class LiveActivityController {
         refreshBanner(appActive: true)
     }
 
-    /// #911: recovery and effort come from the SAME shared `Repository.widgetAnchor` the widget and the watch use, so
-    /// the banner cannot name a different day at the rollover; memoized, because this runs on every heart-rate tick
-    /// (re-deriving it once scanned the whole history, #1051).
+    /// The Live Activity has no date label. Resolve current scores once per day
+    /// or repository refresh, even when heart rate changes several times a second.
     private func refreshBanner(appActive: Bool? = nil) {
         guard let model else { return }
         let connected = model.live.connected

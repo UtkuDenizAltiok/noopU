@@ -71,9 +71,18 @@ final class WatchSessionBridge: NSObject, ObservableObject {
     /// trigger (a refreshSeq bump, a foreground, a launch) rebuilds it fresh off the same model.
     ///
     /// `async` because Rest (sleep_performance) lives in a computed metric series rather than a
-    /// `DailyMetric` column, so it needs an `exploreSeries` read (mirrors `WidgetSnapshot.publish`).
+    /// `DailyMetric` column, so it needs a single-day read (mirrors `WidgetSnapshot.publish`).
     func sendLatest(from model: AppModel) async {
+        let repo = model.repo
+        guard repo.dashboardBelongsToActiveDevice else { return }
+        let owner = repo.deviceId
+        let sequence = repo.refreshSeq
+        let started = Date()
         let snap = await Self.buildSnapshot(from: model)
+        let finished = Date()
+        guard !Task.isCancelled, owner == repo.deviceId, sequence == repo.refreshSeq,
+              Repository.logicalDayKey(started) == Repository.logicalDayKey(finished),
+              Repository.localDayKey(started) == Repository.localDayKey(finished) else { return }
         // A contentless snapshot (a cold launch races the first repo refresh, so `days` is still empty)
         // must NOT push: it would stomp the watch's last REAL data with the empty state AND burn the
         // 30-minute spacing gate, locking out the genuine snapshot that lands seconds later. Skip
@@ -125,35 +134,10 @@ final class WatchSessionBridge: NSObject, ObservableObject {
     /// Build the snapshot off the app state. Pure read; no side effects. Split out so the wiring is easy
     /// to follow and the calibrating logic sits in one place.
     static func buildSnapshot(from model: AppModel) async -> WatchScoreSnapshot {
-        // #911: anchor the way Today does, through the SHARED `Repository.widgetAnchor` the Home/Lock
-        // widget and the iOS Live Activity now also use, so the wrist, the widget, the Live Activity and
-        // Today always describe the same day. `Date()` is read here so the day rolls live as the phone
-        // republishes; the helper folds in the #304 pre-04:00 carve-out and the #547 future-day guard, and
-        // anchors on today's row (not "the most recent day with any recovery score") so it can't drift
-        // around the rollover. When today isn't scored yet it carries over the last STRICTLY-PRIOR scored
-        // day for the recovery side.
-        let days = model.repo.days
-        let now = Date()
-        let day = Repository.widgetAnchor(days: days, now: now)
-
-        // Rest (sleep_performance) for that same anchor day. exploreSeries merges imported + on-device,
-        // exactly like the Today Rest tile and the widget. The tail fallback (restSeries.last) is ONLY
-        // valid when the anchor day IS the local today: early in a fresh day today's Rest row may not
-        // exist yet, so we borrow the latest known value. For an anchor that is NOT today, borrowing the
-        // tail would surface a DIFFERENT day's Rest as this day's without any cal marker (the cross-day
-        // bug), so we leave it nil and let restCalibrating flag it honestly. #977: the tail is ALSO gated on
-        // freshness now — a live 5.0 whose sleep never scores used to push a weeks-old Rest to the watch
-        // forever; a stale tail falls through to nil so the watch shows its honest calibrating state. Mirrors
-        // TodayView.freshRestScore.
+        // Watch explicitly labels a carried day. Every value must belong to it.
+        let day = Repository.widgetAnchor(days: model.repo.days)
         var restScore: Double?
-        if let day {
-            let restSeries = await model.repo.exploreSeries(key: "sleep_performance", source: model.deviceId)
-            let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
-            let anchorIsToday = day.day == Repository.localDayKey(now)
-            restScore = TodayView.freshRestScore(
-                todayValue: restByDay[day.day], lastDay: restSeries.last?.day,
-                lastValue: restSeries.last?.value, isTodaySelected: anchorIsToday, todayKey: day.day)
-        }
+        if let day { restScore = await model.repo.glanceRest(for: day) }
 
         // The honesty rule: a missing number that is genuinely mid-calibration is flagged so the watch
         // shows a cal marker, not a dash that looks like an outage. We treat "no number for the anchor

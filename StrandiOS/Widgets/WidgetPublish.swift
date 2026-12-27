@@ -45,8 +45,7 @@ extension WidgetSnapshot {
         if let day {
             // resolveToday only returns the local or logical day. Two days also
             // cover the long DST day before rollover without a 4,000-day read.
-            let restSeries = await model.repo.exploreSeries(key: "sleep_performance", source: "my-whoop", days: 2)
-            restScore = restSeries.last { $0.day == day.day }?.value
+            restScore = await model.repo.glanceRest(for: day)
         }
         // #313: honour the user's Effort scale at publish time. The widget extension cannot read the
         // app's plain `@AppStorage(UnitPrefs.effortScaleKey)` (it is not in the App Group), so we

@@ -190,12 +190,108 @@ final class WidgetReadingTests: XCTestCase {
         }
     }
 
+    func testDisconnectThenEmptyCompletionCanNeverRefreshThePreviousNightOrRevivePulse() throws {
+        let start = noon.addingTimeInterval(11 * 3600 + 55 * 60)
+        var snap = sample(start).recordingTrace([])
+        snap.stressDay = WidgetSnapshot.localDayNumber(start, calendar: utc)
+        snap.stressSeries = [StressPoint(ts: Int64(start.timeIntervalSince1970) - 3300, level: 1.3)]
+        let midnight = start.addingTimeInterval(5 * 60)
+        XCTAssertEqual(snap.stressTimelineDates(from: start, calendar: utc), [start, midnight])
+        XCTAssertEqual(snap.stressTimelineDates(from: midnight, calendar: utc), [midnight])
+        XCTAssertTrue(snap.stressCurve(now: midnight, calendar: utc).isEmpty)
+        // A pre-upgrade stamp from west of UTC can match the new date. Its point cannot.
+        snap.stressDay = WidgetSnapshot.localDayNumber(midnight, calendar: utc)
+        XCTAssertTrue(snap.stressCurve(now: midnight, calendar: utc).isEmpty)
+        let restart = start.addingTimeInterval(6 * 3600)
+        snap = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(snap))
+        XCTAssertNil(snap.forDisplay(at: restart, calendar: utc).recovery)
+        XCTAssertTrue(snap.stressCurve(now: restart, calendar: utc).isEmpty)
+        // A live reading returns. An empty completion, a replay or a battery update may rewrite
+        // the snapshot but cannot make yesterday's daily or hourly results current.
+        snap.connected = true
+        snap.updated = restart
+        snap.heartSampleAt = restart
+        snap.bpm = 65
+        XCTAssertEqual(snap.forDisplay(at: restart, calendar: utc).bpm, 65)
+        XCTAssertNil(snap.forDisplay(at: restart, calendar: utc).recovery)
+        snap.updated = restart.addingTimeInterval(901)
+        XCTAssertNil(snap.heartReading(at: snap.updated).bpm)
+        XCTAssertTrue(snap.stressCurve(now: snap.updated, calendar: utc).isEmpty)
+        snap.scoreDay = "2026-01-02"
+        snap.recovery = 51
+        XCTAssertEqual(snap.forDisplay(at: snap.updated, calendar: utc).recovery, 51)
+        // Rolling the clock back must not make this result visible early, or relabel a future point.
+        snap.stressDay = WidgetSnapshot.localDayNumber(snap.updated, calendar: utc)
+        snap.stressSeries = [StressPoint(ts: Int64(snap.updated.timeIntervalSince1970), level: 1.6)]
+        XCTAssertTrue(snap.stressCurve(now: restart, calendar: utc).isEmpty)
+        XCTAssertEqual(snap.stressCurve(now: snap.updated, calendar: utc).count, 1)
+    }
+
+    func testWidgetEndOfDayMatchesAndroidCalendarEvenWestOfGreenwich() throws {
+        let knownDay = 20_454 // 2026-01-01, local Gregorian day since 1970-01-01
+        for name in ["America/New_York", "America/Los_Angeles", "UTC", "Europe/Berlin", "Asia/Kathmandu"] {
+            var cal = utc
+            cal.timeZone = try XCTUnwrap(TimeZone(identifier: name))
+            let time = try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 12)))
+            XCTAssertEqual(WidgetSnapshot.localDayNumber(time, calendar: cal), knownDay, name)
+            XCTAssertEqual(StressDayCurve.localDayNumber(time, calendar: cal), knownDay, name)
+        }
+    }
+
+    // Hash complete display decisions for real local dates on both sides of clock changes.
+    // Mirror the trace in WidgetEvidenceTest.kt. Include exact boundary seconds.
+    static func overnightEvidenceTrace() -> (Int, UInt64) {
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        var count = 0
+        let dates = [1767225600, 1772928000, 1774742400, 1792886400, 1793491200, 1798675200]
+        let ages = [-1, 0, 120, 121, 900, 901, 10_801]
+        let zones = ["UTC", "America/New_York", "America/Los_Angeles", "Europe/Berlin", "Asia/Kathmandu"]
+        for name in zones {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: name)!
+            for midnight in dates {
+                for shift in [-1, 0, 3599, 7200, 10_800, 14_399, 14_400, 17_999, 18_000, 28_800, 32_400, 43_200] {
+                    let time = Date(timeIntervalSince1970: Double(midnight + shift))
+                    let local = WidgetSnapshot.localDayNumber(time, calendar: calendar)
+                    for delta in [-2, -1, 0, 1] {
+                        let day = calendar.date(byAdding: .day, value: delta, to: time)!
+                        let c = calendar.dateComponents([.year, .month, .day], from: day)
+                        let key = String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
+                        for age in ages {
+                            let at = time.addingTimeInterval(-Double(age))
+                            var snap = WidgetSnapshot(recovery: 0, bpm: 63, batteryPct: nil,
+                                                      bonded: true, updated: time)
+                            snap.scoreDay = key
+                            snap.heartSampleAt = at
+                            let read = snap.heartReading(at: time)
+                            let charge = snap.forDisplay(at: time, calendar: calendar).recovery
+                            let bits = local * 8 + (charge == 0 ? 4 : 0)
+                                + (read.bpm == 63 ? 2 : 0) + (read.stale ? 1 : 0)
+                            hash = (hash ^ UInt64(bits)) &* 1_099_511_628_211
+                            count += 1
+                        }
+                    }
+                }
+            }
+        }
+        return (count, hash)
+    }
+
+    func testOvernightEvidenceMatchesAndroidAcrossClocksAndMissingDays() {
+        let (count, hash) = Self.overnightEvidenceTrace()
+        XCTAssertEqual(count, 10_080)
+        XCTAssertEqual(hash, 4_224_523_454_139_991_909)
+    }
+
     func testUndatedWidgetUsesOnlySelectedDayAndRestFromThatDay() throws {
         let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: app.appendingPathComponent("StrandiOS/Widgets/WidgetPublish.swift"), encoding: .utf8)
         XCTAssertTrue(source.contains("Repository.resolveToday("))
         XCTAssertFalse(source.contains("restSeries.last?.value"))
-        XCTAssertTrue(source.contains("source: \"my-whoop\", days: 2"))
+        XCTAssertTrue(source.contains("model.repo.glanceRest(for: day)"))
+        let watch = try String(contentsOf: app.appendingPathComponent("Strand/Data/WatchSessionBridge.swift"), encoding: .utf8)
+        XCTAssertTrue(watch.contains("model.repo.glanceRest(for: day)"))
+        XCTAssertFalse(watch.contains("TodayView.freshRestScore("))
         XCTAssertTrue(source.contains("logicalKey == Repository.logicalDayKey(finished)"))
         XCTAssertTrue(source.contains("model.lastHeartSampleAt"))
         XCTAssertTrue(source.contains("snap.hasNewHeartPoint(after: previous)"))

@@ -237,7 +237,7 @@ final class StressTraceTests: XCTestCase {
     func testACurveScoredYesterdayIsNotDrawnToday() {
         let now = Date()
         var snap = WidgetSnapshot(recovery: nil, bpm: nil, batteryPct: nil, bonded: false, updated: now)
-        snap.stressSeries = [at(9, 1.5)]
+        snap.stressSeries = [StressPoint(ts: Int64(now.timeIntervalSince1970), level: 1.5)]
         snap.stressDay = WidgetSnapshot.localDayNumber(now) - 1
         // Nothing runs at midnight to tidy the App Group, so the staleness check has to happen where the
         // value is read. Otherwise the card shows yesterday's afternoon under today's date until the
@@ -248,7 +248,7 @@ final class StressTraceTests: XCTestCase {
     func testTodaysCurveIsDrawn() {
         let now = Date()
         var snap = WidgetSnapshot(recovery: nil, bpm: nil, batteryPct: nil, bonded: false, updated: now)
-        snap.stressSeries = [at(9, 1.5)]
+        snap.stressSeries = [StressPoint(ts: Int64(now.timeIntervalSince1970), level: 1.5)]
         snap.stressDay = WidgetSnapshot.localDayNumber(now)
         XCTAssertEqual(snap.stressCurve(now: now).count, 1)
     }

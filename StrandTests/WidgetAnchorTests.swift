@@ -2,11 +2,8 @@ import XCTest
 import WhoopStore
 @testable import Strand
 
-/// #911: the carried row used by the watch and Live Activity. Undated widgets take only the
-/// selected current row (see WidgetReadingTests). Pin the same selection as Kotlin's `widgetAnchorRow`
-/// (WidgetAnchorTest.kt) so the two platforms stay byte-for-byte in agreement: anchor on today's row when
-/// scored, else carry the freshest STRICTLY-PRIOR scored day, with the #304 pre-04:00 carve-out and the
-/// #547 future-day guard folded in.
+/// The watch labels a prior day by date. The undated Live Activity and home widgets
+/// may only show current scores. Keep the watch's dated fallbacks covered separately.
 final class WidgetAnchorTests: XCTestCase {
 
     /// A day row with an optional recovery + optional banked night, enough to exercise the resolver and
@@ -18,6 +15,55 @@ final class WidgetAnchorTests: XCTestCase {
     }
 
     // (a) today scored -> today's own row.
+    @MainActor
+    func testUndatedLiveActivityKeepsCurrentEffortWithoutBorrowingCharge() {
+        let repo = Repository(deviceId: "widget-test")
+        let now = Date(timeIntervalSince1970: 1_767_268_800)
+        let selected = Repository.logicalDayKey(now)
+        repo.days = [day("2025-12-20", recovery: 72), day(selected, recovery: nil, strain: 0)]
+        let current = repo.cachedWidgetAnchor(now: now)
+        XCTAssertEqual(current?.day, selected)
+        XCTAssertNil(current?.recovery)
+        XCTAssertEqual(current?.strain, 0)
+        XCTAssertEqual(Repository.widgetAnchor(days: repo.days, now: now)?.recovery, 72)
+    }
+
+    @MainActor
+    func testGlanceRestMatchesExploreWithinOneDayAndHonorsSourceChanges() async throws {
+        let store = try await WhoopStore.inMemory()
+        let owner = "second"
+        let others = ["my-whoop-noop", owner + "-noop", "my-whoop", owner]
+        for id in others { try await store.upsertDevice(id: id, mac: nil, name: nil) }
+        let key = "sleep_performance"
+        let now = Date()
+        let today = Repository.localDayKey(now)
+        let prior = Repository.localDayKey(now.addingTimeInterval(-172_800))
+        let current = day(today, recovery: 60)
+        let repo = Repository(deviceId: owner)
+        repo.setStoreForTesting(store)
+        _ = try await store.upsertDailyMetrics([current], deviceId: owner)
+        _ = try await store.upsertMetricSeries([MetricPoint(day: prior, key: key, value: 85)], deviceId: owner)
+        await repo.refresh()
+        let missing = await repo.glanceRest(for: current)
+        XCTAssertNil(missing)
+        for (rank, id) in others.enumerated() {
+            let v = Double(rank) * 15
+            _ = try await store.upsertMetricSeries([MetricPoint(day: today, key: key, value: v)], deviceId: id)
+            let value = await repo.glanceRest(for: current)
+            let reference = await repo.exploreSeries(key: key, source: "my-whoop", days: 3)
+            XCTAssertEqual(value, v)
+            XCTAssertEqual(value, reference.last(where: { $0.day == today })?.value)
+        }
+        XCTAssertTrue(repo.dashboardBelongsToActiveDevice)
+        _ = repo.adoptActiveDeviceId("my-whoop")
+        XCTAssertFalse(repo.dashboardBelongsToActiveDevice)
+        XCTAssertNil(repo.cachedWidgetAnchor(now: now))
+        await repo.refresh()
+        XCTAssertTrue(repo.dashboardBelongsToActiveDevice)
+        let switched = await repo.glanceRest(for: current)
+        XCTAssertEqual(switched, 30)
+    }
+
     func testTodayScored_anchorsOnTodaysRow() {
         let days = [day("2026-06-18", recovery: 72), day("2026-06-19", recovery: 55, strain: 9)]
         let anchor = Repository.widgetAnchor(days: days, logicalKey: "2026-06-19", localKey: "2026-06-19")

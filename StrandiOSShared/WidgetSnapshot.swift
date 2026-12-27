@@ -91,24 +91,26 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// age: nothing runs at midnight to tidy the App Group, so the check has to happen where the value
     /// is used. Calendar is injectable so a test can cross a rollover without waiting for one.
     public func stressCurve(now: Date = Date(), calendar: Calendar = .current) -> [StressPoint] {
-        guard let stressDay, let stressSeries,
-              stressDay == WidgetSnapshot.localDayNumber(now, calendar: calendar) else { return [] }
-        return stressSeries
+        guard updated <= now, let stressDay, let stressSeries,
+              stressDay == Self.localDayNumber(now, calendar: calendar) else { return [] }
+        // Check the actual hour starts too. Legacy snapshots west of UTC could
+        // carry tomorrow's day number, and a time zone change can split a series.
+        let lower = Int64(calendar.startOfDay(for: now).timeIntervalSince1970)
+        let upper = Int64(now.timeIntervalSince1970)
+        return stressSeries.filter { $0.ts >= lower && $0.ts <= upper }
     }
 
-    /// Days since the epoch on the LOCAL calendar, corresponding to Kotlin's
-    /// `LocalDate.toEpochDay()` built-in.
-    ///
-    /// Counted by the calendar rather than by dividing the day's start by 86 400. That arithmetic is
-    /// wrong on a DST day and measurably so: walking a year of local noons, `Europe/London` produces
-    /// ONE day whose number equals the previous day's, because its winter offset is UTC and a
-    /// 23-hour day then lands inside the same 86 400-second bucket. On that day the widget would have
-    /// read yesterday's curve as today's and drawn it, which is the one thing this number exists to
-    /// prevent. The calendar knows how long each local day actually was.
+    /// The app and the extension use the same day counter.
     public static func localDayNumber(_ date: Date, calendar: Calendar = .current) -> Int {
-        let epoch = calendar.startOfDay(for: Date(timeIntervalSince1970: 0))
-        return calendar.dateComponents([.day], from: epoch,
-                                       to: calendar.startOfDay(for: date)).day ?? 0
+        StressTrace.epochDay(at: date, calendar: calendar)
+    }
+
+    /// Schedule the disappearance of a scored curve even if the app sleeps
+    /// through midnight. The normal 30-minute fallback reload is unchanged.
+    func stressTimelineDates(from now: Date, calendar: Calendar = .current) -> [Date] {
+        guard !stressCurve(now: now, calendar: calendar).isEmpty,
+              let end = calendar.dateInterval(of: .day, for: now)?.end, end > now else { return [now] }
+        return [now, end]
     }
 
     /// App Group suite the app and widget both use. Injected from the `APP_GROUP_ID` build setting

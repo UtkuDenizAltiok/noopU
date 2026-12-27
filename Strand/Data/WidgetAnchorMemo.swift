@@ -1,10 +1,10 @@
 import Foundation
 import WhoopStore
 
-/// Memoizes `Repository.widgetAnchor` across the high-frequency live-HR path (#1051-shaped).
+/// Memoizes `Repository.resolveToday` across the high-frequency live-HR path (#1051-shaped).
 ///
 /// The Live Activity's `$heartRate` / `$connected` `onReceive` closures in `StrandiOSApp` resolve the
-/// widget anchor on EVERY live tick (~1-3 Hz). Each `widgetAnchor` call re-derives today's anchor row:
+/// widget anchor on EVERY live tick (~1-3 Hz). Each `resolveToday` call re-derives today's anchor row:
 /// two `DateFormatter` formats to build the day keys plus up to two full-history `days.last(where:)`
 /// scans that grow with years of stored rows — all on the MainActor, and BEFORE `LiveActivityController`'s
 /// own 2 s push throttle, so that throttle never saves it.
@@ -21,7 +21,7 @@ struct WidgetAnchorMemo {
     private var cached: (seq: Int, logicalKey: String, localKey: String, row: DailyMetric?)?
 
     /// Return the anchor for `(seq, logicalKey, localKey)`, recomputing via `compute` only when that key
-    /// differs from the last one. `compute` is the pure `Repository.widgetAnchor(days:logicalKey:localKey:)`.
+    /// differs from the last one. `compute` is the pure `Repository.resolveToday(days:logicalKey:localKey:)`.
     mutating func resolve(
         days: [DailyMetric],
         seq: Int,

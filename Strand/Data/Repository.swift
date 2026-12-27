@@ -591,18 +591,8 @@ final class Repository: ObservableObject {
         return days.last(where: { $0.day == logicalKey })
     }
 
-    /// #911: the carried score anchor for the watch and Live Activity. The undated iPhone widgets
-    /// use `resolveToday` directly so a previous day's Charge cannot appear as today's reading.
-    ///
-    /// It is exactly what Today does: resolve today's row (`resolveToday`, which carries the #304 pre-04:00
-    /// local-day carve-out and the #144 anti-blank guard), then use that row when it's scored, else carry
-    /// over the freshest STRICTLY-PRIOR scored day for the recovery-derived fields. Anchoring on today's
-    /// row (not "the newest row with any recovery score") is what fixes the rollover drift: the new logical
-    /// day exists but isn't scored yet, and the old `days.last(where: recovery != nil)` still pointed at
-    /// yesterday's scored row, so the wrist and Live Activity showed the older day while Today had moved
-    /// on. The `$0.day < carriedKey` bound (`carriedKey` = today's own key) mirrors
-    /// `TodayView.lastScoredRecoveryDay` + its #547 future-day guard, so a stale or stray future-dated
-    /// scored row can never re-surface AS today.
+    /// Only the watch labels a carried score by date. Keep its three scores on
+    /// one day, never later than the row Today selected (including pre-04:00).
     nonisolated static func widgetAnchor(days: [DailyMetric], logicalKey: String, localKey: String) -> DailyMetric? {
         let todayRow = resolveToday(days: days, logicalKey: logicalKey, localKey: localKey)
         if todayRow?.recovery != nil { return todayRow }
@@ -610,12 +600,7 @@ final class Repository: ObservableObject {
         return days.last(where: { $0.recovery != nil && $0.day < carriedKey })
     }
 
-    /// Live-clock convenience over the pure `widgetAnchor`: resolves the anchor for `now` (defaults to the
-    /// current instant) so every surface's call site reads as one line and can never partially re-derive
-    /// the keys and drift. Inherits `Repository`'s MainActor isolation (like the `today` computed var)
-    /// because it reads the MainActor-isolated `logicalDayKey` / `localDayKey`; every caller (the watch
-    /// snapshot build and the Live Activity onReceive closures) already runs on the
-    /// MainActor. Tests call the pure 3-arg overload above instead.
+    /// Live-clock convenience for the dated watch snapshot.
     static func widgetAnchor(days: [DailyMetric], now: Date = Date()) -> DailyMetric? {
         widgetAnchor(days: days, logicalKey: logicalDayKey(now), localKey: localDayKey(now))
     }
@@ -624,17 +609,16 @@ final class Repository: ObservableObject {
     /// bookkeeping, never drives the UI (like `todayHistoryWideLoadedSeq`).
     private var widgetAnchorMemo = WidgetAnchorMemo()
 
-    /// Memoized `widgetAnchor(days: self.days)` for the Live Activity's ~1-3 Hz `onReceive` closures, which
-    /// otherwise re-derive the anchor (two `DateFormatter` formats + up to two full-history scans) on every
-    /// live-HR tick. Recomputes only when `days` changes (`refreshSeq`) or the day rolls — byte-identical to
-    /// the static overload. Call THIS from the per-tick live surfaces; tests use the pure 3-arg overload.
+    /// The Live Activity has no date label. Memoize the same current-day
+    /// selection as the home widgets even if only Effort is available.
     func cachedWidgetAnchor(now: Date = Date()) -> DailyMetric? {
-        widgetAnchorMemo.resolve(
+        guard dashboardBelongsToActiveDevice else { return nil }
+        return widgetAnchorMemo.resolve(
             days: days,
             seq: refreshSeq,
             logicalKey: Self.logicalDayKey(now),
             localKey: Self.localDayKey(now)
-        ) { Repository.widgetAnchor(days: $0, logicalKey: $1, localKey: $2) }
+        ) { Repository.resolveToday(days: $0, logicalKey: $1, localKey: $2) }
     }
 
     /// The recovery-INDEPENDENT overnight-vitals carry (the durable fix for the v8 Today rollover blank):
@@ -878,6 +862,8 @@ final class Repository: ObservableObject {
     private var refreshGen = 0
     private var dashboardOwner: String?
     private var dashboardRows: [MetricPoint] = []
+    // Demo data can be supplied before the first store-backed refresh.
+    var dashboardBelongsToActiveDevice: Bool { dashboardOwner == nil || dashboardOwner == deviceId }
     var dashboardReadings: [MetricPoint] { dashboardOwner == deviceId ? dashboardRows : [] }
     var storedDailyStress: [(day: String, value: Double)] {
         dashboardReadings.filter { $0.key == "stress" }.map { ($0.day, $0.value) }
@@ -2538,6 +2524,23 @@ final class Repository: ObservableObject {
     /// descriptor is `my-whoop`, so the delegating path is unreachable for it — but a guard that is
     /// correct only because of a fact in another file is how this bug happened in the first place.
     /// `series(day:value:)` is ordered ascending by day, which `dominantKind` relies on.
+    /// Same precedence as Explore, bounded to the single day a glance labels.
+    /// Avoid rebuilding and sorting years of Rest data to read one value.
+    func glanceRest(for row: DailyMetric) async -> Double? {
+        let owner = deviceId
+        let sources = importedReadIds + computedReadIds
+        let key = "sleep_performance"
+        if let store = await ensureStore() {
+            for id in sources {
+                let points = try? await store.metricSeries(deviceId: id, key: key, from: row.day, to: row.day)
+                guard owner == deviceId, !Task.isCancelled else { return nil }
+                if let point = points?.last { return point.value }
+            }
+        }
+        guard owner == deviceId, !Task.isCancelled else { return nil }
+        return Self.dailyColumn(key: key, day: row)
+    }
+
     private static func oneSkinTempScale(
         key: String,
         _ series: [(day: String, value: Double)]

@@ -29,15 +29,11 @@ struct StressProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StressEntry>) -> Void) {
-        let entry = StressEntry(date: Date(), snap: WidgetSnapshot.load())
-        // Half an hour, where the heart-rate widget takes fifteen minutes. This curve gains at most one
-        // point an hour, so a tighter net would spend budget on entries identical to the one before it.
-        // The app reloads timelines when it scores an hour, so this is only the safety net for when it
-        // is not running — and it also carries the card across midnight, when the day number changes and
-        // yesterday's curve stops being drawn.
-        let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date())
-            ?? Date().addingTimeInterval(1_800)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        let now = Date()
+        let snap = WidgetSnapshot.load()
+        let dates = snap?.stressTimelineDates(from: now) ?? [now]
+        let entries = dates.map { StressEntry(date: $0, snap: snap) }
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(1_800))))
     }
 }
 

@@ -43,6 +43,14 @@ public struct StressPoint: Codable, Equatable, Sendable {
 /// and carries `[StressPoint]` directly. Nor does the bitmap sizing, for the reason `HrTrace` gives:
 /// WidgetKit strokes a vector and has no payload budget to fit inside.
 public enum StressTrace {
+    /// Local Gregorian day, matching LocalDate.toEpochDay(). Move this instant to its
+    /// local wall clock before counting days. An epoch instant in a negative offset
+    /// otherwise starts on December 31. The offset can change within a day.
+    static func epochDay(at date: Date, calendar: Calendar) -> Int {
+        let wall = date.timeIntervalSince1970 + Double(calendar.timeZone.secondsFromGMT(for: date))
+        return Int(floor(wall / 86_400))
+    }
+
 
     /// Top of the scored range, the same 0-3 scale the gauge and the screen use.
     public static let domainMax: Double = 3.0
