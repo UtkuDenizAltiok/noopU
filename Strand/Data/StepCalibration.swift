@@ -68,14 +68,23 @@ enum StepCalibration {
     /// The divisor from paired windows, or nil when there is not enough walking, the ratio is implausible, or the
     /// windows disagree. Median and quartiles by nearest rank on the sorted ratios.
     static func calibrate(_ pairs: [Pair], now: Int) -> Result? {
-        let used = pairs.filter(qualifies)
+        let used = pairs.filter(qualifies).sorted { $0.start < $1.start }
+        guard used.count >= minWindows else { return nil }
+        var steps = 0
+        var next = Int.min
+        for pair in used {
+            // A repeated or overlapping walk cannot provide independent evidence.
+            guard pair.start >= next, pair.start <= Int.max - windowSeconds,
+                  steps <= Int.max - pair.phoneSteps else { return nil }
+            next = pair.start + windowSeconds
+            steps += pair.phoneSteps
+        }
         let ratios = used.map { Double($0.strapTicks) / Double($0.phoneSteps) }.sorted()
-        guard ratios.count >= minWindows else { return nil }
         func rank(_ q: Double) -> Double { ratios[min(ratios.count - 1, Int((q * Double(ratios.count - 1)).rounded()))] }
         let median = rank(0.5)
         guard ratioBounds.contains(median), (rank(0.75) - rank(0.25)) / median <= maxRelativeSpread else { return nil }
         return Result(ticksPerStep: (median * 100).rounded() / 100, windows: ratios.count,
-                      phoneSteps: used.reduce(0) { $0 + $1.phoneSteps }, at: now)
+                      phoneSteps: steps, at: now)
     }
 
     /// Freeze the active strap's progress once per run. Later samples may arrive during the phone queries.
@@ -166,13 +175,12 @@ enum StepCalibration {
     }
 
     /// Attribute an old, unlabelled fit only if the stored pairs reproduce it and a single
-    /// registered source reproduces all eight counter deltas. Unknown/manual values stay put.
+    /// registered source reproduces every qualifying counter delta. Unknown/manual values stay put.
     static func legacyOwner(_ result: Result, pairs: [Pair], manual: Double, candidates: [String],
                             read: (String, Int) async throws -> [StepSample]) async throws -> String? {
         guard result.ticksPerStep == manual, manual != 1,
               calibrate(pairs, now: result.at) == result else { return nil }
-        let proof = pairs.filter(qualifies).suffix(minWindows)
-        guard Set(proof.map(\.start)).count == minWindows else { return nil }
+        let proof = pairs.filter(qualifies).reversed()
         var matched: String?
         candidate: for id in Set(candidates) {
             for pair in proof {
@@ -266,7 +274,7 @@ enum StepCalibration {
            let owner = try? await legacyOwner(result, pairs: windows, manual: manual,
                candidates: devices.map(\.id) + [id, Repository.whoopSource], read: { source, start in
                    try await store.stepSamples(deviceId: source, from: start, to: start + windowSeconds,
-                                               limit: windowSeconds + 1)
+                                               limit: windowSeconds + 2)
                }) {
             guard isEnabled, !Task.isCancelled, repo.deviceId == id, profile.stepTicksPerStep == manual else { return nil }
             history.entries[owner] = Entry(lastRun: result.at, result: result, divisor: result.ticksPerStep)
@@ -297,9 +305,11 @@ enum StepCalibration {
                   hourSteps >= minPhoneSteps else { continue }
             for start in starts {
                 let end = start + windowSeconds
-                guard let phone = await WorkoutPedometer.steps(fromSec: start, toSec: end),
-                      phone >= minPhoneSteps else { continue }
-                guard let samples = try? await store.stepSamples(deviceId: id, from: start, to: end, limit: 200_000)
+                // When only one window has synced, the coarse query already covered this exact range.
+                let count = starts.count == 1 ? hourSteps : await WorkoutPedometer.steps(fromSec: start, toSec: end)
+                guard let phone = count, phone >= minPhoneSteps else { continue }
+                guard let samples = try? await store.stepSamples(deviceId: id, from: start, to: end,
+                                                                 limit: windowSeconds + 2)
                 else { return nil }
                 guard let ticks = pairedTicks(samples, start: start) else { continue }
                 pairs.append(Pair(start: start, phoneSteps: phone, strapTicks: ticks))

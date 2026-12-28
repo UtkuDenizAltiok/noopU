@@ -63,6 +63,24 @@ final class StepCalibrationTests: XCTestCase {
         XCTAssertNil(manual)
     }
 
+    func testWalkingEvidenceMustBeIndependentAndReproduceTheWholeFit() async throws {
+        let pairs = (0..<9).map { calPair(800, 1000, $0) }
+        let first = pairs[0]
+        XCTAssertNil(StepCalibration.calibrate(Array(repeating: first, count: 8), now: 0))
+        let overlap = StepCalibration.Pair(start: first.start + 899, phoneSteps: 800, strapTicks: 1000)
+        XCTAssertNil(StepCalibration.calibrate(pairs + [overlap], now: 0))
+        let huge = StepCalibration.Pair(start: Int.max, phoneSteps: 800, strapTicks: 1000)
+        XCTAssertNil(StepCalibration.calibrate(pairs + [huge], now: 0))
+        let fit = try XCTUnwrap(StepCalibration.calibrate(pairs.reversed(), now: 0))
+        XCTAssertEqual(fit.windows, 9)
+        XCTAssertEqual(fit.phoneSteps, 7200)
+        let owner = try await StepCalibration.legacyOwner(fit, pairs: pairs, manual: 1.25,
+                                                         candidates: ["other"]) { _, start in
+            start == first.start ? [] : self.walk(start: start)
+        }
+        XCTAssertNil(owner, "The last eight walks alone do not account for a nine-walk fit.")
+    }
+
     func testRequireEverySecondForCalibrationButKeepOrdinarySteps() {
         let start = 1_800_000_000
         let full = walk(start: start)
