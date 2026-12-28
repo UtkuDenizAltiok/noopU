@@ -126,23 +126,28 @@ public enum HRVAnalyzer {
         guard nn.count > ectopicWindowRadius else { return nn }
         var kept: [Double] = []
         kept.reserveCapacity(nn.count)
-        var neighbours: [Double] = []
-        neighbours.reserveCapacity(2 * ectopicWindowRadius)
-        for i in 0..<nn.count {
-            let lo = max(0, i - ectopicWindowRadius)
-            let hi = min(nn.count - 1, i + ectopicWindowRadius)
-            neighbours.removeAll(keepingCapacity: true)
-            for j in lo...hi where j != i { neighbours.append(nn[j]) }
-            guard neighbours.count >= 2 else { kept.append(nn[i]); continue }
-            let med = median(neighbours)
-            if med <= 0 { kept.append(nn[i]); continue }
-            let deviation = abs(nn[i] - med) / med
-            if deviation <= ectopicThreshold {
-                kept.append(nn[i])
-            }
-            // else: drop this beat as ectopic.
-        }
+        for i in nn.indices where keepsInterval(nn, at: i) { kept.append(nn[i]) }
         return kept
+    }
+
+    /// The two middle values are the larger pair minimum and smaller pair maximum,
+    /// in either order. The usual interior case needs no copy or sort.
+    /// Kotlin twin: `HrvAnalyzer.keepsInterval`.
+    private static func keepsInterval(_ values: [Double], at i: Int) -> Bool {
+        let middle: Double
+        if ectopicWindowRadius == 2, i >= 2, i + 2 < values.count,
+           values[i-2].isFinite, values[i-1].isFinite, values[i+1].isFinite, values[i+2].isFinite {
+            let a = values[i-2], b = values[i-1], c = values[i+1], d = values[i+2]
+            middle = (max(min(a, b), min(c, d)) + min(max(a, b), max(c, d))) / 2
+        } else {
+            let lo = max(0, i - ectopicWindowRadius)
+            let hi = min(values.count - 1, i + ectopicWindowRadius)
+            guard hi - lo >= 2 else { return true }
+            var neighbours = [Double]()
+            for j in lo...hi where j != i { neighbours.append(values[j]) }
+            middle = median(neighbours)
+        }
+        return middle <= 0 || abs(values[i] - middle) / middle <= ectopicThreshold
     }
 
     /// Full clean: range filter → ectopic rejection. Returns the clean NN series.
@@ -186,39 +191,20 @@ public enum HRVAnalyzer {
             let v = value(i)
             if v >= rrMinMs && v <= rrMaxMs { rangedIdx.append(i); rangedVal.append(v) }
         }
-        // Pass 2: Malik ectopic rejection over the range-filtered values, mirroring `rejectEctopic`
-        // (same windows, same median, same threshold) so the kept values match `cleanRR` exactly, while
-        // carrying each survivor's original index forward.
-        var keptOrig: [Int] = []; keptOrig.reserveCapacity(rangedVal.count)
+        // Keep adjacency in the original stream, even after several rejections.
         var keptVal: [Double] = []; keptVal.reserveCapacity(rangedVal.count)
-        if rangedVal.count <= ectopicWindowRadius {
-            // rejectEctopic returns the input unchanged for a series this short.
-            for k in 0..<rangedVal.count { keptOrig.append(rangedIdx[k]); keptVal.append(rangedVal[k]) }
-        } else {
-            var neighbours: [Double] = []
-            neighbours.reserveCapacity(2 * ectopicWindowRadius)
-            for i in 0..<rangedVal.count {
-                let lo = max(0, i - ectopicWindowRadius)
-                let hi = min(rangedVal.count - 1, i + ectopicWindowRadius)
-                neighbours.removeAll(keepingCapacity: true)
-                for j in lo...hi where j != i { neighbours.append(rangedVal[j]) }
-                let keep: Bool
-                if neighbours.count < 2 {
-                    keep = true
-                } else {
-                    let med = median(neighbours)
-                    keep = med <= 0 ? true : abs(rangedVal[i] - med) / med <= ectopicThreshold
-                }
-                if keep { keptOrig.append(rangedIdx[i]); keptVal.append(rangedVal[i]) }
+        var contiguous: [Bool] = []; contiguous.reserveCapacity(rangedVal.count)
+        var previous: Int?
+        for i in rangedVal.indices where keepsInterval(rangedVal, at: i) {
+            let n = rangedIdx[i]
+            keptVal.append(rangedVal[i])
+            if let previous, n == previous + 1 {
+                let (gap, overflow) = seconds(n).subtractingReportingOverflow(seconds(previous))
+                contiguous.append(!overflow && (0...5).contains(gap))
+            } else {
+                contiguous.append(false)
             }
-        }
-        // A survivor is contiguous with its predecessor only when their ORIGINAL indices are adjacent.
-        var contiguous: [Bool] = []; contiguous.reserveCapacity(keptVal.count)
-        for i in keptVal.indices {
-            let n = keptOrig[i]
-            guard i > 0, n == keptOrig[i - 1] + 1 else { contiguous.append(false); continue }
-            let (gap, overflow) = seconds(n).subtractingReportingOverflow(seconds(n - 1))
-            contiguous.append(!overflow && (0...5).contains(gap))
+            previous = n
         }
         return CleanSeries(nn: keptVal, contiguous: contiguous)
     }

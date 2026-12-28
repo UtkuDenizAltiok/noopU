@@ -54,6 +54,30 @@ final class HRVCleaningPreservationTests: XCTestCase {
         return fixtures
     }
 
+    func testFiveIntervalGridPreservesBoundariesAndAllOrderings() {
+        let grid = [299.0, 300, 640, 799.5, 800, 960, 960.0000000000001, 2000, 2001]
+        var hash: UInt64 = 14695981039346656037
+        func add(_ n: UInt64) { hash = (hash ^ n) &* 1099511628211 }
+        for code in 0..<59049 {
+            var n = code
+            let values = (0..<5).map { _ -> Double in
+                defer { n /= grid.count }
+                return grid[n % grid.count]
+            }
+            let clean = HRVAnalyzer.cleanRRGapAware(values)
+            guard HRVAnalyzer.cleanRR(values) == clean.nn else {
+                XCTFail("Cleaner disagreement at \(code)")
+                return
+            }
+            add(UInt64(clean.nn.count))
+            for (ms, adjacent) in zip(clean.nn, clean.contiguous) {
+                add(ms.bitPattern)
+                add(adjacent ? 1 : 0)
+            }
+        }
+        XCTAssertEqual("59049 " + String(hash, radix: 16), "59049 fc6391cd94e61805")
+    }
+
     func testCleanRRPreservesOriginalBits() {
         let expected = originalOracle.split(separator: "\n").map { $0.split(separator: "|") }
         let fixtures = cleaningOracleFixtures

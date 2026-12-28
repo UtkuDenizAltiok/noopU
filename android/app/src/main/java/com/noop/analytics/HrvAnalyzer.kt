@@ -180,30 +180,26 @@ object HrvAnalyzer {
     fun rejectEctopic(nn: List<Double>): List<Double> {
         if (nn.size <= ECTOPIC_WINDOW_RADIUS) return nn
         val kept = ArrayList<Double>(nn.size)
-        val neighbours = ArrayList<Double>(2 * ECTOPIC_WINDOW_RADIUS)
-        for (i in nn.indices) {
-            val lo = maxOf(0, i - ECTOPIC_WINDOW_RADIUS)
-            val hi = minOf(nn.size - 1, i + ECTOPIC_WINDOW_RADIUS)
-            neighbours.clear()
-            for (j in lo..hi) {
-                if (j != i) neighbours.add(nn[j])
-            }
-            if (neighbours.size < 2) {
-                kept.add(nn[i])
-                continue
-            }
-            val med = median(neighbours)
-            if (med <= 0) {
-                kept.add(nn[i])
-                continue
-            }
-            val deviation = abs(nn[i] - med) / med
-            if (deviation <= ECTOPIC_THRESHOLD) {
-                kept.add(nn[i])
-            }
-            // else: drop this beat as ectopic.
-        }
+        for (i in nn.indices) if (keepsInterval(nn, i)) kept.add(nn[i])
         return kept
+    }
+
+    // Same four-neighbour median as HRVAnalyzer.keepsInterval, without a sorted copy per beat.
+    private fun keepsInterval(values: List<Double>, i: Int): Boolean {
+        val middle: Double
+        if (ECTOPIC_WINDOW_RADIUS == 2 && i >= 2 && i + 2 < values.size &&
+            values[i-2].isFinite() && values[i-1].isFinite() && values[i+1].isFinite() && values[i+2].isFinite()) {
+            val a = values[i-2]; val b = values[i-1]; val c = values[i+1]; val d = values[i+2]
+            middle = (maxOf(minOf(a, b), minOf(c, d)) + minOf(maxOf(a, b), maxOf(c, d))) / 2.0
+        } else {
+            val lo = maxOf(0, i - ECTOPIC_WINDOW_RADIUS)
+            val hi = minOf(values.size - 1, i + ECTOPIC_WINDOW_RADIUS)
+            if (hi - lo < 2) return true
+            val neighbours = ArrayList<Double>(hi - lo)
+            for (j in lo..hi) if (j != i) neighbours.add(values[j])
+            middle = median(neighbours)
+        }
+        return middle <= 0 || abs(values[i] - middle) / middle <= ECTOPIC_THRESHOLD
     }
 
     /** Full clean: range filter → ectopic rejection. Returns the clean NN series. */
@@ -242,37 +238,17 @@ object HrvAnalyzer {
             val v = value(i)
             if (v >= RR_MIN_MS && v <= RR_MAX_MS) { rangedIdx.add(i); rangedVal.add(v) }
         }
-        // Pass 2: Malik ectopic rejection over the range-filtered values, mirroring [rejectEctopic]
-        // (same windows, same median, same threshold) so the kept values match cleanRR exactly, while
-        // carrying each survivor's original index forward.
-        val keptOrig = ArrayList<Int>(rangedVal.size)
+        // Preserve the original index across gaps. Store only the last survivor.
         val keptVal = ArrayList<Double>(rangedVal.size)
-        if (rangedVal.size <= ECTOPIC_WINDOW_RADIUS) {
-            // rejectEctopic returns the input unchanged for a series this short.
-            for (k in rangedVal.indices) { keptOrig.add(rangedIdx[k]); keptVal.add(rangedVal[k]) }
-        } else {
-            val neighbours = ArrayList<Double>(2 * ECTOPIC_WINDOW_RADIUS)
-            for (i in rangedVal.indices) {
-                val lo = maxOf(0, i - ECTOPIC_WINDOW_RADIUS)
-                val hi = minOf(rangedVal.size - 1, i + ECTOPIC_WINDOW_RADIUS)
-                neighbours.clear()
-                for (j in lo..hi) if (j != i) neighbours.add(rangedVal[j])
-                val keep = when {
-                    neighbours.size < 2 -> true
-                    else -> {
-                        val med = median(neighbours)
-                        if (med <= 0) true else abs(rangedVal[i] - med) / med <= ECTOPIC_THRESHOLD
-                    }
-                }
-                if (keep) { keptOrig.add(rangedIdx[i]); keptVal.add(rangedVal[i]) }
-            }
-        }
-        // A survivor is contiguous with its predecessor only when their ORIGINAL indices are adjacent.
-        val contiguous = ArrayList<Boolean>(keptVal.size)
-        for (i in keptVal.indices) {
-            val n = keptOrig[i]
-            val adjacent = i > 0 && n == keptOrig[i - 1] + 1
-            contiguous.add(adjacent && seconds(n) >= seconds(n - 1) && seconds(n) - seconds(n - 1) in 0L..5L)
+        val contiguous = ArrayList<Boolean>(rangedVal.size)
+        var previous = -1
+        for (i in rangedVal.indices) {
+            if (!keepsInterval(rangedVal, i)) continue
+            val n = rangedIdx[i]
+            keptVal.add(rangedVal[i])
+            val adjacent = previous >= 0 && n == previous + 1
+            contiguous.add(adjacent && seconds(n) >= seconds(previous) && seconds(n) - seconds(previous) in 0L..5L)
+            previous = n
         }
         return CleanSeries(keptVal, contiguous)
     }

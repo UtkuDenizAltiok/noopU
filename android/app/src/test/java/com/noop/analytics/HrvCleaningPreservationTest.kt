@@ -58,6 +58,30 @@ class HrvCleaningPreservationTest {
         return fixtures
     }
 
+    // Optimized Swift 449 oracle, covering all 9^5 orderings before the fast path.
+    @Test
+    fun fiveIntervalGridPreservesBoundariesAndAllOrderings() {
+        val grid = doubleArrayOf(299.0, 300.0, 640.0, 799.5, 800.0, 960.0, 960.0000000000001, 2000.0, 2001.0)
+        var hash = 14695981039346656037uL
+        fun add(n: ULong) { hash = (hash xor n) * 1099511628211uL }
+        for (code in 0 until 59049) {
+            var n = code
+            val values = List(5) {
+                val v = grid[n % grid.size]
+                n /= grid.size
+                v
+            }
+            val clean = HrvAnalyzer.cleanRRGapAware(values)
+            assertEquals(HrvAnalyzer.cleanRR(values), clean.nn)
+            add(clean.nn.size.toULong())
+            for (i in clean.nn.indices) {
+                add(clean.nn[i].toRawBits().toULong())
+                add(if (clean.contiguous[i]) 1uL else 0uL)
+            }
+        }
+        assertEquals("59049 fc6391cd94e61805", "59049 " + hash.toString(16))
+    }
+
     @Test
     fun cleanRRPreservesOriginalBits() {
         val expected = originalOracle.lines().map { it.split("|") }
