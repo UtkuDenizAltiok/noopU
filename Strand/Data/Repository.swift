@@ -1408,7 +1408,7 @@ final class Repository: ObservableObject {
     /// hiding the day's extra blocks. Imported blocks still win on any day they cover (matching
     /// the dashboard's imported-wins merge); computed blocks fill days with no import.
     /// Oldest→newest by onset.
-    func allSleepSessions(days: Int = 4000) async -> [CachedSleepSession] {
+    func allSleepSessions(days: Int = 4000, completedBy: Int? = nil) async -> [CachedSleepSession] {
         guard let store = await ensureStore() else { return [] }
         let now = Int(Date().timeIntervalSince1970)
         let lo = now - days * 86_400, hi = now + 86_400
@@ -1417,11 +1417,24 @@ final class Repository: ObservableObject {
         // UNION the active strap + canonical (imported) and their computed siblings, keeping ALL blocks (not
         // one per day, this view expands split sleeps), but collapsing a night recorded under BOTH union
         // ids even when the recorded bounds differ slightly.
-        let imported = Self.dedupBlocks(await unionRawSleepBlocks(store: store, ids: rawIds, from: lo, to: hi))
-        let computed = Self.dedupBlocks(await unionRawSleepBlocks(store: store, ids: rawComputedIds, from: lo, to: hi))
-        let cal = Calendar.current
-        func endDay(_ s: CachedSleepSession) -> Date {
-            cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(s.endTs)))
+        let imported = await unionRawSleepBlocks(store: store, ids: rawIds, from: lo, to: hi)
+        let computed = await unionRawSleepBlocks(store: store, ids: rawComputedIds, from: lo, to: hi)
+        return Self.resolvedSleepBlocks(imported: imported, computed: computed, completedBy: completedBy)
+    }
+
+    /// The morning diary needs completed blocks. Apply its cutoff before choosing the source
+    /// so a future import cannot take precedence over a recorded morning.
+    nonisolated static func resolvedSleepBlocks(imported raw: [CachedSleepSession], computed local: [CachedSleepSession],
+                                                completedBy: Int?, calendar: Calendar = .current) -> [CachedSleepSession] {
+        let eligible: ([CachedSleepSession]) -> [CachedSleepSession] = { rows in
+            guard let completedBy else { return Self.dedupBlocks(rows) }
+            return Self.dedupBlocks(rows.filter { $0.effectiveStartTs >= 0 &&
+                $0.endTs > $0.effectiveStartTs && $0.endTs <= completedBy })
+        }
+        let imported = eligible(raw)
+        let computed = eligible(local)
+        let endDay: (CachedSleepSession) -> Date = {
+            calendar.startOfDay(for: Date(timeIntervalSince1970: TimeInterval($0.endTs)))
         }
         var importedDays = Set<Date>()
         for s in imported { importedDays.insert(endDay(s)) }

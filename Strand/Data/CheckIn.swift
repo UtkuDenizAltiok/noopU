@@ -106,27 +106,28 @@ enum CheckIn {
     /// measure the detection's error from the backup.
     static let sleepTimesQuestion = "Check-in: sleep times right (1/0)"
 
-    /// Last night for a morning: the most recent night that ended within the 18 hours before `now` and not
-    /// after it, its fragments bridged into one night the way the Sleep tab bridges them (a brief wake in the
-    /// night, up to an hour, or 90 minutes overnight, keeps one night: `SleepStageTotals.bridgedNightGroups`),
-    /// spanning at least `minimumNightMinutes`. Its times come from `SleepClockTimes`, so the question asks
-    /// about the same "fell asleep" and "woke" the Sleep tab shows. Nil when there is none: the question is
-    /// then left out rather than asked about a night NOOP did not see.
+    /// Keep the same groups for both the question and its usual-wake schedule.
+    /// Count recorded blocks only. A bridged gap supplies no evidence of sleep.
+    private static func nights(_ sessions: [CachedSleepSession], offsetSec: Int) -> [[CachedSleepSession]] {
+        var seen = Set<Int>()
+        let valid = sessions.filter {
+            $0.effectiveStartTs >= 0 && $0.endTs > $0.effectiveStartTs && seen.insert($0.startTs).inserted
+        }
+        let blocks = valid.map { SleepStageTotals.NightBlock(start: $0.effectiveStartTs, end: $0.endTs) }
+        return SleepStageTotals.bridgedNightGroups(blocks, offsetSec: offsetSec).compactMap { group in
+            guard group.indices.reduce(0, { $0 + blocks[$1].durationS }) >= minimumNightMinutes * 60 else { return nil }
+            return group.indices.map { valid[$0] }.sorted { $0.effectiveStartTs < $1.effectiveStartTs }
+        }
+    }
+
+    /// Use the same displayed times as Sleep. Keep early fragments of a long night
+    /// even if only its final block ended within the last 18 hours.
     static func lastNight(_ sessions: [CachedSleepSession], now: Date,
                           offsetSec: Int) -> (blocks: [CachedSleepSession], times: SleepClockTimes.Times)? {
         let nowTs = Int(now.timeIntervalSince1970)
-        var seen = Set<Int>()
-        let recent = sessions
-            .filter { $0.endTs <= nowTs && $0.endTs >= nowTs - 18 * 3600 && seen.insert($0.startTs).inserted }
-        let groups = SleepStageTotals.bridgedNightGroups(
-            recent.map { SleepStageTotals.NightBlock(start: $0.effectiveStartTs, end: $0.endTs) }, offsetSec: offsetSec)
-        let nights = groups.map { group in group.indices.map { recent[$0] }.sorted { $0.effectiveStartTs < $1.effectiveStartTs } }
-            .filter { blocks in
-                let start = blocks.map(\.effectiveStartTs).min() ?? 0, end = blocks.map(\.endTs).max() ?? 0
-                return end - start >= minimumNightMinutes * 60
-            }
-        guard let last = nights.max(by: { ($0.map(\.endTs).max() ?? 0) < ($1.map(\.endTs).max() ?? 0) }),
-              let times = SleepClockTimes.of(last) else { return nil }
+        let groups = nights(sessions.filter { $0.endTs <= nowTs }, offsetSec: offsetSec)
+        guard let last = groups.max(by: { ($0.last?.endTs ?? 0) < ($1.last?.endTs ?? 0) }),
+              let times = SleepClockTimes.of(last), times.woke >= nowTs - 18 * 3600 else { return nil }
         return (last, times)
     }
 
@@ -137,15 +138,8 @@ enum CheckIn {
     /// each bridged night of at least `minimumNightMinutes` whose wake falls between 03:00 and 14:00.
     static func wakeMinutes(_ sessions: [CachedSleepSession], offsetSec: Int,
                             calendar: Calendar = .current) -> [Int] {
-        var seen = Set<Int>()
-        let unique = sessions.filter { seen.insert($0.startTs).inserted }
-        let groups = SleepStageTotals.bridgedNightGroups(
-            unique.map { SleepStageTotals.NightBlock(start: $0.effectiveStartTs, end: $0.endTs) }, offsetSec: offsetSec)
-        return groups.compactMap { group -> Int? in
-            let blocks = group.indices.map { unique[$0] }
-            guard let times = SleepClockTimes.of(blocks), times.up - times.inBed >= minimumNightMinutes * 60 else {
-                return nil
-            }
+        nights(sessions, offsetSec: offsetSec).compactMap { blocks -> Int? in
+            guard let times = SleepClockTimes.of(blocks) else { return nil }
             let parts = calendar.dateComponents([.hour, .minute],
                                                 from: Date(timeIntervalSince1970: TimeInterval(times.woke)))
             guard let hour = parts.hour, let minute = parts.minute, (3..<14).contains(hour) else { return nil }
@@ -176,17 +170,31 @@ enum CheckIn {
         let bedEstimate: Int?
         let upEstimate: Int?
 
+        // Older notes decode without this field and stay out of build-specific comparisons.
+        var build: Int? = nil
+
+        static let prefix = "NOOP check-in v1 "
+
         func checked(shown: Evidence, saved: Evidence) -> Self {
-            guard shown != saved else { return self }
-            return Self(capturedAt: capturedAt, manual: manual, updating: true,
-                        charge: nil, rest: nil, stress: nil,
+            let unstable = updating || shown != saved
+            let valid: (Double?, Double) -> Double? = { value, high in
+                guard !unstable, let value, value.isFinite, (0...high).contains(value) else { return nil }
+                return value
+            }
+            return Self(capturedAt: capturedAt, manual: manual, updating: unstable,
+                        charge: valid(charge, 100), rest: valid(rest, 100), stress: valid(stress, 3),
                         shownStart: shownStart, shownEnd: shownEnd, timing: timing,
-                        bedEstimate: bedEstimate, upEstimate: upEstimate)
+                        bedEstimate: bedEstimate, upEstimate: upEstimate, build: build)
+        }
+
+        static func read(_ note: String?) -> Self? {
+            guard let note, note.hasPrefix(prefix) else { return nil }
+            return try? JSONDecoder().decode(Self.self, from: Data(note.dropFirst(prefix.count).utf8))
         }
 
         var note: String? {
             guard let data = try? JSONEncoder().encode(self) else { return nil }
-            return "NOOP check-in v1 " + String(decoding: data, as: UTF8.self)
+            return Self.prefix + String(decoding: data, as: UTF8.self)
         }
     }
 
@@ -206,11 +214,12 @@ enum CheckIn {
 
     /// One transaction keeps each set of answers and the score context together, even across a sync.
     static func entries(day: String, answers: [Item: Int], snapshot: Snapshot) -> [JournalEntry] {
+        guard let note = snapshot.note else { return [] }
         var rows: [JournalEntry] = []
         for item in Item.allCases {
             guard let value = answers[item], value == unsure || scale.contains(value) else { return [] }
             rows.append(JournalEntry(day: day, question: item.journalQuestion, answeredYes: true,
-                                     notes: item == .rested ? snapshot.note : nil, numericValue: value == unsure ? nil : Double(value)))
+                                     notes: item == .rested ? note : nil, numericValue: value == unsure ? nil : Double(value)))
         }
         if let timing = snapshot.timing, snapshot.shownStart != nil, snapshot.shownEnd != nil {
             rows.append(JournalEntry(day: day, question: sleepTimesQuestion, answeredYes: true,

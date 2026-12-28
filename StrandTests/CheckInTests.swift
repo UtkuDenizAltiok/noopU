@@ -98,6 +98,33 @@ final class CheckInTests: XCTestCase {
         XCTAssertEqual(CheckIn.lastNight([edited], now: now, offsetSec: 0)?.times.fellAsleep, t - 24_000)
     }
 
+    func testCompletedSleepIsResolvedByWakeDayBeforeShowingTheDiary() {
+        let t = 1_800_000_000
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let block: (Int, Int) -> CachedSleepSession = { start, end in
+            CachedSleepSession(startTs: t + start, endTs: t + end, efficiency: nil, restingHr: nil,
+                               avgHrv: nil, stagesJSON: nil)
+        }
+        let older = block(-110000, -86400)
+        let current = block(-24000, 0)
+        let imported = block(-25000, -60)
+        let future = block(-22000, 60)
+        let invalid = block(0, -180)
+        let mixed = Repository.resolvedSleepBlocks(imported: [future, invalid, older],
+            computed: [current, current], completedBy: t, calendar: utc)
+        XCTAssertEqual(mixed.map(\.startTs), [older.startTs, current.startTs])
+        XCTAssertEqual(Repository.resolvedSleepBlocks(imported: [imported], computed: [current],
+            completedBy: t, calendar: utc).map(\.startTs), [imported.startTs])
+        let now = Date(timeIntervalSince1970: TimeInterval(t))
+        XCTAssertEqual(CheckIn.lastNight(mixed, now: now, offsetSec: 0)?.times.woke, t)
+        let tooShort = [block(-12000, -7500), block(-4500, 0)]
+        XCTAssertNil(CheckIn.lastNight(tooShort, now: now, offsetSec: 0))
+        XCTAssertTrue(CheckIn.wakeMinutes(tooShort, offsetSec: 0, calendar: utc).isEmpty)
+        let enough = [block(-13800, -8400), block(-5400, 0)]
+        XCTAssertEqual(CheckIn.lastNight(enough, now: now, offsetSec: 0)?.blocks.count, 2)
+    }
+
     func testRefreshOrReplacementDuringAnswerPreservesTheDiaryWithoutBlendingScores() {
         let shown = CheckIn.Evidence(device: "first", revision: 3)
         let snapshot = CheckIn.Snapshot(capturedAt: 40000, manual: false, updating: false,

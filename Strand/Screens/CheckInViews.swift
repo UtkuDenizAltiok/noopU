@@ -49,7 +49,13 @@ struct CheckInSheet: View {
                     if let times = night?.times {
                         sleepTimes(times)
                     }
-                    Text("Your answers stay on this phone, in your journal. They travel only inside a developer file you choose to share.")
+                    if !manual && contextChanged {
+                        Text("These readings can’t be matched yet. Save just your answers or tap Not now to try again in an hour.")
+                            .font(StrandFont.subhead)
+                            .foregroundStyle(StrandPalette.statusWarning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text("Your journal and backups include your answers. You can share just a summary from the Test Centre.")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -199,29 +205,42 @@ struct CheckInSheet: View {
             || (ble.state.activeIsWhoop && ble.state.historyPendingSync)
     }
 
+    private var contextChanged: Bool {
+        scoresPending || evidence != CheckIn.Evidence(device: repo.deviceId, revision: repo.refreshSeq)
+    }
+
     private func save() {
         guard complete, !saving else { return }
         saving = true
         failed = false
+        let now = Date()
+        let submitted = answers
+        let submittedTiming = timing
+        let bed = CheckIn.diaryMinute(bedtime, timing: submittedTiming)
+        let up = CheckIn.diaryMinute(getUp, timing: submittedTiming)
+        let morning = CheckIn.offerHours.contains(Calendar.current.component(.hour, from: now))
+        let busy = contextChanged || (!manual && !morning) || Repository.logicalDayKey(now) != day
         Task { @MainActor in
             defer { saving = false }
-            let now = Date()
             let days = repo.days
-            let busy = scoresPending
-            let rest = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop", days: 2)
-            let stored = await repo.series(key: "stress", source: "my-whoop")
-            let stress = StressModel(days: days, stored: stored)
+            let row = days.last { $0.day == day }
+            var rest: Double?
+            var stress: Double?
+            if !busy, let row {
+                rest = await repo.glanceRest(for: row)
+                let stored = await repo.series(key: "stress", source: "my-whoop")
+                if let morning = StressModel(days: days, stored: stored), morning.dayKey == day {
+                    stress = morning.score
+                }
+            }
             let snapshot = CheckIn.Snapshot(
                 capturedAt: Int(now.timeIntervalSince1970), manual: manual,
-                updating: busy || scoresPending,
-                charge: days.last(where: { $0.day == day })?.recovery,
-                rest: rest.last(where: { $0.day == day })?.value,
-                stress: stress?.dayKey == day ? stress?.score : nil,
+                updating: busy || scoresPending || Repository.logicalDayKey(Date()) != day,
+                charge: row?.recovery, rest: rest, stress: stress,
                 shownStart: night?.times.fellAsleep, shownEnd: night?.times.woke,
-                timing: timing, bedEstimate: CheckIn.diaryMinute(bedtime, timing: timing),
-                upEstimate: CheckIn.diaryMinute(getUp, timing: timing))
+                timing: submittedTiming, bedEstimate: bed, upEstimate: up, build: CheckInReview.appBuild)
                 .checked(shown: evidence, saved: .init(device: repo.deviceId, revision: repo.refreshSeq))
-            let rows = CheckIn.entries(day: day, answers: answers, snapshot: snapshot)
+            let rows = CheckIn.entries(day: day, answers: submitted, snapshot: snapshot)
             guard !rows.isEmpty, let store = await repo.storeHandle(),
                   (try? await store.upsertJournal(rows, deviceId: Repository.journalDeviceId)) == rows.count else {
                 failed = true
@@ -308,22 +327,26 @@ struct CheckInPresenter: ViewModifier {
         let snoozed = now.timeIntervalSince1970 < UserDefaults.standard.double(forKey: CheckIn.snoozedUntilKey)
         guard force || (CheckIn.offerHours.contains(minuteOfDay / 60) && !skipped && !snoozed) else { return }
         let evidence = CheckIn.Evidence(device: repo.deviceId, revision: repo.refreshSeq)
-        let answered = CheckIn.isComplete(await repo.nativeJournalAnswers(day: today))
-        // Read from the store, not `repo.sleeps`: at launch that cache may not be filled yet. A strap-only
-        // wearer's nights are the computed ones, so those are read when no imported night is there.
-        let nowTs = Int(now.timeIntervalSince1970)
-        var sessions = await repo.sleepSessions(from: nowTs - 15 * 86_400, to: nowTs)
-        if sessions.isEmpty { sessions = await repo.computedSleepSessions(from: nowTs - 15 * 86_400, to: nowTs) }
+        if !force {
+            let answers = await repo.nativeJournalAnswers(day: today)
+            guard !CheckIn.isComplete(answers) else { return }
+        }
+        let sessions = await repo.allSleepSessions(days: 15, completedBy: Int(now.timeIntervalSince1970))
         let offset = TimeZone.current.secondsFromGMT(for: now)
+        let midnight = Int(Calendar.current.startOfDay(for: now).timeIntervalSince1970)
+        let prior = sessions.filter { $0.endTs < midnight }
         let earliest = CheckIn.earliestOfferMinute(
-            usualWakeMinute: CheckIn.usualWakeMinute(CheckIn.wakeMinutes(sessions, offsetSec: offset)))
+            usualWakeMinute: CheckIn.usualWakeMinute(CheckIn.wakeMinutes(prior, offsetSec: offset)))
         guard force || CheckIn.shouldOffer(enabled: enabled, appIsActive: scenePhase == .active,
                                            minuteOfDay: minuteOfDay, earliestMinute: earliest,
-                                           skippedToday: skipped, snoozed: snoozed, answeredToday: answered)
+                                           skippedToday: skipped, snoozed: snoozed, answeredToday: false)
         else { return }
-        guard offered == nil, scenePhase == .active, repo.deviceId == evidence.device,
+        guard enabled, !Task.isCancelled, offered == nil, scenePhase == .active, repo.deviceId == evidence.device,
               Repository.logicalDayKey(Date()) == today else { return }
-        let night = CheckIn.lastNight(sessions, now: now, offsetSec: offset)
+        let night = CheckIn.lastNight(sessions, now: now, offsetSec: offset).flatMap { candidate in
+            let wake = Date(timeIntervalSince1970: TimeInterval(candidate.times.woke))
+            return Repository.dayString(wake) == today ? candidate : nil
+        }
         offered = CheckInMorning(day: today, manual: force, evidence: evidence, night: night)
     }
 }
@@ -331,6 +354,19 @@ struct CheckInPresenter: ViewModifier {
 extension View {
     /// Offer the developer's morning check-in at the app's root (`CheckInPresenter`).
     func offersMorningCheckIn() -> some View { modifier(CheckInPresenter()) }
+}
+
+extension CheckInReview {
+    /// The merged journal also contains imported rows with no source tag. Only read
+    /// the device-independent native journal where this app actually saves check-ins.
+    @MainActor
+    static func load(repo: Repository, now: Date = Date()) async -> Self? {
+        let day = Repository.logicalDayKey(now)
+        guard let store = await repo.storeHandle(),
+              let rows = try? await store.journalEntries(deviceId: Repository.journalDeviceId,
+                                                         from: "1970-01-01", to: day) else { return nil }
+        return Self(entries: rows, through: day, build: appBuild ?? 0)
+    }
 }
 
 // MARK: - The developer snapshot (lab.json)
@@ -344,7 +380,7 @@ enum LabSnapshot {
     static let schema = 1
 
     @MainActor
-    static func json(model: AppModel, now: Date = Date()) async -> Data {
+    static func json(model: AppModel, checkIns: CheckInReview?, now: Date = Date()) async -> Data {
         let repo = model.repo
         let profile = model.profile
         let scale = UnitPrefs.resolveEffortScale(UserDefaults.standard.string(forKey: UnitPrefs.effortScaleKey)
@@ -401,14 +437,15 @@ enum LabSnapshot {
             root["napFeedback"] = try? JSONSerialization.jsonObject(with: data)
         }
 
-        // Check-ins so far.
-        let series = await repo.numericJournalSeries()
-        let sleepAnswers = series[CheckIn.sleepTimesQuestion] ?? [:]
-        root["checkIn"] = ["enabled": UserDefaults.standard.bool(forKey: CheckIn.enabledKey),
-                           "completedDays": CheckIn.completedDays(await repo.journalEntries()),
-                           "questions": CheckIn.journalQuestions + [CheckIn.sleepTimesQuestion],
-                           "sleepTimesRight": sleepAnswers.values.filter { $0 >= 1 }.count,
-                           "sleepTimesWrong": sleepAnswers.values.filter { $0 < 1 }.count] as [String: Any]
+        if let checkIns {
+            root["checkIn"] = ["enabled": UserDefaults.standard.bool(forKey: CheckIn.enabledKey),
+                               "completedDays": checkIns.completed,
+                               "questions": CheckIn.journalQuestions + [CheckIn.sleepTimesQuestion],
+                               "sleepTimesRight": checkIns.right, "sleepTimesWrong": checkIns.wrong] as [String: Any]
+            if let data = try? JSONEncoder().encode(checkIns.report) {
+                root["checkInReview"] = try? JSONSerialization.jsonObject(with: data)
+            }
+        }
 
         // The morning Stress number for each day (`StressModel`, the Stress screen's own history). It is worked out
         // on screen, not stored, so the backup alone cannot give the developer the relaxed-against-Stress check or
@@ -557,12 +594,14 @@ enum DeveloperExport {
         let storage = await TestCentreReport.storageProbe(repo: repo, live: live)
         let strapModel = UserDefaults.standard.string(forKey: "selectedWhoopModel")
         let bundle = TestBundleAssembler.assemble(profile: .master, live: live, storage: storage, strapModel: strapModel)
-        let lab = FileExport.BundleEntry(name: "lab.json", data: await LabSnapshot.json(model: model))
+        let checkIns = await CheckInReview.load(repo: repo)
+        let lab = FileExport.BundleEntry(name: "lab.json",
+                                         data: await LabSnapshot.json(model: model, checkIns: checkIns))
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let readme = FileExport.BundleEntry(
             name: "README.md",
             data: Data(readme(now: Date(), appVersion: version,
-                              checkIns: CheckIn.completedDays(await repo.journalEntries())).utf8))
+                              checkIns: checkIns?.completed ?? 0).utf8))
 
         let zipURL = folder.appendingPathComponent(FileExport.timestampedName("noop-lab", ext: "zip"))
         let entries = [readme, lab] + bundle
@@ -596,7 +635,8 @@ struct DeveloperExportCard: View {
     @EnvironmentObject var live: LiveState
     @AppStorage(CheckIn.enabledKey) private var checkInEnabled = false
     @AppStorage(CheckIn.requestKey) private var requestedAt: Double = 0
-    @State private var checkInDays = 0
+    @State private var review: CheckInReview?
+    @State private var reviewRevision = 0
     @State private var making = false
     @State private var status: String?
 
@@ -643,15 +683,57 @@ struct DeveloperExportCard: View {
                     NoopButton("Answer this morning's check-in", systemImage: "sun.horizon", kind: .secondary,
                                fullWidth: true) { requestedAt = Date().timeIntervalSince1970 }
                 }
-                Text(checkInDays == 1
-                     ? String(localized: "1 morning answered so far.")
-                     : String(localized: "\(checkInDays) mornings answered so far."))
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                if let review {
+                    reviewSummary(review)
+                }
             }
         }
-        .task(id: checkInEnabled) {
-            checkInDays = CheckIn.completedDays(await model.repo.journalEntries())
+        .onReceive(NotificationCenter.default.publisher(for: CheckIn.didSave)) { _ in
+            reviewRevision += 1
+        }
+        .onChangeCompat(of: checkInEnabled) { _ in reviewRevision += 1 }
+        .task(id: reviewRevision) {
+            let loaded = await CheckInReview.load(repo: model.repo)
+            if !Task.isCancelled { review = loaded }
+        }
+    }
+
+    @ViewBuilder
+    private func reviewSummary(_ review: CheckInReview) -> some View {
+        let report = review.report
+        Text(review.completed == 1
+             ? String(localized: "1 morning answered so far.")
+             : String(localized: "\(review.completed) mornings answered so far."))
+            .font(StrandFont.footnote)
+            .foregroundStyle(StrandPalette.textTertiary)
+        let current = report.answered - report.otherBuild
+        if current > 0 {
+            VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+                Text("Mornings with scores and answers in this build")
+                    .font(StrandFont.subhead)
+                Text(verbatim: "\(report.pairedMornings) / \(current)")
+                    .font(StrandFont.headline)
+                    .monospacedDigit()
+                Text("Mornings compared in the last 90 days")
+                    .font(StrandFont.subhead)
+                Text(verbatim: "\(report.comparedMornings)")
+                    .font(StrandFont.headline)
+                    .monospacedDigit()
+                Text("Compare your usual rating with ratings after similar scores. Each comparison needs seven earlier automatic check-ins with settled scores in four weeks.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                Text("Share counts, sleep timing feedback totals and comparison errors. Dates, readings, individual ratings and your backup stay here.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            if let json = report.json {
+                NoopButton("Share check-in summary", systemImage: "square.and.arrow.up", kind: .secondary,
+                           fullWidth: true) {
+                    FileExport.exportText(json, suggestedName: "noopU-check-in-summary.json")
+                }
+                .disabled(making)
+            }
         }
     }
 
