@@ -1408,7 +1408,12 @@ final class Repository: ObservableObject {
     /// hiding the day's extra blocks. Imported blocks still win on any day they cover (matching
     /// the dashboard's imported-wins merge); computed blocks fill days with no import.
     /// Oldest→newest by onset.
-    func allSleepSessions(days: Int = 4000, completedBy: Int? = nil) async -> [CachedSleepSession] {
+    func allSleepSessions(days: Int = 4000) async -> [CachedSleepSession] {
+        await sleepBlocksForDisplay(days: days, completedBy: nil)
+    }
+
+    /// The diary has an observation cutoff. Other screens retain their normal time range.
+    func sleepBlocksForDisplay(days: Int, completedBy: Int?) async -> [CachedSleepSession] {
         guard let store = await ensureStore() else { return [] }
         let now = Int(Date().timeIntervalSince1970)
         let lo = now - days * 86_400, hi = now + 86_400

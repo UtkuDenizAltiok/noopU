@@ -331,7 +331,7 @@ struct CheckInPresenter: ViewModifier {
             let answers = await repo.nativeJournalAnswers(day: today)
             guard !CheckIn.isComplete(answers) else { return }
         }
-        let sessions = await repo.allSleepSessions(days: 15, completedBy: Int(now.timeIntervalSince1970))
+        let sessions = await repo.sleepBlocksForDisplay(days: 15, completedBy: Int(now.timeIntervalSince1970))
         let offset = TimeZone.current.secondsFromGMT(for: now)
         let midnight = Int(Calendar.current.startOfDay(for: now).timeIntervalSince1970)
         let prior = sessions.filter { $0.endTs < midnight }
