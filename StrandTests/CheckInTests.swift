@@ -11,6 +11,19 @@ import WhoopStore
 final class CheckInTests: XCTestCase {
 
     /// The stored questions are a contract: renaming one would split every earlier answer from the new ones.
+    #if os(macOS)
+    @MainActor
+    func testMacWaitsForOnboardingCurrentTermsAndTheUpdateSheet() {
+        for mask in 0..<16 {
+            let ready = ContentView.morningWindowReady(onboarded: mask & 1 != 0,
+                terms: mask & 2 != 0 ? Terms.currentVersion : "outdated",
+                seen: mask & 4 != 0 ? AppChangelog.currentVersion : "outdated",
+                showingUpdate: mask & 8 != 0)
+            XCTAssertEqual(ready, mask == 7)
+        }
+    }
+    #endif
+
     func testJournalQuestionsAreFixed() {
         XCTAssertEqual(CheckIn.journalQuestions,
                        ["Check-in: rested (1-5)", "Check-in: slept well (1-5)", "Check-in: relaxed (1-5)"])

@@ -94,7 +94,7 @@ For example, if the only two earlier resting heart rates were 54 and 56 bpm, a n
 
 ## Morning check-ins
 
-**Do your scores line up with how you feel?** On iPhone and Mac you can review that question privately. Open **More → Test Centre**. In Simple mode on iPhone, open **More → Help → Feedback and developer export**. Turn on **Morning check-in**. It starts off.
+**Do your scores line up with how you feel?** On iPhone and Mac you can review that question privately. On Mac 207 or later, select **Test Centre** in the sidebar. On iPhone, open **More → Test Centre**, or **More → Help → Feedback and developer export** in Simple mode. Turn on **Morning check-in**. It starts off. **Answer now** opens it manually and replaces that day’s answers. For comparison, wait for the automatic morning prompt.
 
 1. Answer when the app asks in the morning. Rate how rested you feel, how well you slept and how relaxed you feel. Choose **Not sure** for anything you can’t judge. That answer stays blank in the comparison. A measured zero still counts.
 2. Check the sleep times if shown. Rough estimates stay in the journal. Make a correction on Sleep if you want to edit the night itself. With older imported nights, a new completed night can still come from the strap.

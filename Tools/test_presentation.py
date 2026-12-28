@@ -52,6 +52,11 @@ def png_size(path):
 
 
 class PresentationTests(unittest.TestCase):
+    def test_check_in_action_has_a_presenter_in_each_apple_window(self):
+        for path in ("Strand/App/ContentView.swift", "StrandiOS/App/RootTabView.swift"):
+            with self.subTest(path=path):
+                self.assertEqual(read(path).count(".offersMorningCheckIn()"), 1)
+
     def test_guide_links(self):
         broken = []
         for path in guides():

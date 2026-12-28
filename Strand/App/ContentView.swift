@@ -35,6 +35,16 @@ struct ContentView: View {
                     .zIndex(2)
             }
         }
+        // Keep the main window and its navigation alive across onboarding. Only the
+        // diary presenter is conditional, so it cannot cover consent or another sheet.
+        .background {
+            if Self.morningWindowReady(onboarded: onboarded, terms: acceptedTerms,
+                                       seen: lastSeenChangelog, showingUpdate: showWhatsNew) {
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .offersMorningCheckIn()
+            }
+        }
         // Calm easing cubic-bezier(0.22,1,0.36,1) at the README sheet-present duration (~0.42s) for
         // the full-screen onboarding / terms overlays — decelerating, nothing overshoots.
         .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.42), value: onboarded)
@@ -64,6 +74,10 @@ struct ContentView: View {
             }
         }
         .onChangeCompat(of: acceptedTerms) { _ in showWhatsNewIfDue() }
+    }
+
+    static func morningWindowReady(onboarded: Bool, terms: String, seen: String, showingUpdate: Bool) -> Bool {
+        onboarded && terms == Terms.currentVersion && seen == AppChangelog.currentVersion && !showingUpdate
     }
 
     private func showWhatsNewIfDue() {

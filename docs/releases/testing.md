@@ -1,5 +1,6 @@
 **noopU now calculates heart rate variability more efficiently.** On iPhone and Mac you can compare morning scores with your answers and share a small summary without your backup. Keep the existing app installed when you update.
 
+- Mac 207 connects the morning questionnaire to the main window after setup. Turn on Morning check-in in the Test Centre. Use **Answer now** for a manual entry.
 - The same heartbeat filter runs on Apple and Android. This update keeps its thresholds and the gaps between readings.
 - Apple morning check-ins use the latest completed night alongside imported sleep. When a sync is still running, the answer is kept separately from scores.
 - Under Morning check-in in the Test Centre, you can share comparison totals without dates, individual readings or answers. The full developer file is still a separate option.
