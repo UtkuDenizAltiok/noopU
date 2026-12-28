@@ -1,5 +1,22 @@
 # History
 
+- **29 Dec — morning review, HRV cost and a safer update.**
+  The [private review](audits/personal-review-2026-12-28.md) compares each rating
+  with earlier mornings on the device. It separates manual, uncertain and pending
+  answers, and allows sharing a compact report without a backup. The
+  [review procedure](features/lab.md#the-loop) specifies how to test the next change.
+  Restored newer completed nights alongside older imports, stopped gaps supplying
+  night duration to the diary and excluded overlapping step calibration windows.
+  The matched HRV optimization kept all 59,049 combinations, the public ECG replay
+  and MMASH results. The Mac reader agreed with the app on 2,079 timed sequences.
+  The comparison matched independent calculations on 11,023 generated ratings.
+  Both test upgrades preserved 1,360 generated rows. [The first build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52391126483)
+  published iPhone 450, Mac 206 and Android 565. The [final build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52401418620)
+  connects the Mac questionnaire after setup. Mac 207 passed seven window probes.
+  Source `b02b9e083`, release target `2bfb9726a`. All five downloads under both
+  names, the feed and the widget were verified. Cleared 5,516,380 KiB of generated
+  compiler products. No physical strap, battery or personal signing test.
+
 - **28 Dec — noopU, measured readings and a verified in-place update.**
   [The review](audits/measurement-review-2026-12-28.md) covers late step and heart samples,
   morning Stress, dated Charge inputs, daily and weekly Rest, workout updates, the local

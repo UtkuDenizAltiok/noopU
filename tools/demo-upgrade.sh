@@ -8,7 +8,12 @@ test -f "$current/Info.plist"
 test "$(plutil -extract CFBundleIdentifier raw "$current/Info.plist")" = "$bundle"
 test "$(plutil -extract DTPlatformName raw "$current/Info.plist")" = iphonesimulator
 test "$(plutil -extract CFBundleDisplayName raw "$current/Info.plist")" = noopU
-prior=$(git rev-parse --verify '8b9b938c1^{commit}')
+# The original path exercises the rename. --review also checks old diary answers.
+case "$*" in
+  "") prior=$(git rev-parse --verify '8b9b938c1^{commit}'); oldname=NOOP; number=448 ;;
+  --review) prior=$(git rev-parse --verify '67f54976e^{commit}'); oldname=noopU; number=449 ;;
+  *) echo "Use demo-upgrade.sh [--review]" >&2; exit 2 ;;
+esac
 out=$(mktemp -d "$cache/demo-upgrade.XXXXXXXX")
 echo "Upgrade logs in $out"
 temp=$(mktemp -d "$out/temporary.XXXXXXXX")
@@ -21,7 +26,7 @@ clean() {
   rm -rf "$temp"
 }
 trap clean EXIT
-# The reference build comes exclusively from tracked source at the last NOOP release.
+# Use only committed reference source.
 mkdir "$temp/old"
 git archive "$prior" | tar -x -C "$temp/old"
 (
@@ -31,10 +36,12 @@ git archive "$prior" | tar -x -C "$temp/old"
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$temp/derived" \
     -jobs 4 ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 ) > "$out/previous.log" 2>&1
-old="$temp/derived/Build/Products/Debug-iphonesimulator/NOOP.app"
+old="$temp/derived/Build/Products/Debug-iphonesimulator/$oldname.app"
 test "$(plutil -extract CFBundleIdentifier raw "$old/Info.plist")" = "$bundle"
-test "$(plutil -extract CFBundleVersion raw "$old/Info.plist")" = 448
-sim=$(xcrun simctl create "noopU upgrade $(basename "$out")" com.apple.CoreSimulator.SimDeviceType.iPhone-17e)
+test "$(plutil -extract CFBundleVersion raw "$old/Info.plist")" = "$number"
+device=iPhone-17e
+if [ "$number" = 449 ]; then device=iPhone-SE-3rd-generation; fi
+sim=$(xcrun simctl create "noopU upgrade $(basename "$out")" "com.apple.CoreSimulator.SimDeviceType.$device")
 [[ "$sim" =~ ^[A-Fa-f0-9-]{36}$ ]]
 xcrun simctl bootstatus "$sim" -b > "$out/boot.log"
 xcrun simctl install "$sim" "$old"
@@ -68,6 +75,9 @@ PY
 launch
 sleep 45
 xcrun simctl terminate "$sim" "$bundle"
+if [ "$number" = 449 ]; then
+  python3.12 -I dist/tools/demo-review.py seed "$sim" legacy
+fi
 snapshot > "$out/before"
 xcrun simctl install "$sim" "$current"
 snapshot > "$out/installed"
@@ -83,3 +93,30 @@ snapshot > "$out/reopened"
 cmp "$out/before" "$out/reopened"
 cut -d' ' -f1,2 "$out/reopened"
 echo "Same synthetic data before installation, after installation and after launch"
+if [ "$number" = 449 ]; then
+  test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 450
+  # Add a preview route only in this throwaway copy of the current simulator sources.
+  # The upgrade above used the unmodified app. No test route is shipped.
+  git archive HEAD | tar -x -C "$temp/old"
+  python3.12 -I dist/tools/demo-review.py route "$temp/old"
+  (
+    cd "$temp/old"
+    xcodegen generate
+    xcodebuild -project Strand.xcodeproj -scheme NOOPiOS -configuration Debug \
+      -destination 'generic/platform=iOS Simulator' -derivedDataPath "$temp/derived" \
+      -jobs 4 ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+  ) > "$out/review.log" 2>&1
+  test "$(plutil -extract CFBundleVersion raw "$old/Info.plist")" = 450
+  xcrun simctl install "$sim" "$old"
+  python3.12 -I dist/tools/demo-review.py seed "$sim" current
+  for setting in "en light" "de dark"; do
+    lang=$(echo "$setting" | cut -d' ' -f1)
+    theme=$(echo "$setting" | cut -d' ' -f2)
+    xcrun simctl ui "$sim" appearance "$theme"
+    xcrun simctl launch --terminate-running-process "$sim" "$bundle" --demo-seed \
+      -noop.simpleMode YES -noop.simpleWelcomeSeen YES -checkIn.enabled YES -theme.appearance "$theme" \
+      -AppleLanguages "($lang)" --demo-screen review
+    sleep 12
+    xcrun simctl io "$sim" screenshot "$out/review-$lang.png" >/dev/null 2>&1
+  done
+fi

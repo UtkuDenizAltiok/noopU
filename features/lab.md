@@ -1,32 +1,71 @@
-# The developer loop: check-ins and the developer file
-
-Utku's request (26 Nov 2026, chat 8), in two parts. First: "You may even create an additional export feature so
-that you can get feedback from my whoop 5.0 - noop ... so it will be a improving loop". Then, refining it:
-"this help improve noop should be for you (or any ai agent or a developer that develops this project) not for
-the user ... you can use any type of data you want or even create a new thing or data to export if you think it
-will benefit your developing and improving process ... Make the best noop app that also can be self improving
-in this loop". He is not a coder; he answers a few questions and carries one file.
+# How morning check-ins guide improvements
 
 ## The loop
 
-1. **The phone collects.** Everything NOOP records (the database), what the strap and the app did (the strap
-   log), and the one thing no sensor gives: the wearer's own account (the morning check-in).
-2. **The wearer shares one file.** At the agreed review, let the strap finish syncing. A morning after
-   the check-in is ideal, but the file can be made later. In Simple mode open **More** and under **Help**
-   tap **Feedback and developer export** from build 441 onward (**Report a problem** in 440). That opens Test Centre. In the full view choose **More → Test Centre**.
-   Under **Developer export**, tap **Make the developer file** and AirDrop the ZIP to the Mac. It can
-   stay in Downloads. The agent handles the private inbox. No additional vendor export is needed.
-3. **The architect analyses.** `python3.12 -I dist/tools/lab.py <file>` unpacks it into `dist/private/lab/`
-   (ignored, never committed or uploaded) and prints the aggregates: check-ins against the scores, sleep-time
-   feedback, what the Simple screens concluded, the Stress band shares, coverage.
-4. **The architect improves and checks on his own history.** A candidate algorithm is evaluated offline on the
-   backup's data with independent references, synthetic controls and optional check-ins as context (Rules 2 and 3: evidence first, both
-   platforms, landed as instrumentation or behind a switch while the evidence is thin).
-5. **A new build ships; the next file shows whether it helped.** Only aggregates enter the handbook, in the
-   record below.
+**Use the smallest file that answers the question.** A morning review is optional. The
+app calculates it on the device. It schedules no transfer. The agent works on a request,
+and the wearer never needs a terminal or a second device for comparison.
 
-The phone side never sends anything by itself: the file leaves only through the share sheet, to his own Mac.
-That keeps NOOP inside its offline rule (`AGENTS.md`: no server, no telemetry).
+1. **Check the first transfer.** On WHOOP 5.0, record whether a new interval appears in
+   saved history after a sync. A live pulse alone cannot establish that sleep, motion
+   or beat intervals reached the app. A new strap needs time to accumulate history.
+2. **Ask before showing the scores.** On iPhone open **More → Help → Feedback and
+   developer export** in Simple mode, or **More → Test Centre** in full view.
+   On Mac 207 or later select **Test Centre** in the sidebar. Turn on
+   **Morning check-in**. Answer the automatic prompt when convenient. An unsure
+   answer, a skipped day or a delay is fine. If a sync changes the readings, **Not now**
+   makes another attempt possible in an hour. A manual answer replaces the journal
+   entry for that day and stays out of the comparison.
+3. **Review locally.** On iPhone 450 and Mac 207, the Test Centre shows paired and
+   compared mornings. Seven usable earlier mornings within 28 days allow the first
+   comparison on the next usable day. Each score has its own history. There is no
+   scheduled deadline and a small sample can be misleading.
+4. **Share a summary only when wanted.** In Morning check-in tap **Share check-in
+   summary** and AirDrop `noopU-check-in-summary.json` to the Mac. It contains method
+   settings, build, counts and total errors. Keep it private. Even a single sleep-time
+   response can sometimes be inferred from small totals. On a confirmed handoff the
+   agent runs `python3.12 -I dist/tools/review.py --latest` from `app/` or supplies the
+   exact path. Check that the selected file is the one offered. The reader accepts
+   only known fields, rejects inconsistent counts and never sends or saves results.
+   The latest report replaces earlier overlapping reports. Never add their totals.
+5. **Use a full file only for a specific need.** A summary cannot establish what
+   happened to missing intervals or reconstruct a pairing, a workout or a sleep edit.
+   When a full report is volunteered, use **Make the developer file** under **Developer
+   export** for the separate ZIP. It contains the backup and logs. See the [full-file
+   checklist](#what-the-architect-does-with-a-file-the-checklist) below.
+
+## How to act on a summary
+
+- Review exclusions first. Many manual or pending mornings call for a test of the
+  offer, the sync and the wake date. A missing Stress value can mean insufficient
+  history. Missing readings and unanswered questions have different denominators.
+- Test sleep feedback against the **shown** window. Reproduce the event with
+  generated blocks, an explicit nap, a source change and a day boundary. Keep
+  estimates in the diary. Avoid moving stored boundaries based on a rating.
+- Compare absolute errors on the same held mornings within each measure. Do similar
+  scores help more than the wearer's usual rating? Review wins, ties and losses.
+  A constant score has to tie. Ratings describe experience. They cannot validate HRV,
+  sleep stages, blood oxygen or a diagnosis. Missing days can be selective.
+- Write one testable prediction in private before a change. Record the build and
+  source, the exact rule, primary outcome, likely harm and a stop condition. Reserve
+  later mornings for a fresh test. A summary is cumulative and has no dates. If
+  independent periods cannot be established, report them as overlapping and do not
+  claim a before-and-after improvement. Compare the candidate and the unchanged
+  baseline on the same future inputs when possible.
+- Reproduce a failure before changing the app. Use a public or synthetic reference,
+  a negative control and a regression test. A shared calculation requires matching
+  Swift and Kotlin results. Run the measurement suite, normal release checks and a
+  UI walk. Keep weak candidates as diagnostics. Revert or discard any change that
+  increases missing values, mixes sources or harms held-out performance.
+- After publication, keep the exact version and evaluation plan. Check fresh evidence
+  at the next requested review. A new build starts a separate comparison. A strap
+  change within one build is a possible confound. No health score, advice threshold
+  or radio timing changes itself. Never publish personal counts, diary excerpts or
+  report files. A public regression test uses invented inputs.
+
+The [method review](../audits/personal-review-2026-12-28.md) describes the tests,
+limitations and calculation. A separate [measurement review](../audits/measurement-review-2026-12-28.md)
+covers the earlier changes.
 
 ## What the developer file holds (`noop-lab-yyMMdd-HHmm.zip`)
 
@@ -38,6 +77,13 @@ That keeps NOOP inside its offline rule (`AGENTS.md`: no server, no telemetry).
 | `report.txt`, `meta.json`, raw capture, last crash | The Test Centre bundle, scrubbed of identifiers, capped at 20 MB | What the strap and the app did: syncs, drops, clock drift, decoding |
 
 ## What a report can establish
+
+The fuller ZIP includes the same compact review as `checkInReview` in `lab.json` when
+available. Use the morning snapshot for comparisons and treat the current baseline
+as a retrospective calculation. `lab.py` extracts to a fresh, private directory each
+time. `--details` includes extra sensitive context. Keep all output private. The
+interval check uses the app's timed pairing rules on the entire session. The nightly
+score can use other periods. Use the night lab for a like-for-like comparison.
 
 The Test Centre switch defaults to off. Automatic check-ins run in the foreground from 04:00 or 90 minutes before the usual wake time, whichever is later, until 14:00. “Not now” snoozes for an hour. “Skip today” suppresses the prompt for that day. A manual check-in is possible through Test Centre.
 
@@ -73,7 +119,8 @@ The Test Centre switch defaults to off. Automatic check-ins run in the foregroun
    balance against Simple adherence), anything new.
    Then run the [night lab](../tools/night-lab/README.md) on the file's database: shipped HRV, resting heart
    rate and breathing beside the candidate methods, against a chest-strap night when one is in the file.
-5. Write aggregates only into the record below and the relevant feature page; fix first what his file shows.
+5. Keep all personal observations, including aggregates, in the private folder. Publish only the
+   general failure, a synthetic reproduction, the fix and the tests.
 
 ## Interpreting step calibration, 25 Dec
 
@@ -91,11 +138,10 @@ No new fields, uploads or check-in questions are needed.
 - Preserve the detected wake time when the wearer corrects it (migration + Room twin).
 - A raw-capture night on the WHOOP 5.0 (Test Centre raw data collector, already in the app) for PPG-based HRV
   and respiration work; ask Utku only with a defined question, it costs strap battery.
-- The Test Centre's check-in switch also shows on the Mac app, which has no presenter for it (iOS only today).
 - Per-night stream coverage is in `lab.py` (written against the simulator's empty tables, `hrSample`,
   `rrInterval`, `spo2Sample`, `respSample`, `skinTempSample`): check it on the first real file.
 
-## Record (aggregates only)
+## Record of engineering decisions
 
 - 14 Dec 2026. Completed the planned review privately. The previous file cannot reconstruct save-time scores. Build 441 records them where available. See the [independent tests](../audits/whoop5-2026-12-14/feedback.md). No new review date is scheduled.
 

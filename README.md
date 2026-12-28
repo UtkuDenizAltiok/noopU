@@ -26,6 +26,7 @@ keep the names and build numbers they used at the time.
 | Workout timing, gaps in HRV, widget dates and first launch | [Overnight and exercise review](audits/overnight-evidence-2026-12-27.md) |
 | Readiness by date, Simple Today, Loop0 and sync warnings | [Calendar and guidance review](audits/dated-readiness-2026-12-27.md) |
 | noopU name, measurement checks, same-night readings and timing results | [Measurement review](audits/measurement-review-2026-12-28.md) |
+| Private check-in summary, held-out mornings and HRV runtime | [Morning review](audits/personal-review-2026-12-28.md) |
 | LOOPØ 0.12.1, short HRV checks and complete sleep intervals | [Beat timing study](audits/beat-timing-2026-12-28.md) |
 | Audits with runnable evidence (public and synthetic data) | [`audits/`](audits/) |
 | Commands and helpers | [`tools/`](tools/) (`tools/retired/`: kept, no longer used) |

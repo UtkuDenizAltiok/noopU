@@ -6,6 +6,12 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/noopu-review.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 test -f project.yml
 bash "$tools/../night-lab/run.sh" --demo --count 6
+bash "$tools/compile.sh" cleaning "$work/cleaning"
+"$work/cleaning" | tee "$work/cleaning.log"
+grep -qx '59049 fc6391cd94e61805' "$work/cleaning.log"
+python3.12 -I "$tools/diagnostics.py" "$work/cleaning"
+bash "$tools/feedback.sh"
+swift "$tools/labels.swift"
 for mode in coverage replacement split-recovery; do
     echo "Step $mode"
     bash "$tools/../step-window/run.sh" "--$mode"

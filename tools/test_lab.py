@@ -19,7 +19,7 @@ class FeedbackTests(unittest.TestCase):
             root = Path(root)
             db = sqlite3.connect(root / "test.sqlite")
             db.executescript("""
-                CREATE TABLE journal(day, question, numericValue, notes);
+                CREATE TABLE journal(day, question, numericValue, notes, deviceId, answeredYes);
                 CREATE TABLE dailyMetric(day, recovery, strain);
                 INSERT INTO dailyMetric VALUES ('a', 70, 2);
                 CREATE TABLE metricSeries(key, day, value);
@@ -31,8 +31,13 @@ class FeedbackTests(unittest.TestCase):
                             "updating": day == "c", "timing": "unsure"}
                 for i, key in enumerate(run["CHECKIN"]):
                     note = "NOOP check-in v1 " + json.dumps(snapshot) if i == 0 else None
-                    db.execute("INSERT INTO journal VALUES (?, ?, ?, ?)",
+                    db.execute("INSERT INTO journal VALUES (?, ?, ?, ?, 'noop-journal', 1)",
                                (day, key, None if day == "d" else 3, note))
+                    db.execute("INSERT INTO journal VALUES (?, ?, 1, ?, 'import', 1)",
+                               (day, key, "NOOP check-in v1 {}"))
+                    for extra, answer, active in (("x", 6, 1), ("y", 1, 0)):
+                        db.execute("INSERT INTO journal VALUES (?, ?, ?, NULL, 'noop-journal', ?)",
+                                   (extra, key, answer, active))
             db.commit()
             db.close()
             with zipfile.ZipFile(root / "backup.zip", "w") as z:
@@ -54,6 +59,58 @@ class FeedbackTests(unittest.TestCase):
                              "n 1, median absolute difference 10.000", "n 1, median absolute difference 1.500"]:
                 self.assertIn(expected, result)
             self.assertEqual(result.count("n 1, agreement n/a"), 3)
+            self.assertEqual(result.count("(1-5): 3 days"), 3)
+            self.assertNotIn("166", result.split("== lab.json")[-1])
+
+    def test_conflicting_days_cannot_depend_on_scan_order(self):
+        for scores in ([10, 10, 90], [90, 10, 10], [10, 90, 10]):
+            kept, blocked = {}, set()
+            for value in scores:
+                lab["remember"](kept, blocked, "day", "charge", value)
+                lab["remember"](kept, blocked, "day", "rest", 0)
+            self.assertEqual(kept["day"], {"rest": 0})
+            self.assertEqual(blocked, {("day", "charge")})
+
+    def test_isolated_unpack_and_no_outer_backup_injection(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            run = runpy.run_path(str(Path(__file__).with_name("lab.py")))
+            run["unpack"].__globals__["PRIVATE"] = root
+            src = root / "report.zip"
+            with zipfile.ZipFile(src, "w") as archive:
+                archive.writestr("lab.json", "{}")
+            a = run["unpack"](src)
+            self.assertEqual(a.stat().st_mode & 0o777, 0o700)
+            with zipfile.ZipFile(src, "w") as archive:
+                archive.writestr("notes.txt", "demo")
+            b = run["unpack"](src)
+            self.assertNotEqual(a, b)
+            self.assertFalse((b / "lab.json").exists())
+            for name in ("backup/old.sqlite", "Backup/stale.sqlite", "../outside", "/absolute"):
+                with zipfile.ZipFile(src, "w") as archive:
+                    archive.writestr(name, "demo")
+                with self.assertRaises(SystemExit):
+                    run["unpack"](src)
+            with zipfile.ZipFile(src, "w") as archive:
+                archive.writestr("Lab.json", "old")
+                archive.writestr("lab.json", "new")
+            with self.assertRaises(SystemExit):
+                run["unpack"](src)
+
+    def test_rejections_delivery_gaps_and_ranges(self):
+        check = lab["diagnostic_rmssd"]
+        first = [(i, 900) for i in range(10)]
+        last = [(i, 1000) for i in range(10, 20)]
+        self.assertEqual(check(first + [(10, 90)] + last), (1, 18, 0))
+        self.assertEqual(check(first + [(10, 1600)] + last), (1, 18, 0))
+        self.assertEqual(check(first + [(i+5, v) for i, v in last]), (0, 18, 0))
+        self.assertGreater(check(first + [(i+4, v) for i, v in last])[2], 0)
+        self.assertIsNone(check(first + last[:-1])[2])
+        self.assertEqual(check([(i*6, 800) for i in range(30)]), (0, 0, None))
+        records = {str(i): dict(updating=False, manual=False, charge=v, stress=v)
+                   for i, v in enumerate([0, 3, 100, -1, 101, float("nan"), True, 2**4096])}
+        self.assertEqual(lab["available_scores"](records, "charge"), {"0": 0, "1": 3, "2": 100})
+        self.assertEqual(lab["available_scores"](records, "stress"), {"0": 0, "1": 3})
 
     def test_only_same_day_available_numeric_pairs(self):
         rows = [("a", "NOOP check-in v1 {\"stress\":2.1,\"manual\":false,\"updating\":false}"),

@@ -1,22 +1,31 @@
 # State
 
-Updated **28 Dec 2026**. Current facts and unfinished work only; finished work is in [History](HISTORY.md).
+Updated **29 Dec 2026**. Current facts and unfinished work only; finished work is in [History](HISTORY.md).
 
 ## Now
 
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
-is live. The [shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52214351197)
-published iPhone **449** with its widget, universal Mac **205**, both Android
-**564** packages and the unchanged Lift Log template. No release work is pending.
-Use the [in-place update](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/INSTALL.md#iphone)
-for this project's NOOP 13. Keep the existing app, account, extension and data.
+is live. [The shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52401418620)
+published iPhone **450** with its widget, universal Mac **207**, both Android
+**565** packages and the Lift Log template. Update over the existing installation.
+The build was published by GitHub. All five staged files matched the public downloads.
 
-- The [executable source](https://github.com/UtkuDenizAltiok/noopU/commit/9d2c91a234275b7e773a4f35382563eacde8d9e8)
-  is `9d2c91a23`. Main, the rolling tag and the release target agree at
-  [`67f54976e`](https://github.com/UtkuDenizAltiok/noopU/commit/67f54976ee0d9dfe33bb30ee66f6f77a4fab679b).
-  Only the feed, reader guides, update preview and publication tools followed the build.
-  All checks passed. The [download record](audits/measurement-review-2026-12-28.md#published-files)
-  includes both sets of links and the five file hashes.
+- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/b02b9e08334dec369e986adfceba7f7f17a7022c)
+  is `b02b9e083`. Main, `testing-latest` and the release target are
+  [`2bfb9726a`](https://github.com/UtkuDenizAltiok/noopU/commit/2bfb9726a37e6561273cf47f3daffd4d808dce30).
+  Only the two AltStore size fields followed compilation. Both repository names,
+  nine pages, nine images, the widget, translations and signatures passed the
+  [release checks](audits/personal-review-2026-12-28.md#public-builds).
+- Use the [morning review](features/lab.md#the-loop) for volunteered feedback on
+  Apple devices. The small report holds totals and errors. The full developer file
+  still includes a backup. Keep both private. No automatic transfer or tuning.
+  Existing diary answers survive an update. Each build starts its own comparisons.
+- Mac 207 connects the morning sheet to the main window after setup. Its seven window
+  checks passed. The iPhone upgrades retained every generated row. The shared HRV
+  change passed the paired tests and public replays. No physical strap, battery,
+  real-phone or personal signing test. The [Swift packages run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52387240948)
+  passed all eleven jobs after retries for unassigned Mac runners. All local suites
+  passed. No release or CI follow-up remains.
 - [noopU](https://github.com/UtkuDenizAltiok/noopU) is the renamed repository.
   The previous links still work. Both worktrees use the new address. The About panel,
   topics, screenshots and social image are live. Public Issues and Discussions remain
@@ -28,8 +37,8 @@ for this project's NOOP 13. Keep the existing app, account, extension and data.
   radio timing. There was no physical phone, strap or battery-life test.
 - The GitHub packages are the release. Local development IPAs can embed personal
   build paths. Use the [isolated workflow](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone)
-  for any fallback. The local comparison that failed this check stayed private.
-  Generated build products were cleared. Rebuild before the next simulator walk.
+  for any fallback. No local package was published. Generated build products
+  were cleared. Rebuild before the next simulator walk.
 
 **Product priority, reaffirmed 14 Dec.** [Simple mode](features/simple-mode.md) should answer the
 wearer's question in plain words first. Today gives one clear suggestion for the day, explains why and
@@ -39,8 +48,8 @@ full view and Lift Log available. Apply this to every change, including the feed
 **The planned developer export was reviewed locally on 14 Dec.** Keep the report in the private lab directory. No reminder, repeat request or new deadline. [Build 441](features/lab.md) separates estimates from sleep edits, accepts uncertainty, captures available scores, limits nap questions and recovers saved profile inputs. See [the second sleep cohort and synthetic edit probe](audits/whoop5-2026-12-14/feedback.md).
 
 **Delivery and timing, 15 Dec.** Work only when the owner messages. Own the investigation and priorities in
-each requested session. No scheduled work, reminders or deadline for a new file. The owner may offer another
-developer ZIP after a few nights. Keep personal files and their findings private. Use the
+each requested session. No scheduled work, reminders or deadline for a new file.
+Prefer a summary for a routine review. Keep personal files and their findings private. Use the
 [public release procedure](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone) for everyone.
 
 Install over the existing iPhone app in AltStore with the same Apple ID. Keep the widget.
@@ -104,8 +113,9 @@ a single empty transfer.
    - [Cycle boundaries](audits/measurement-continuity-2026-12-25.md) still differ from Sleep on
      wholly daytime blocks with no learned schedule. A [split night replay](audits/measurement-review-2026-12-28.md#a-split-night-after-a-clock-change)
      shows that a change of UTC offset can alter a stored step-day boundary. Keep explicit naps
-     separate. Compare original-zone evidence with offset changes in one zone, travel and edits
-     before changing the timing rules or writing historical data.
+     separate. The [named clock and travel checks](audits/personal-review-2026-12-28.md#a-split-night-across-a-clock-change)
+     show a wake date can move even if eligibility is unchanged. Retain the timing rules
+     until both platforms can establish the original source and bounds.
 2. **Remaining display coverage.** The [December review](BACKLOG.md#december-review-of-the-numbered-findings)
    covers F1, F2, F3, F5, F6, F11, F13, F16, F21 and F23–F26. Check any remaining
    isolated formatters against the tested helpers at the boundary where a raw value
@@ -141,11 +151,13 @@ a single empty transfer.
 
 ## Next safe action
 
-From `app/` run `bash dist/tools/checkpoint.sh status --net`. Start with any
-new report from the owner. Without one, run
-`bash dist/tools/measurement-review/run.sh` and extend the
-[split-night replay](audits/measurement-review-2026-12-28.md#a-split-night-after-a-clock-change)
-to compare clock changes in a single named time zone with travel and a corrected
-sleep onset. Test an explicit nap and a change of wake date. Keep historical writes
-off until both platforms can identify the original interval without guessing.
-Use public or synthetic records. No follow-up or data request is scheduled.
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. On a confirmed
+handoff, follow [the morning review](features/lab.md#the-loop). Use the native
+summary for a routine comparison. Use the separate checklist for a volunteered
+full developer file. Keep personal results and proposed tests in the private folder.
+
+Without a new file, run `bash dist/tools/measurement-review/run.sh`. Extend the
+synthetic feedback cases to cover interrupted first syncs across a day change
+and a source switch after the sheet opens. Check whether a missing pair came
+from missing history, a pending calculation or a changed source. Keep all
+three out of the comparison. No follow-up or data request is scheduled.

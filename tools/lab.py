@@ -4,8 +4,8 @@
     python3.12 -I dist/tools/lab.py <noop-lab-....zip> [--days 60]
 
 The protocol is handbook features/lab.md. The file holds the wearer's health data. It is unpacked under
-dist/private/lab/<file name>/ (ignored, never committed or uploaded) and only aggregates are printed:
-  - lab.json: the build, phone, settings and what the Simple screens concluded at export time;
+a fresh dist/private/lab/report-*/ folder (ignored, never committed or uploaded). Keep the output private:
+  - lab.json: the build and results at export time. --details adds profile, device, dates and screen text.
   - what the file holds (backup tables and row counts, the strap log's size);
   - sleep feedback: the "sleep times right" answers, and the nights the wearer corrected on the Sleep tab (the
     detected onset is kept beside the corrected one, `startTsAdjusted`);
@@ -22,6 +22,8 @@ import os
 import sqlite3
 import statistics
 import sys
+import tempfile
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -33,20 +35,26 @@ CHECKIN = {"Check-in: rested (1-5)": "recovery", "Check-in: slept well (1-5)": "
 
 
 def unpack(zip_path: Path) -> Path:
-    out = PRIVATE / zip_path.stem
-    out.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(zip_path) as z:
-        for name in z.namelist():
-            if name.startswith("/") or ".." in Path(name).parts:
-                raise SystemExit(f"refusing a path outside the folder: {name}")
-        z.extractall(out)
+    # Never read stale files from a previous same-named export. The outer archive
+    # cannot supply files in the inner backup folder.
+    PRIVATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    out = Path(tempfile.mkdtemp(prefix="report-", dir=PRIVATE))
+
+    def extract(path, destination, outer=False):
+        seen = set()
+        with zipfile.ZipFile(path) as z:
+            for info in z.infolist():
+                key = unicodedata.normalize("NFC", info.filename).casefold().rstrip("/")
+                if (not key or "\\" in key or any(p in {"", ".", ".."} for p in key.split("/"))
+                        or key in seen or outer and key.split("/")[0] == "backup"):
+                    raise SystemExit("Unsafe or ambiguous name in the developer file")
+                seen.add(key)
+            z.extractall(destination)
+
+    extract(zip_path, out, outer=True)
     backup = out / "noop-backup.noopbak"
-    if backup.exists():
-        with zipfile.ZipFile(backup) as z:
-            for name in z.namelist():
-                if name.startswith("/") or ".." in Path(name).parts:
-                    raise SystemExit(f"refusing a path outside the folder: {name}")
-            z.extractall(out / "backup")
+    if backup.is_file():
+        extract(backup, out / "backup")
     return out
 
 
@@ -54,6 +62,8 @@ def tables(db):
     rows = db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall()
     out = {}
     for (name,) in rows:
+        if not name.replace("_", "").isalnum():
+            continue
         cols = [r[1] for r in db.execute(f'PRAGMA table_info("{name}")')]
         count = db.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
         out[name] = (cols, count)
@@ -107,7 +117,7 @@ def verdict(values, decimals=0):
     return f"{'up' if delta > 0 else 'down'} {amount} (bar {bar:.1f}, r {rho:.2f})"
 
 
-def night_intervals(db, device, start, end):
+def night_beats(db, device, start, end):
     """Read one strap. WHOOP 5 history wins over standard BLE for the entire session, as in Reads.swift."""
     registry = db.execute("SELECT model, brand FROM pairedDevice WHERE id = ?", (device,)).fetchone()
     model, brand = ((v or "").lower() for v in (registry or ("", "")))
@@ -118,9 +128,43 @@ def night_intervals(db, device, start, end):
     where = "deviceId = :id AND ts BETWEEN :a AND :b AND (tsSuspect IS NULL OR tsSuspect <> 1)"
     choice = (f"AND srcChannel = (SELECT MIN(srcChannel) FROM rrInterval WHERE {where} AND srcChannel IN (5, 7))"
               if whoop5 else "")
-    return [row[0] for row in db.execute(
-        f"SELECT rrMs FROM rrInterval WHERE {where} {choice} ORDER BY ts, ord, rrMs, seq",
-        {"id": device, "a": start, "b": end})]
+    return list(db.execute(
+        f"SELECT ts, rrMs FROM rrInterval WHERE {where} {choice} ORDER BY ts, ord, rrMs, seq",
+        {"id": device, "a": start, "b": end}))
+
+
+def night_intervals(db, device, start, end):
+    return [value for _, value in night_beats(db, device, start, end)]
+
+
+def diagnostic_rmssd(beats):
+    """Check the timed whole-session filter independently. This is not the stored nightly score."""
+    ranged = [(i, t, v) for i, (t, v) in enumerate(beats)
+              if type(v) in (float, int) and 300 <= v <= 2000]
+    kept = []
+    for pos, beat in enumerate(ranged):
+        near = ranged[max(0, pos - 2):pos] + ranged[pos+1:pos+3]
+        if len(near) >= 2:
+            center = statistics.median(v for _, _, v in near)
+            if abs(beat[2] - center) / center > 0.20:
+                continue
+        kept.append(beat)
+    changes = [(b[2] - a[2]) ** 2 for a, b in zip(kept, kept[1:])
+               if b[0] == a[0] + 1 and 0 <= b[1] - a[1] <= 5]
+    value = math.sqrt(sum(changes) / len(changes)) if len(kept) >= 20 and changes else None
+    return len(beats) - len(kept), len(changes), value
+
+
+def remember(mapping, ambiguous, group, key, value):
+    """Retain a retrospective reading only when sources agree. Never use row order as precedence."""
+    if type(value) not in (int, float) or not math.isfinite(value) or (group, key) in ambiguous:
+        return
+    row = mapping.setdefault(group, {})
+    if key in row and row[key] != value:
+        ambiguous.add((group, key))
+        del row[key]
+    else:
+        row[key] = value
 
 
 def snapshots(rows):
@@ -142,7 +186,7 @@ def available_scores(records, key):
     """No carry, imputation or fallback to what a later export said."""
     return {day: r[key] for day, r in records.items()
             if r.get("manual") is False and r.get("updating") is False
-            and type(r.get(key)) in (int, float) and math.isfinite(r[key])}
+            and type(r.get(key)) in (int, float) and 0 <= r[key] <= (3 if key == "stress" else 100)}
 
 
 def nap_counts(entries):
@@ -230,6 +274,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not args:
         raise SystemExit(__doc__)
+    details = "--details" in sys.argv
     days = 60
     if "--days" in sys.argv:
         days = int(sys.argv[sys.argv.index("--days") + 1])
@@ -239,9 +284,10 @@ def main():
     lab = {}
     if lab_path.exists():
         lab = json.loads(lab_path.read_text())
-        print(f"\n== lab.json (schema {lab.get('schema')}), exported {lab.get('exportedAt')}")
-        for key in ("app", "device", "profile", "strap", "checkIn", "workouts"):
-            print(f"  {key}: {lab.get(key)}")
+        print(f"\n== lab.json (schema {lab.get('schema')})")
+        if details:
+            for key in ("exportedAt", "app", "device", "profile", "strap", "checkIn", "workouts"):
+                print(f"  {key}: {lab.get(key)}")
         settings = folder / "backup/settings.json"
         if settings.is_file():
             mismatch = profile_differences(lab.get("profile", {}), json.loads(settings.read_text()))
@@ -253,13 +299,14 @@ def main():
             print("  nap answers (yes, no, unsure):", nap_counts(lab["napFeedback"]))
         else:
             print("  nap answers unavailable in this export")
-        week = lab.get("week", {})
-        print(f"  week {week.get('weekStart')}: engine balance {week.get('engineBalance')}; "
-              f"Simple adherence {week.get('adherence')}")
-        for line in week.get("engineFocalPoints", []):
-            print(f"    engine: {line}")
-        for line in week.get("simpleLines", []):
-            print(f"    simple: {line}")
+        if details:
+            week = lab.get("week", {})
+            print(f"  week {week.get('weekStart')}: engine balance {week.get('engineBalance')}; "
+                  f"Simple adherence {week.get('adherence')}")
+            for line in week.get("engineFocalPoints", []):
+                print(f"    engine: {line}")
+            for line in week.get("simpleLines", []):
+                print(f"    simple: {line}")
         changed = [t for t in lab.get("trends", []) if not str(t.get("verdict", "")).startswith(("aboutTheSame", "tooFew"))]
         print(f"  Simple Trends verdicts: {len(lab.get('trends', []))} chart-ranges, {len(changed)} say up or down"
               + "".join(f"\n    {t['chart']} over {t['range'] or 'all'} days: {t['verdict']}" for t in changed))
@@ -267,9 +314,10 @@ def main():
         if f.is_file():
             print(f"  {f.name}: {f.stat().st_size:,} bytes")
     dbs = list((folder / "backup").glob("*.sqlite"))
-    if not dbs:
-        raise SystemExit("no database in the backup")
-    db = sqlite3.connect(f"file:{dbs[0]}?mode=ro", uri=True)
+    if len(dbs) != 1 or any((folder / "backup").glob("*.sqlite-wal")):
+        raise SystemExit("Expected one self-contained database in the backup")
+    db = sqlite3.connect(dbs[0].resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
+    db.execute("PRAGMA trusted_schema = OFF")
     t = tables(db)
     print("\n== tables (rows)")
     for name, (cols, count) in t.items():
@@ -277,12 +325,17 @@ def main():
 
     # The day rows: the table with day, recovery and strain columns.
     daily = next((n for n, (c, _) in t.items() if {"day", "recovery", "strain"} <= set(c)), None)
-    day_rows = {}
+    day_rows, conflicts = {}, set()
     if daily:
         cols = t[daily][0]
         for row in db.execute(f'SELECT * FROM "{daily}" ORDER BY day'):
             rec = dict(zip(cols, row))
-            day_rows.setdefault(rec["day"], {}).update({k: v for k, v in rec.items() if v is not None})
+            day_rows.setdefault(rec["day"], {})
+            for key, value in rec.items():
+                if key not in {"deviceId", "day"}:
+                    remember(day_rows, conflicts, rec["day"], key, value)
+        if conflicts:
+            print("  Distinct daily fields with conflicting values withheld", len(conflicts))
     recent = sorted(day_rows)[-days:]
     print(f"\n== day rows ({daily}): {len(day_rows)} days, showing the last {len(recent)}")
     for key in ["recovery", "strain", "restingHr", "avgHrv", "totalSleepMin", "respRateBpm", "spo2Pct", "skinTempDevC"]:
@@ -290,36 +343,54 @@ def main():
         print(f"  {key}: {present} of {len(recent)} days")
 
     # Metric series (stress, sleep_performance): a table with key/day/value-like columns.
-    series = {}
+    series, disagreements = {}, set()
     for name, (cols, _) in t.items():
         lc = [c.lower() for c in cols]
         if "day" in lc and "value" in lc and ("key" in lc or "metric" in lc):
             kcol = cols[lc.index("key")] if "key" in lc else cols[lc.index("metric")]
             for k, d, v in db.execute(f'SELECT "{kcol}", day, value FROM "{name}"'):
-                if v is not None:
-                    series.setdefault(k, {})[d] = v
+                remember(series, disagreements, k, d, v)
+    if disagreements:
+        print("  Conflicting series readings withheld", len(disagreements))
     if series:
         print(f"\n== metric series keys: {', '.join(sorted(series)[:30])}")
 
     # Historical chart recomputed with the current baseline. This is not a morning snapshot.
     if lab_path.exists() and lab.get("stressDaily"):
-        series["stress"] = {r["day"]: r["value"] for r in lab["stressDaily"]}
+        reported, disagreements = {}, set()
+        for row in lab["stressDaily"]:
+            remember(reported, disagreements, "stress", row["day"], row["value"])
+        series["stress"] = reported.get("stress", {})
 
     # Check-ins: journal rows under the fixed questions, with a numeric value.
     journal = next((n for n, (c, _) in t.items() if {"day", "question"} <= set(c)), None)
     checkins = {}
+    records = {}
     if journal:
         cols = t[journal][0]
         vcol = next((c for c in cols if c.lower() in ("numericvalue", "value")), None)
-        if vcol:
-            for q, d, v in db.execute(f'SELECT question, day, "{vcol}" FROM "{journal}" WHERE question LIKE "Check-in:%"'):
-                if v is not None:
-                    checkins.setdefault(q, {})[d] = v
+        value = f'"{vcol}"' if vcol else "NULL"
+        note = "notes" if "notes" in cols else "NULL"
+        where = " WHERE deviceId = 'noop-journal'" if "deviceId" in cols else ""
+        if "answeredYes" in cols:
+            where += (" AND " if where else " WHERE ") + "answeredYes = 1"
+        rows = {}
+        for q, d, v, n in db.execute(f'SELECT question, day, {value}, {note} FROM "{journal}"{where}'):
+            if q in CHECKIN or q == SLEEP_TIMES_Q:
+                key = q, d
+                rows[key] = (v, n) if key not in rows else None
+        notes = []
+        for (q, d), pair in rows.items():
+            if pair is None:
+                continue
+            v, n = pair
+            if q == next(iter(CHECKIN)):
+                notes.append((d, n))
+            scale = (0, 1) if q == SLEEP_TIMES_Q else (1, 2, 3, 4, 5)
+            if type(v) in (int, float) and v in scale:
+                checkins.setdefault(q, {})[d] = v
+        records = snapshots(notes)
     print(f"\n== morning check-ins: {', '.join(f'{q}: {len(v)} days' for q, v in checkins.items()) or 'none'}")
-    records = {}
-    if journal and "notes" in t[journal][0]:
-        records = snapshots(db.execute(f'SELECT day, notes FROM "{journal}" WHERE question = ?',
-                                       (next(iter(CHECKIN)),)))
     if records:
         print(f"  at save: {len(records)} snapshots, {sum(r.get('manual') is True for r in records.values())} manual, "
               f"{sum(r.get('updating') is True for r in records.values())} updating")
@@ -345,8 +416,9 @@ def main():
     right = timing_answers(checkins.get(SLEEP_TIMES_Q, {}), records)
     if right:
         wrong_days = sorted(d for d, v in right.items() if v < 1)
-        print(f"  sleep times right on {len(right) - len(wrong_days)} of {len(right)} mornings; wrong on: "
-              + (", ".join(wrong_days) or "none"))
+        print(f"  sleep times right on {len(right) - len(wrong_days)} of {len(right)} mornings")
+        if details:
+            print("  Wrong on", ", ".join(wrong_days) or "none")
     sessions = next((n for n, (c, _) in t.items() if {"startTs", "endTs", "userEdited"} <= set(c)), None)
     if sessions:
         cols = t[sessions][0]
@@ -389,13 +461,13 @@ def main():
         print(f"  last {window} days, Rest: {verdict(vals)} over {len(vals)} days")
 
     # Per-night coverage of the raw streams: is the strap's data complete and clean enough to trust a night?
-    # R-R cleaning for this report only: 300-2000 ms, and a beat differing by more than 20 % from the one before
-    # is flagged (the common successive-difference rule). NOOP's own cleaning may differ; compare, do not assume.
+    # Check timed pairs independently. Never splice across a rejected beat or a long gap.
     if sessions and "hrSample" in t and "rrInterval" in t:
         nights = db.execute(f'SELECT deviceId, startTs, endTs, startTsAdjusted, avgHrv, restingHr FROM "{sessions}" '
                             f'WHERE endTs - COALESCE(startTsAdjusted, startTs) >= 10800 ORDER BY endTs DESC LIMIT 30').fetchall()
         print(f"\n== raw streams, last {len(nights)} sessions of 3 h or more")
-        print("  night (end)        HR cover  HR gap  R-R n    R-R flagged  RMSSD(clean)  stored HRV  SpO2 n  resp n  skin n")
+        print("  Diagnostic RMSSD covers the entire session. Stored HRV can use different periods.")
+        print("  night              HR cover  HR gap  R-R n    R-R flagged   pairs   RMSSD    stored HRV  SpO2 n  resp n  skin n")
         for owner, start, end, adj, stored_hrv, stored_rhr in nights:
             device = owner.removesuffix("-noop")
             a = adj if adj is not None else start
@@ -404,27 +476,20 @@ def main():
                                           (device, a, end))]
             covered = len({(ts - a) // 60 for ts in hr})
             gaps = [b - x for x, b in zip([a] + hr, hr + [end])]
-            rr = night_intervals(db, device, a, end)
-            clean, flagged, prev = [], 0, None
-            for v in rr:
-                ok = 300 <= v <= 2000 and (prev is None or abs(v - prev) <= 0.2 * prev)
-                if ok:
-                    clean.append(v)
-                else:
-                    flagged += 1
-                prev = v
-            diffs = [b - x for x, b in zip(clean, clean[1:])]
-            rmssd = math.sqrt(sum(d * d for d in diffs) / len(diffs)) if len(diffs) > 10 else None
+            rr = night_beats(db, device, a, end)
+            flagged, pairs, rmssd = diagnostic_rmssd(rr)
             counts = [db.execute(f"SELECT COUNT(*) FROM {tb} WHERE deviceId = ? AND ts BETWEEN ? AND ?",
                                  (device, a, end)).fetchone()[0]
                       if tb in t else 0 for tb in ("spo2Sample", "respSample", "skinTempSample")]
             from datetime import datetime
-            when = datetime.fromtimestamp(end).strftime("%Y-%m-%d %H:%M")
+            when = datetime.fromtimestamp(end).strftime("%Y-%m-%d %H:%M") if details else " " * 16
             print(f"  {when}  {100 * covered / minutes:6.1f} %  {max(gaps) / 60:5.0f} m  {len(rr):6d}  "
                   f"{(100 * flagged / len(rr)) if rr else 0:8.1f} %  "
-                  f"{rmssd if rmssd is not None else float('nan'):11.1f}  {stored_hrv or float('nan'):10.1f}  "
+                  f"{pairs:6d}  {rmssd if rmssd is not None else float('nan'):7.1f}  "
+                  f"{stored_hrv if stored_hrv is not None else float('nan'):10.1f}  "
                   f"{counts[0]:6d}  {counts[1]:6d}  {counts[2]:6d}")
 
+    db.close()
     log = folder / "report.txt"
     if log.exists():
         text = log.read_text(errors="replace").splitlines()

@@ -35,8 +35,10 @@ Finish this noopU session for a new session that has no memory of this one. Foll
 3. Reconcile State with what you see (commits, runs, the release). A step not ticked may already have happened:
    find its evidence before repeating a push, a build or a release.
 4. Look in `~/Developer/noop/noop-private-utku/inbox/` for files the owner added; read its `README.md` first.
-   When the owner confirms an AirDrop, also check Downloads for the shared NOOP ZIP. Follow the
-   [developer loop](features/lab.md) first. A database by itself lacks the Simple screen conclusions.
+   After a confirmed AirDrop, check for the specific offered file. Start with the
+   [compact morning review](features/lab.md#the-loop) using `python3.12 -I dist/tools/review.py --latest`
+   for the small JSON file. For a volunteered developer ZIP follow the separate full-file
+   checklist. Keep all results and review plans private. A missing file creates no reminder.
 5. Then work. Journal long or public actions before doing them with `bash dist/tools/checkpoint.sh event "…"`;
    save milestones with `checkpoint.sh save "…"`.
 
