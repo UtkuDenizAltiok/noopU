@@ -64,7 +64,7 @@
           "date": "2026-12-28",
           "localizedDescription": "noopU 13.0.0 (449). Updated step and heart readings, clearer dates, and a new name. Open the app once after updating.",
           "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 25419109,
+          "size": 25790032,
           "minOSVersion": "17.0"
         }
       ],
@@ -89,7 +89,7 @@
       "versionDate": "2026-12-28",
       "versionDescription": "noopU 13.0.0 (449). Updated step and heart readings, clearer dates, and a new name. Open the app once after updating.",
       "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 25419109,
+      "size": 25790032,
       "minOSVersion": "17.0"
     }
   ],
