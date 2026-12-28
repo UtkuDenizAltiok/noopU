@@ -72,6 +72,16 @@ public struct TrendPoint: Identifiable, Sendable {
     }
 }
 
+/// Reserve half a bar slot on each edge without changing the plotted samples or unclipping the chart.
+private struct BarDomainModifier: ViewModifier {
+    let domain: ClosedRange<Date>?
+
+    func body(content: Content) -> some View {
+        if let domain { content.chartXScale(domain: domain) }
+        else { content }
+    }
+}
+
 private struct WorkoutTimeAxisModifier: ViewModifier {
     let range: ClosedRange<Date>?
 
@@ -277,6 +287,17 @@ public struct TrendChart: View {
     /// drawing is the kind of thing that stops being true quietly.
     private var axisDays: [Date] { ChartAxisDays.spanning(displayPoints.map(\.date)) }
 
+    /// A bar represents an interval around its timestamp. Ending the plot at the first
+    /// and last centers trims half of each outer bar. Use the rendered sample count so
+    /// downsampling, missing dates and clock changes leave each outer center inside the plot.
+    var barDomain: ClosedRange<Date>? {
+        guard showsBars, workoutTimeAxis == nil, let first = displayPoints.first?.date,
+              let last = displayPoints.last?.date else { return nil }
+        let span = last.timeIntervalSince(first)
+        let padding = span > 0 ? span / (2 * Double(displayPoints.count - 1)) : 43_200
+        return first.addingTimeInterval(-padding)...last.addingTimeInterval(padding)
+    }
+
     // Map data values onto the unit interval for gradient stops.
     private func unit(_ value: Double) -> Double {
         let lo = valueRange.lowerBound, hi = valueRange.upperBound
@@ -334,7 +355,7 @@ public struct TrendChart: View {
                 // Bar mode: one value-ramp-filled BarMark per (down-sampled) sample, from the baseline.
                 // The line, area and point marks are all replaced. The same `displayPoints` feed it, so a
                 // dense window is min/max-bucketed to the vertex budget exactly as the line is; hover, the
-                // axes, the domain and accessibility are unchanged (they read the full `points`).
+                // axes, the value domain and accessibility continue to read the full series.
                 ForEach(displayPoints) { p in
                     BarMark(
                         x: .value("Date", p.date),
@@ -404,6 +425,7 @@ public struct TrendChart: View {
         // (or below, should a caller ever plot negatives), matching Android's zero-based BarChart. The
         // upper bound (with the caller's headroom) is unchanged, so the line's domain is untouched.
         .chartYScale(domain: plotYDomain)
+        .modifier(BarDomainModifier(domain: barDomain))
         // Clip the plot to its own bounds. catmullRom interpolation overshoots past the data extremes
         // on sharp turns, and the AreaMark gradient is drawn UNCLIPPED — so on a spiky HR curve the
         // rose fill bled down the page behind the cards below the chart. Clipping the plot area bounds
