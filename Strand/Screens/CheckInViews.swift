@@ -454,7 +454,7 @@ enum LabSnapshot {
 
         // The week: the engine's sentences and balance beside Simple mode's lines and comparisons.
         let today = BodyVitalSigns.readingDayKey(now, days: repo.days)
-        let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: today, asOfDay: today)
+        let digest = WeeklyDigestSource.digest(from: repo.days, restByDay: restByDay, anchorDay: today, asOfDay: today)
         let adherence = SimpleWeekRules.adherence(digest.training)
         root["week"] = ["weekStart": digest.weekStart, "daysWithData": digest.daysWithData,
                         "engineFocalPoints": digest.focalPoints, "engineBalance": digest.balance.rawValue,

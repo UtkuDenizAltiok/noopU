@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
 
 /**
@@ -2368,6 +2371,22 @@ class WhoopRepository(
         return MetricSeriesResolution(preferredSource, candidates, points)
     }
 
+    /** Same lookup as resolvedSeries with live updates for a correction to a stored score.
+     * The UI supplies the visible date range and restarts the read when the daily rows change.
+     * An unrelated write to metricSeries must not repeat the daily fallback queries. */
+    internal fun resolvedRestFlow(active: String, from: String, to: String): Flow<Map<String, Double>> {
+        val candidates = sourceCandidates("sleep_performance", WHOOP_SOURCE, active)
+        val sources = candidates.map { dao.metricSeriesFlow(it.source, it.key, from, to) }
+        return combine(sources) { it.toList() }.distinctUntilChanged().map { rows ->
+            val inputs = candidates.mapIndexed { index, candidate ->
+                candidate to resolvedRows(candidate, from, to, stored = rows[index])
+            }
+            resolveFirstWins(inputs).asSequence()
+                .filter { it.day >= from && com.noop.analytics.Baselines.isReadingDay(it.day, to) && it.value in 0.0..100.0 }
+                .associate { it.day to it.value }
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+    }
+
     /**
      * Read one candidate's rows for the window: its metricSeries, plus the matching DailyMetric column
      * for any day the metricSeries doesn't carry (a Bluetooth-only WHOOP 5 user has values in the daily
@@ -2384,9 +2403,10 @@ class WhoopRepository(
         candidate: MetricSourceCandidate,
         from: String,
         to: String,
+        stored: List<MetricSeriesRow>? = null,
     ): List<CandidateRow> {
         val byDay = LinkedHashMap<String, CandidateRow>()
-        for (row in dao.metricSeries(candidate.source, candidate.key, from, to)) {
+        for (row in stored ?: dao.metricSeries(candidate.source, candidate.key, from, to)) {
             byDay[row.day] = CandidateRow(row.day, row.value)
         }
         // #993: a sleep-total read off a BARE daily aggregate (no efficiency, no stage minutes , the

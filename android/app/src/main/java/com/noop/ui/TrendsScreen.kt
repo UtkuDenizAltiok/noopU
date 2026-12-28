@@ -76,7 +76,7 @@ import kotlin.math.roundToInt
 // rule: if the selected window holds zero points for a metric, the smallest larger range
 // that does is used and the card caption notes the widening.
 //
-// Data: full history is loaded once via repo.days("my-whoop"); until it arrives the
+// Read the selected device’s merged history. Until it arrives the
 // reactive recentDays flow backs the charts, so the screen is never empty when data exists.
 //
 // Difference from macOS: the macOS Trends footer carries a YearHeatStrip calendar
@@ -97,14 +97,16 @@ fun TrendsScreen(vm: AppViewModel) {
     // Reactive cache (oldest → newest) as the immediate backing.
     val reactiveDays by vm.recentDays.collectAsStateWithLifecycle()
 
-    // Full history loaded once for the long (1Y / ALL) ranges; falls back to the flow
+    // Refresh the longer ranges when a daily record changes. Fall back to the recent flow
     // until it lands so the screen is populated on first frame when any data exists.
-    var fullHistory by remember { mutableStateOf<List<DailyMetric>?>(null) }
-    LaunchedEffect(Unit) {
+    val selectedStrap by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
+    val active = effectiveActiveStrapId(selectedStrap, vm.deviceId)
+    var fullHistory by remember(vm, active) { mutableStateOf<List<DailyMetric>?>(null) }
+    LaunchedEffect(vm, active, reactiveDays) {
         // Merged: imported WHOOP days win; on-device computed days gap-fill the trends. Reads the registry's
         // ACTIVE strap id so daysMerged resolves the active-id ∪ canonical "my-whoop" union (SPINE / #814) ,
         // a re-added strap's data and the canonical import both surface; a single-WHOOP install is unchanged.
-        fullHistory = vm.repo.daysMerged(vm.activeStrapId)
+        fullHistory = vm.repo.daysMerged(active)
     }
     val days = fullHistory ?: reactiveDays
 
@@ -140,20 +142,8 @@ fun TrendsScreen(vm: AppViewModel) {
     val hrv = remember(days, range) { resolveMetric(days, range) { it.avgHrv } }
     val rhr = remember(days, range) { resolveMetric(days, range) { it.restingHr?.toDouble() } }
     val strain = remember(days, range) { resolveMetric(days, range) { it.strain } }
-    // Rest = the sleep_performance COMPOSITE (0–100) , the SAME metric the Today Rest score/tile and the
-    // Sleep Rest-detail plot (#614 follow-up), NOT raw efficiency, which is a different number under the
-    // same "Rest" label and made the Trends Rest graph disagree with the Today Rest score (#732).
-    // sleep_performance is a metricSeries (imported-wins resolved), not a DailyMetric column, so fetch the
-    // resolved series and key it by day for the existing windowing/widening below. Mirrors the source
-    // TodayScreen's restScore reads, so the two screens now plot the same number.
-    var sleepPerfByDay by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    LaunchedEffect(days) {
-        sleepPerfByDay = runCatching {
-            vm.repo.resolvedSeries("sleep_performance", "my-whoop", "0000-00-00", "9999-99-99",
-                strapDeviceId = vm.activeStrapId)
-                .values.associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
-    }
+    // Plot, weekly card and shared recap consume the same resolved nights.
+    val sleepPerfByDay = rememberResolvedRest(vm, days)
     val rest = remember(days, range, sleepPerfByDay) {
         resolveMetric(days, range) { d -> sleepPerfByDay[d.day] }
     }
@@ -188,6 +178,7 @@ fun TrendsScreen(vm: AppViewModel) {
             Column(modifier = Modifier.staggeredAppear(index = 0)) {
                 WeeklyDigestNav(
                     days = days,
+                    restByDay = sleepPerfByDay,
                     weekOffset = weekOffset,
                     minWeekOffset = minWeekOffset,
                     onStep = { delta -> weekOffset = (weekOffset + delta).coerceIn(minWeekOffset, 0) },
@@ -367,6 +358,7 @@ private fun minWeekOffset(days: List<DailyMetric>): Int {
 @Composable
 private fun WeeklyDigestNav(
     days: List<DailyMetric>,
+    restByDay: Map<String, Double>,
     weekOffset: Int,
     minWeekOffset: Int,
     onStep: (Int) -> Unit,
@@ -381,8 +373,8 @@ private fun WeeklyDigestNav(
     // #268/#463: past weeks quote Effort on the user's display scale too, same as the live card.
     val context = LocalContext.current
     val factor = effortDisplayFactor(UnitPrefs.effortScale(context))
-    val digest = remember(days, anchorDay, factor, through) {
-        buildWeeklyDigest(days, anchorDay, effortDisplayFactor = factor, asOfDay = through)
+    val digest = remember(days, restByDay, anchorDay, factor, through) {
+        buildWeeklyDigest(days, restByDay, anchorDay, effortDisplayFactor = factor, asOfDay = through)
     }
     // "Share recap" capture: track the card's on-screen bounds, then draw the Compose host view + crop
     // (RecapShare.captureCropped) — the Compose-1.7 GraphicsLayer capture API isn't in this 1.6.8 build.

@@ -23,6 +23,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.catch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.BalanceRead
-import com.noop.analytics.RestScorer
 import com.noop.analytics.WeeklyDigest
 import com.noop.analytics.WeeklyDigestEngine
 import com.noop.analytics.WeeklyMetric
@@ -74,6 +76,7 @@ internal fun effortDisplayFactor(scale: EffortScale): Double =
  */
 fun buildWeeklyDigest(
     days: List<DailyMetric>,
+    restByDay: Map<String, Double>,
     anchorDay: String = readingDayKey(days),
     effortDisplayFactor: Double = 1.0,
     asOfDay: String = readingDayKey(days),
@@ -83,15 +86,12 @@ fun buildWeeklyDigest(
     val last = minOf(asOfDay, WeeklyDigestEngine.addDays(week, 6))
     val charge = HashMap<String, Double>()
     val effort = HashMap<String, Double>()
-    val rest = HashMap<String, Double>()
     val rhr = HashMap<String, Double>()
     val hrv = HashMap<String, Double>()
     for (d in days) {
         if (d.day < first || d.day > last) continue
         d.recovery?.let { charge[d.day] = it }
         d.strain?.let { effort[d.day] = it }
-        // Rest = the sleep-performance composite recomputed on the persisted day.
-        RestScorer.composite(d, needHours = SleepNeed.currentHours(), consistency = SleepRegularity.consistency)?.let { rest[d.day] = it }
         d.restingHr?.let { rhr[d.day] = it.toDouble() }
         d.avgHrv?.let { hrv[d.day] = it }
     }
@@ -99,7 +99,7 @@ fun buildWeeklyDigest(
         byMetric = mapOf(
             WeeklyMetric.CHARGE to charge,
             WeeklyMetric.EFFORT to effort,
-            WeeklyMetric.REST to rest,
+            WeeklyMetric.REST to restByDay,
             WeeklyMetric.RHR to rhr,
             WeeklyMetric.HRV to hrv,
         ),
@@ -107,6 +107,26 @@ fun buildWeeklyDigest(
         asOfDay = asOfDay,
         effortDisplayFactor = effortDisplayFactor,
     )
+}
+
+/** Replace the previous device's values immediately. A newer revision to an existing night
+ * can arrive through the saved series alone. Every consumer uses the same source order. */
+@Composable
+internal fun rememberResolvedRest(
+    vm: AppViewModel,
+    days: List<DailyMetric>,
+    through: String = readingDayKey(days),
+    first: String = minOf(days.firstOrNull()?.day ?: through, WeeklyDigestEngine.addDays(through, -7 * (WeeklyDigestEngine.BASELINE_WEEKS + 2))),
+): Map<String, Double> {
+    val published by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
+    val active = effectiveActiveStrapId(published, vm.deviceId)
+    return key(vm, active, first, through) {
+        val readings = remember(days) {
+            vm.repo.resolvedRestFlow(active, first, through).catch { emit(emptyMap()) }
+        }
+        val scores by readings.collectAsStateWithLifecycle(initialValue = emptyMap())
+        scores
+    }
 }
 
 // MARK: - Embeddable card
@@ -118,8 +138,9 @@ fun buildWeeklyDigest(
 @Composable
 fun WeeklyDigestCard(vm: AppViewModel, modifier: Modifier = Modifier) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
+    val rest = rememberResolvedRest(vm, days)
     val factor = effortDisplayFactor(UnitPrefs.effortScale(LocalContext.current))
-    val digest = buildWeeklyDigest(days, effortDisplayFactor = factor)
+    val digest = buildWeeklyDigest(days, rest, effortDisplayFactor = factor)
     if (digest.isEmpty) return
     NoopCard(modifier = modifier) {
         WeeklyDigestContent(digest = digest, compact = true)
@@ -132,9 +153,10 @@ fun WeeklyDigestCard(vm: AppViewModel, modifier: Modifier = Modifier) {
 @Composable
 fun WeeklyDigestScreen(vm: AppViewModel) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
+    val rest = rememberResolvedRest(vm, days)
     val factor = effortDisplayFactor(UnitPrefs.effortScale(LocalContext.current))
     ScreenScaffold(title = uiString(R.string.l10n_weekly_digest_card_week_in_review_66d95a07), subtitle = "Your Monday-to-Sunday, read in one glance.") {
-        val digest = buildWeeklyDigest(days, effortDisplayFactor = factor)
+        val digest = buildWeeklyDigest(days, rest, effortDisplayFactor = factor)
         if (digest.isEmpty) {
             DataPendingNote(
                 title = uiString(R.string.l10n_weekly_digest_card_no_readings_this_week_yet_0745a2df),

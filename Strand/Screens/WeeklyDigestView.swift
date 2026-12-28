@@ -28,6 +28,7 @@ enum WeeklyDigestSource {
     /// history. Extracts each tracked metric into a "yyyy-MM-dd"→value map and hands
     /// it to the pure engine.
     static func digest(from days: [DailyMetric],
+                       restByDay: [String: Double],
                        anchorDay: String,
                        effortDisplayFactor: Double = UnitPrefs.currentEffortDisplayFactor(),
                        asOfDay: String? = nil) -> WeeklyDigest {
@@ -37,30 +38,28 @@ enum WeeklyDigestSource {
         let last = min(through, WeeklyDigestEngine.addDays(week, 6))
         var charge: [String: Double] = [:]
         var effort: [String: Double] = [:]
-        var rest: [String: Double] = [:]
         var rhr: [String: Double] = [:]
         var hrv: [String: Double] = [:]
         for d in days where d.day >= first && d.day <= last {
             if let v = d.recovery { charge[d.day] = v }
             if let v = d.strain   { effort[d.day] = v }
-            // Rest = the sleep-performance composite, recomputed on the persisted day.
-            if let r = restScore(for: d) { rest[d.day] = r }
             if let v = d.restingHr { rhr[d.day] = Double(v) }
             if let v = d.avgHrv    { hrv[d.day] = v }
         }
         return WeeklyDigestEngine.build(
-            byMetric: [.charge: charge, .effort: effort, .rest: rest, .rhr: rhr, .hrv: hrv],
+            byMetric: [.charge: charge, .effort: effort, .rest: restByDay, .rhr: rhr, .hrv: hrv],
             anchorDay: anchorDay,
             effortDisplayFactor: effortDisplayFactor, asOfDay: through)
     }
 
-    /// The 0–100 Rest composite for a persisted day, via AnalyticsEngine's display-path
-    /// helper (duration-vs-need / efficiency / restorative / consistency). Returns nil
-    /// for a day with no in-bed sleep / missing efficiency, so non-sleep days are simply
-    /// absent from the Rest series.
-    private static func restScore(for d: DailyMetric) -> Double? {
-        AnalyticsEngine.Rest.composite(daily: d, needHours: SleepNeed.currentHours(),
-                                      consistency: SleepRegularity.consistency)
+    /// Keep imported, computed and fallback scores in the repository’s order.
+    /// A corrected night can have the same date. Discard superseded reads.
+    @MainActor
+    static func resolvedRest(in repo: Repository) async -> [String: Double]? {
+        let revision = repo.refreshSeq, source = repo.deviceId
+        let series = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
+        guard !Task.isCancelled, repo.deviceId == source, repo.refreshSeq == revision else { return nil }
+        return Dictionary(series.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
     }
 }
 
@@ -70,16 +69,18 @@ enum WeeklyDigestSource {
 /// (an empty view) when there's no data this week, so it's safe to always place.
 struct WeeklyDigestCard: View {
     @EnvironmentObject var repo: Repository
+    @State private var restByDay: [String: Double] = [:]
 
     var body: some View {
-        let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: BodyVitalSigns.readingDayKey(Date(), days: repo.days))
-        if digest.isEmpty {
-            EmptyView()
-        } else {
-            // Content owns its own frosted cards (the domain score row + the signals
-            // card), so it's no longer wrapped in an outer NoopCard — that would double
-            // the frost. The compact flag trims it to the three headline scores.
-            WeeklyDigestContent(digest: digest, compact: true)
+        let digest = WeeklyDigestSource.digest(from: repo.days, restByDay: restByDay,
+                                              anchorDay: BodyVitalSigns.readingDayKey(Date(), days: repo.days))
+        Group {
+            if !digest.isEmpty {
+                WeeklyDigestContent(digest: digest, compact: true)
+            }
+        }
+        .task(id: repo.refreshSeq) {
+            if let values = await WeeklyDigestSource.resolvedRest(in: repo) { restByDay = values }
         }
     }
 }
@@ -89,6 +90,7 @@ struct WeeklyDigestCard: View {
 /// The weekly digest as a full screen (for a sidebar `.digest` case).
 struct WeeklyDigestView: View {
     @EnvironmentObject var repo: Repository
+    @State private var restByDay: [String: Double] = [:]
 
     var body: some View {
         ScreenScaffold(title: "Week in review",
@@ -104,7 +106,8 @@ struct WeeklyDigestView: View {
                     ? "A weekly digest needs a few days of history. Wear your strap or import your WHOOP export in Data Sources."
                     : "Loading your history…")
             } else {
-                let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: BodyVitalSigns.readingDayKey(Date(), days: repo.days))
+                let digest = WeeklyDigestSource.digest(from: repo.days, restByDay: restByDay,
+                                                      anchorDay: BodyVitalSigns.readingDayKey(Date(), days: repo.days))
                 if digest.isEmpty {
                     DataPendingNote(
                         title: "No readings this week yet",
@@ -115,6 +118,9 @@ struct WeeklyDigestView: View {
                     }
                 }
             }
+        }
+        .task(id: repo.refreshSeq) {
+            if let values = await WeeklyDigestSource.resolvedRest(in: repo) { restByDay = values }
         }
     }
 }

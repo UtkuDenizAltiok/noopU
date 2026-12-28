@@ -218,6 +218,30 @@ final class SimpleTrendsV6Tests: XCTestCase {
         XCTAssertNotEqual(line, .steadyEvenRest)
     }
 
+    // A single-day week must display the same Rest as that night in Today and Sleep.
+    func testWeekWaitsForResolvedRestInsteadOfRecalculatingSleep() {
+        let row = DailyMetric(day: "2026-12-28", totalSleepMin: 431, efficiency: 95,
+                              deepMin: 80, remMin: 106, lightMin: 245, disturbances: nil,
+                              restingHr: 51, avgHrv: 66, recovery: 49, strain: 34, exerciseCount: nil)
+        func week(_ values: [String: Double], through: String = "2026-12-28") -> WeeklyDigest {
+            WeeklyDigestSource.digest(from: [row], restByDay: values, anchorDay: row.day,
+                                      effortDisplayFactor: 1, asOfDay: through)
+        }
+        let pending = week([:])
+        XCTAssertEqual(pending.metrics.first { $0.metric == .rest }?.thisWeek.n, 0)
+        XCTAssertEqual(pending.metrics.first { $0.metric == .charge }?.thisWeek.mean, 49)
+        XCTAssertEqual(pending.metrics.first { $0.metric == .effort }?.thisWeek.mean, 34)
+        let readings = [row.day: 93.0, "2026-12-29": 0, "2026-12-30": .nan, "2026-12-27": 41]
+        let rest = week(readings).metrics.first { $0.metric == .rest }
+        XCTAssertEqual(rest?.thisWeek.n, 1)
+        XCTAssertEqual(rest?.thisWeek.mean, 93)
+        XCTAssertEqual(rest?.weekOverWeek.previous.mean, 41)
+        let later = week(readings, through: "2026-12-30").metrics.first { $0.metric == .rest }
+        XCTAssertEqual(later?.thisWeek.n, 2)
+        XCTAssertEqual(later?.thisWeek.mean, 46.5)
+        XCTAssertEqual(week([row.day: 82]).metrics.first { $0.metric == .rest }?.thisWeek.mean, 82)
+    }
+
     /// The F23 case: a week of medium Charge (50) and Effort 65 is inside the range Today suggests every day
     /// (48–67 on the 0–100 scale). Both summaries must agree.
     func testTrainingIsJudgedAgainstEachDaysRange() {
@@ -231,7 +255,7 @@ final class SimpleTrendsV6Tests: XCTestCase {
                                           lightMin: nil, disturbances: nil, restingHr: nil, avgHrv: nil,
                                           recovery: 50, strain: 65, exerciseCount: nil) }
         for factor in [1.0, 0.21] {
-            let card = WeeklyDigestSource.digest(from: days, anchorDay: "2026-11-29",
+            let card = WeeklyDigestSource.digest(from: days, restByDay: [:], anchorDay: "2026-11-29",
                                                  effortDisplayFactor: factor, asOfDay: "2026-11-29")
             XCTAssertEqual(SimpleWeekRules.adherence(card.training), .allInside(days: 6))
         }
@@ -248,7 +272,7 @@ final class SimpleTrendsV6Tests: XCTestCase {
                         exerciseCount: nil)
         }
         func compared(_ input: [DailyMetric], asOf: String) -> WeeklyEffortComparison {
-            WeeklyDigestSource.digest(from: input, anchorDay: "2026-11-26",
+            WeeklyDigestSource.digest(from: input, restByDay: [:], anchorDay: "2026-11-26",
                                       effortDisplayFactor: 1.0, asOfDay: asOf).training
         }
         let result = compared(rows, asOf: "2026-11-26")

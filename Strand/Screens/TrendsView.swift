@@ -371,13 +371,11 @@ struct TrendsView: View {
         .sheet(isPresented: $showingReport) {
             TrendsReportSheet(days: repo.days)
         }
-        // #732 — load the resolved sleep_performance series so Rest plots the SAME composite the Today
-        // Rest score uses (not raw efficiency). Mirrors TodayView's restScore read. Keyed on the day
-        // count so a newly-banked/-scored night refreshes Rest reactively, like the other metrics that
-        // read `repo.days` directly (and like the Android LaunchedEffect(days) twin).
-        .task(id: repo.days.count) {
-            let s = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
-            sleepPerfByDay = Dictionary(s.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
+        // The week, shared recap and chart all use the same resolved nights, including
+        // corrected values on an existing date. Only advance the chart revision on a change.
+        .task(id: repo.refreshSeq) {
+            guard let values = await WeeklyDigestSource.resolvedRest(in: repo), values != sleepPerfByDay else { return }
+            sleepPerfByDay = values
             sleepPerfRevision += 1
         }
     }
@@ -426,7 +424,7 @@ struct TrendsView: View {
     /// self-hides only when there's no data in ANY week (an all-empty history), matching the old card.
     @ViewBuilder
     private var weeklyDigestNav: some View {
-        let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: weekAnchorDay)
+        let digest = WeeklyDigestSource.digest(from: repo.days, restByDay: sleepPerfByDay, anchorDay: weekAnchorDay)
         // Only hide the navigation entirely when the WHOLE history is empty — an empty PAST week still
         // shows the header + chevrons so the user can step to a week that does hold data.
         if repo.days.isEmpty {
@@ -530,7 +528,7 @@ struct TrendsView: View {
     /// data, like the full view's button.
     @ViewBuilder
     private var simpleShareRow: some View {
-        let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: weekAnchorDay)
+        let digest = WeeklyDigestSource.digest(from: repo.days, restByDay: sleepPerfByDay, anchorDay: weekAnchorDay)
         if !digest.isEmpty {
             NoopButton("Share this week", systemImage: "square.and.arrow.up", kind: .secondary, fullWidth: true) {
                 let page = WeeklyDigestContent(digest: digest, compact: true, showsHeader: true,
