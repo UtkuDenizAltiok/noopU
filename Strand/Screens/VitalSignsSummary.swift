@@ -346,7 +346,7 @@ enum BodyVitalSigns {
                 label: String(localized: "Resp Rate"),
                 unit: "rpm",
                 value: respRow?.value,
-                format: { String(format: "%.1f", $0) },
+                format: { UnitFormatter.oneDecimal($0) },
                 banding: respBanding,
                 metricColor: StrandPalette.metricCyan,
                 day: respRow?.day,

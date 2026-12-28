@@ -114,6 +114,11 @@ object SkinTempDisplay {
         } else {
             value
         }
+        if (!display.isFinite()) return "—"
+        if (decimals == 1) {
+            val signed = kind != Kind.ABSOLUTE && (ReadingNumber.tenths(display) ?: 0L) != 0L
+            return ReadingNumber.oneDecimal(display, signed = signed)
+        }
         if (kind == Kind.ABSOLUTE) {
             return String.format(java.util.Locale.US, "%.${decimals}f", display)
         }

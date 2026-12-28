@@ -2038,7 +2038,7 @@ struct LiquidTodayView: View {
                                              priorDay: vitalsDay?.spo2Pct == nil ? nil : vitalsDay?.day))
         case .respiratory:
             let resp = displayDay?.respRateBpm ?? vitalsDay?.respRateBpm ?? respDay?.respRateBpm
-            ktile(String(localized: "Respiratory"), icon: keyMetricIcon(metric), resp.map { String(format: "%.1f", locale: AppLanguage.activeLocale, $0) } ?? "—", "rpm", StrandPalette.accent, fracOver(resp, 24), key: "resp_rate",
+            ktile(String(localized: "Respiratory"), icon: keyMetricIcon(metric), resp.map { UnitFormatter.oneDecimal($0, locale: AppLanguage.activeLocale) } ?? "—", "rpm", StrandPalette.accent, fracOver(resp, 24), key: "resp_rate",
                   caption: MorningReadout.vitalHint(hasOwn: displayDay?.respRateBpm != nil,
                                                    priorDay: vitalsDay?.respRateBpm == nil ? respDay?.day : vitalsDay?.day))
         case .steps:

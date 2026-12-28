@@ -524,7 +524,7 @@ private fun formatValue(metric: TimelineMetric, v: Double): String = when (metri
     TimelineMetric.Hr, TimelineMetric.Respiration, TimelineMetric.Hrv, TimelineMetric.Movement -> v.toInt().toString()
     // `v` already arrives in the displayed unit — callers read from `displayPoints`, which converts skin
     // temp to °F upfront so the chart's axis (plotted from the same points) agrees with this readout (#101).
-    TimelineMetric.SkinTemp -> String.format(Locale.US, "%.1f", v)
+    TimelineMetric.SkinTemp -> UnitFormatter.oneDecimal(v.toDouble())
     TimelineMetric.Spo2, TimelineMetric.Motion -> String.format(Locale.US, "%.2f", v)
     // #175: name the band's own state at the nearest code so the readout reads "asleep", not "2.0". A
     // bucket-averaged fractional value (when zoomed out) rounds to the nearest code — honest for a readout

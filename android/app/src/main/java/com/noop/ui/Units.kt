@@ -1,6 +1,7 @@
 package com.noop.ui
 
 import android.content.Context
+import com.noop.analytics.ReadingNumber
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -267,21 +268,22 @@ object UnitFormatter {
      * Format a distance given in METRES (the stored unit for workout distance).
      * Metric: "1.2 km" / "850 m". Imperial: "0.7 mi" / "230 yd" for sub-mile distances.
      */
-    fun distanceFromMeters(meters: Double, system: UnitSystem): String = when (system) {
-        UnitSystem.METRIC -> {
-            val km = meters / 1000.0
-            if (km >= 1) oneDecimal(km) + " km" else "${meters.roundToInt()} m"
-        }
-        UnitSystem.IMPERIAL -> {
-            val miles = kmToMiles(meters / 1000.0)
-            if (miles >= 0.1) {
-                oneDecimal(miles) + " mi"
-            } else {
-                // Below ~160 m show yards rather than a "0.0 mi" that reads as nothing.
-                "${(meters * 1.09361).roundToInt()} yd"
+    fun distanceFromMeters(meters: Double, system: UnitSystem): String =
+        if (!meters.isFinite() || meters < 0) "—" else when (system) {
+            UnitSystem.METRIC -> {
+                val km = meters / 1000.0
+                if (km >= 1) oneDecimal(km) + " km" else "${meters.roundToInt()} m"
+            }
+            UnitSystem.IMPERIAL -> {
+                val miles = kmToMiles(meters / 1000.0)
+                if (miles >= 0.1) {
+                    oneDecimal(miles) + " mi"
+                } else {
+                    // Below ~160 m show yards rather than a "0.0 mi" that reads as nothing.
+                    "${(meters * 1.09361).roundToInt()} yd"
+                }
             }
         }
-    }
 
     /**
      * Average pace for display: "m:ss /km" (metric) or "m:ss /mi" (imperial). "—" when pace is undefined
@@ -289,11 +291,12 @@ object UnitFormatter {
      * publishes. Byte-identical to the Swift `UnitFormatter.paceFromSecPerKm`. (#1195)
      */
     fun paceFromSecPerKm(secPerKm: Double?, system: UnitSystem): String {
-        if (secPerKm == null || secPerKm <= 0) return "—"
+        if (secPerKm == null || !secPerKm.isFinite() || secPerKm <= 0) return "—"
         val (secs, label) = when (system) {
             UnitSystem.IMPERIAL -> (secPerKm / MILES_PER_KILOMETER) to "/mi"
             UnitSystem.METRIC -> secPerKm to "/km"
         }
+        if (secs >= Int.MAX_VALUE.toDouble() + 0.5) return "—"
         val s = secs.roundToInt()
         return "${s / 60}:${(s % 60).toString().padStart(2, '0')} $label"
     }
@@ -348,14 +351,15 @@ object UnitFormatter {
     }
 
     /** Format a height given in CENTIMETRES. Metric: "178 cm". Imperial: "5′ 10″". */
-    fun heightFromCentimeters(cm: Double, system: UnitSystem): String = when (system) {
-        UnitSystem.METRIC -> "${cm.roundToInt()} cm"
-        UnitSystem.IMPERIAL -> {
-            val (ft, inch) = cmToFeetInches(cm)
-            // Prime/double-prime are the conventional ft/in glyphs and read cleanly at small sizes.
-            "$ft′ $inch″"
+    fun heightFromCentimeters(cm: Double, system: UnitSystem): String =
+        if (!cm.isFinite() || cm < 0 || cm > Int.MAX_VALUE) "—" else when (system) {
+            UnitSystem.METRIC -> "${cm.roundToInt()} cm"
+            UnitSystem.IMPERIAL -> {
+                val (ft, inch) = cmToFeetInches(cm)
+                // Prime/double-prime are the conventional ft/in glyphs and read cleanly at small sizes.
+                "$ft′ $inch″"
+            }
         }
-    }
 
     // MARK: Temperature (stored °C — absolute)
 
@@ -414,8 +418,15 @@ object UnitFormatter {
 
     // MARK: Helpers
 
-    private fun oneDecimal(v: Double): String = String.format(Locale.US, "%.1f", v)
+    /** Format in display units. Swift twin `UnitFormatter.oneDecimal`. */
+    fun oneDecimal(value: Double, signed: Boolean = false, locale: Locale? = null): String =
+        ReadingNumber.oneDecimal(value, signed, locale)
 
-    private fun decimalString(v: Double, decimals: Int): String =
-        if (decimals == 0) "${v.roundToInt()}" else String.format(Locale.US, "%.${decimals}f", v)
+    fun decimalString(v: Double, decimals: Int): String = when {
+        !v.isFinite() -> "—"
+        decimals == 1 -> oneDecimal(v)
+        decimals == 0 && kotlin.math.abs(v) >= Long.MAX_VALUE.toDouble() -> "—"
+        decimals == 0 -> (if (v < 0) -Math.round(-v) else Math.round(v)).toString()
+        else -> String.format(Locale.US, "%.${decimals}f", v)
+    }
 }

@@ -1,4 +1,7 @@
 import Foundation
+#if !NOOP_WIDGET
+import StrandAnalytics
+#endif
 
 /// One hour on the widget's stress trace.
 ///
@@ -108,9 +111,8 @@ public enum StressTrace {
     /// them away from zero. Building the tenths explicitly keeps values such as 0.25, 1.25 and 2.25
     /// identical on both platforms, and also keeps the decimal separator independent of locale.
     public static func formatLevel(_ value: Double) -> String {
-        let domainTenths = Int((domainMax * 10).rounded(.toNearestOrAwayFromZero))
-        let tenths = min(max(Int((value * 10).rounded(.toNearestOrAwayFromZero)), 0), domainTenths)
-        return "\(tenths / 10).\(tenths % 10)"
+        guard value.isFinite else { return "—" }
+        return ReadingNumber.oneDecimal(min(max(value, 0), domainMax))
     }
 
     /// Prints the LF/HF ratio to one decimal with the same tenths arithmetic as `formatLevel`.
@@ -121,8 +123,8 @@ public enum StressTrace {
     /// floor is braced; band powers cannot go negative, but the brace keeps the two surfaces
     /// identical rather than trusting that.
     public static func formatRatio(_ value: Double) -> String {
-        let tenths = max(Int((value * 10).rounded(.toNearestOrAwayFromZero)), 0)
-        return "\(tenths / 10).\(tenths % 10)"
+        guard value.isFinite else { return "—" }
+        return ReadingNumber.oneDecimal(max(value, 0))
     }
 
     /// The one placement rule, shared so a dot and its vertex cannot land apart.

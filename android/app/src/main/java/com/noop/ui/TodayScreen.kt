@@ -3745,7 +3745,7 @@ private fun HeroMetricRows(
             )
             HeroVitalRow(
                 label = uiString(R.string.l10n_today_screen_breaths_per_minute_2b197c54),
-                value = resp?.let { String.format(Locale.getDefault(), "%.1f rpm", it) } ?: NO_DATA,
+                value = resp?.let { UnitFormatter.oneDecimal(it.toDouble(), locale = Locale.getDefault()) + " rpm" } ?: NO_DATA,
                 tint = Palette.accent,
                 fraction = resp?.let { (it / 24.0).coerceIn(0.0, 1.0) },
                 metricKey = dashboardCardMetricKey(DashboardCard.RESPIRATORY),
@@ -4424,7 +4424,7 @@ private fun dashboardCardValue(
             // `vitalsDay?.respRateBpm` is dropped on purpose (see the gauge site + Swift `lastRespDay`):
             // it had no age bound and showed a fortnight-old imported 15.6 as today's rate (#1331). A gap
             // past the window now reads NO_DATA — the truthful answer when nobody measured.
-            withUnit((day?.respRateBpm ?: respDay?.respRateBpm)?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: NO_DATA)
+            withUnit((day?.respRateBpm ?: respDay?.respRateBpm)?.let { UnitFormatter.oneDecimal(it.toDouble(), locale = Locale.getDefault()) } ?: NO_DATA)
         DashboardCard.BLOOD_OXYGEN ->
             // PER-FIELD carry: the whole-row carries (vd) land on rows whose spo2Pct is null (the engine
             // writes spo2Pct = null on computed rows), so fall through to the last row that HAS one.
@@ -4476,10 +4476,8 @@ private fun dashboardCardValue(
         DashboardCard.HYDRATION ->
             // "<total> / <goal> L" in litres to 1 dp, e.g. "1.2 / 3.2 L". Always shows a value (a fresh
             // day reads "0.0 / 3.2 L"), since the goal is always derivable from the profile.
-            String.format(
-                Locale.getDefault(), "%.1f / %.1f L",
-                hydrationTotalMl / 1000.0, hydrationGoalMl / 1000.0,
-            )
+            UnitFormatter.oneDecimal(hydrationTotalMl / 1000.0, locale = Locale.getDefault()) + " / " +
+                UnitFormatter.oneDecimal(hydrationGoalMl / 1000.0, locale = Locale.getDefault()) + " L"
         DashboardCard.COUPLED ->
             // A tap-through row with no metric value of its own, the row shows just the chevron. An empty
             // string (not NO_DATA) renders no number and leaves it un-dimmed. Mirrors iOS dashboardValue.
@@ -4678,7 +4676,7 @@ private fun stepsEstimateCaption(profileStore: ProfileStore): String {
 @Composable
 private fun stepsCalibrationDetail(detail: StepsEstimateEngine.CalibrationStatus.Detail): String = when (detail) {
     is StepsEstimateEngine.CalibrationStatus.Detail.Manual ->
-        uiString(R.string.today_steps_manual_coefficient, String.format(Locale.getDefault(), "%.1f", detail.coefficient))
+        uiString(R.string.today_steps_manual_coefficient, UnitFormatter.oneDecimal(detail.coefficient.toDouble(), locale = Locale.getDefault()))
     is StepsEstimateEngine.CalibrationStatus.Detail.Calibrated -> {
         val confidence = when (detail.confidenceTier) {
             StepsEstimateEngine.ConfidenceTier.LOW -> uiString(R.string.today_steps_confidence_low)
@@ -4687,7 +4685,7 @@ private fun stepsCalibrationDetail(detail: StepsEstimateEngine.CalibrationStatus
         }
         uiString(
             R.string.today_steps_calibrated_detail,
-            String.format(Locale.getDefault(), "%.1f", detail.coefficient), detail.sampleDays, confidence,
+            UnitFormatter.oneDecimal(detail.coefficient.toDouble(), locale = Locale.getDefault()), detail.sampleDays, confidence,
         )
     }
     is StepsEstimateEngine.CalibrationStatus.Detail.Calibrating ->
@@ -5968,7 +5966,7 @@ private fun MetricGrid(
             val v = d?.respRateBpm ?: carriedDay?.respRateBpm ?: respCarryDay?.respRateBpm
             KeyTileData(
                 label = uiString(R.string.l10n_today_screen_respiratory_1cd8c175),
-                value = v?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: NO_DATA,
+                value = v?.let { UnitFormatter.oneDecimal(it.toDouble(), locale = Locale.getDefault()) } ?: NO_DATA,
                 unit = if (v != null) "rpm" else "",
                 tint = Palette.accent,
                 frac = v?.let { (it / 24.0).coerceIn(0.0, 1.0) },
@@ -7379,8 +7377,10 @@ private fun SourceRow(
 
 @Composable
 private fun readinessEvidenceText(evidence: ReadinessEngine.Evidence): String {
-    fun number(value: Double, decimals: Int): String = if (decimals == 0) {
-        Math.round(value).toString()
+    fun number(value: Double, decimals: Int): String = if (decimals == 1) {
+        UnitFormatter.oneDecimal(value, locale = Locale.getDefault())
+    } else if (decimals == 0) {
+        UnitFormatter.decimalString(value, 0)
     } else {
         String.format(Locale.getDefault(), "%.${decimals}f", value)
     }

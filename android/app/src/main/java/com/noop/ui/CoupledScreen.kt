@@ -473,7 +473,7 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                         )
                         CountUpText(
                             value = dayStrain21,
-                            format = { String.format(Locale.US, "%.1f", it) },
+                            format = { UnitFormatter.oneDecimal(UnitFormatter.roundedEffortTenth(it.toDouble())) },
                             style = NoopType.number(30f, weight = FontWeight.Bold)
                                 .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
                             color = Color.White,
@@ -498,7 +498,7 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                HeroStat("Day Strain", dayStrain21?.let { String.format(Locale.US, "%.1f", it) } ?: COUPLED_NO_DATA, Palette.effortColor)
+                HeroStat("Day Strain", dayStrain21?.let { UnitFormatter.oneDecimal(UnitFormatter.roundedEffortTenth(it.toDouble())) } ?: COUPLED_NO_DATA, Palette.effortColor)
                 OptimalStat("Optimal", recovery)
                 HeroStat("Calories", calories?.let { "${it.roundToInt()} kcal" } ?: COUPLED_NO_DATA, Palette.metricAmber)
                 HeroStat("Workouts", workouts.toString(), Palette.textPrimary)

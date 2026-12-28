@@ -274,7 +274,7 @@ private fun TileGrid(data: AppleData, range: AppleRange) {
         TileRow {
             MetricTile(Modifier.weight(1f), data, range, "hrv", "HRV", Palette.metricPurple, "ms") { "${it.roundToInt()}" }
             MetricTile(Modifier.weight(1f), data, range, "vo2max", "VO₂ Max", Palette.accent, "ml/kg") {
-                String.format(Locale.US, "%.1f", it)
+                UnitFormatter.oneDecimal(it.toDouble())
             }
         }
         TileRow {
@@ -282,7 +282,7 @@ private fun TileGrid(data: AppleData, range: AppleRange) {
                 UnitFormatter.massFromKilograms(it, unitSystem)
             }
             MetricTile(Modifier.weight(1f), data, range, "body_fat", "Body Fat", Palette.metricAmber, "%") {
-                String.format(Locale.US, "%.1f", it)
+                UnitFormatter.oneDecimal(it.toDouble())
             }
         }
         TileRow {
@@ -363,10 +363,10 @@ private fun HeartSection(data: AppleData, range: AppleRange) {
             "${it.roundToInt()} ms"
         }
         MetricChartCard(data, range, "spo2", "Blood oxygen", Palette.metricCyan) {
-            String.format(Locale.US, "%.1f%%", it)
+            UnitFormatter.oneDecimal(it.toDouble()) + "%"
         }
         MetricChartCard(data, range, "resp_rate", "Respiratory rate", Palette.accent) {
-            String.format(Locale.US, "%.1f rpm", it)
+            UnitFormatter.oneDecimal(it.toDouble()) + " rpm"
         }
     }
 }
@@ -390,13 +390,13 @@ private fun BodySection(data: AppleData, range: AppleRange) {
             UnitFormatter.massFromKilograms(it, unitSystem)
         }
         MetricChartCard(data, range, "body_fat", "Body fat", Palette.metricAmber) {
-            String.format(Locale.US, "%.1f%%", it)
+            UnitFormatter.oneDecimal(it.toDouble()) + "%"
         }
         MetricChartCard(data, range, "lean_mass", "Lean body mass", Palette.accent) {
             UnitFormatter.massFromKilograms(it, unitSystem)
         }
         MetricChartCard(data, range, "bmi", "BMI", Palette.metricPurple) {
-            String.format(Locale.US, "%.1f", it)
+            UnitFormatter.oneDecimal(it.toDouble())
         }
     }
 }

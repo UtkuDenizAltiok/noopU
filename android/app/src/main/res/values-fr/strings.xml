@@ -2915,4 +2915,9 @@
     <string name="week_compared_days">Sur %1$d jours terminés avec les deux scores, l’effort était dans la plage de la charge du jour %2$d fois, au-dessus %3$d fois et en dessous %4$d fois.</string>
     <string name="workouts_last_365_days">365 derniers jours</string>
     <string name="workouts_all_time">tout l’historique</string>
+    <string name="hydration_of_goal">de %1$s L</string>
+    <string name="breathing_pace_value">%1$s resp/min</string>
+    <string name="breathing_testing_rate">Test à %1$s resp/min…</string>
+    <string name="workouts_effort_period">Effort · %1$s</string>
+    <string name="sleep_duration_average">%1$s h moy.</string>
 </resources>

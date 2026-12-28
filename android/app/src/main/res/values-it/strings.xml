@@ -2884,4 +2884,9 @@
     <string name="week_compared_days">Su %1$d giorni conclusi con entrambi i valori, lo Sforzo era nella fascia della Carica del giorno %2$d volte, sopra %3$d volte e sotto %4$d volte.</string>
     <string name="workouts_last_365_days">ultimi 365 giorni</string>
     <string name="workouts_all_time">tutto lo storico</string>
+    <string name="hydration_of_goal">di %1$s L</string>
+    <string name="breathing_pace_value">%1$s resp/min</string>
+    <string name="breathing_testing_rate">Test a %1$s resp/min…</string>
+    <string name="workouts_effort_period">Sforzo · %1$s</string>
+    <string name="sleep_duration_average">%1$s h in media</string>
 </resources>

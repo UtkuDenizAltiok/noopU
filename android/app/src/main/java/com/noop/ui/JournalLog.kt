@@ -1,5 +1,6 @@
 package com.noop.ui
 
+import java.util.Locale
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
@@ -393,7 +394,7 @@ private fun JournalNumericField(
 }
 
 private fun formatNumeric(v: Double): String =
-    if (v == Math.floor(v) && !v.isInfinite()) v.toInt().toString() else String.format("%.1f", v)
+    if (v == Math.floor(v) && !v.isInfinite()) v.toInt().toString() else UnitFormatter.oneDecimal(v.toDouble(), locale = Locale.getDefault())
 
 /** Edit-mode per-item controls: rename, change group, convert type, remove. */
 @Composable

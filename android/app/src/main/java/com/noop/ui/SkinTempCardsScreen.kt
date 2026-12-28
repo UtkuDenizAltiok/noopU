@@ -354,7 +354,7 @@ private fun illnessConfidenceBand(distance: Double): String = when {
 
 /** One-decimal display value for the distance, locale-independent. Mirrors iOS String(format: "%.1f"). */
 private fun illnessConfidenceFormatted(distance: Double): String =
-    String.format(java.util.Locale.US, "%.1f", distance)
+    UnitFormatter.oneDecimal(distance.toDouble())
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

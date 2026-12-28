@@ -1,5 +1,6 @@
 package com.noop.ui
 
+import java.util.Locale
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -466,12 +467,12 @@ object FusionFormat {
             MetricArbitrationPolicy.MetricKind.HEART_RATE -> "${v.roundToInt()} bpm"
             MetricArbitrationPolicy.MetricKind.HRV -> "${v.roundToInt()} ms"
             MetricArbitrationPolicy.MetricKind.SPO2 -> "${v.roundToInt()}%"
-            MetricArbitrationPolicy.MetricKind.SKIN_TEMP -> String.format("%.1f°C", v)
+            MetricArbitrationPolicy.MetricKind.SKIN_TEMP -> UnitFormatter.oneDecimal(v.toDouble(), locale = Locale.getDefault()) + "°C"
             MetricArbitrationPolicy.MetricKind.STEPS -> integerGrouped(v)
             MetricArbitrationPolicy.MetricKind.SLEEP -> duration(v)
             MetricArbitrationPolicy.MetricKind.CALORIES -> "${integerGrouped(v)} kcal"
             MetricArbitrationPolicy.MetricKind.OTHER ->
-                if (v == Math.floor(v)) v.toInt().toString() else String.format("%.1f", v)
+                if (v == Math.floor(v)) v.toInt().toString() else UnitFormatter.oneDecimal(v.toDouble(), locale = Locale.getDefault())
         }
 
     /** "8,420" — grouped integer. */

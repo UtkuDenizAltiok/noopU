@@ -746,7 +746,7 @@ struct WorkoutsView: View {
     }
 
     /// How many of the most recent sessions "Current" holds.
-    static let currentScopeCount = 10
+    nonisolated static let currentScopeCount = 10
 
     /// Split rows into the most recent `currentCount` and everything older.
     ///
@@ -882,7 +882,7 @@ struct WorkoutsView: View {
                         let whole = simpleMode && effortScale == .hundred
                         CountUpText(
                             value: displayValue,
-                            format: { whole ? "\(Int($0.rounded()))" : String(format: "%.1f", $0) },
+                            format: { whole ? "\(Int($0.rounded()))" : UnitFormatter.oneDecimal($0) },
                             font: StrandFont.rounded(46),
                             color: StrandPalette.textPrimary
                         )
@@ -929,7 +929,7 @@ struct WorkoutsView: View {
             simpleHeroStats(rows: rows, effectiveRange: effectiveRange, modal: modal)
         } else {
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: String(localized: "Effort") + " · " + effectiveRange.caption)
+            Text("Effort · \(effectiveRange.caption)")
                 .font(StrandFont.headline)
                 .foregroundStyle(StrandPalette.textPrimary)
             HStack(spacing: NoopMetrics.gap) {
@@ -2026,7 +2026,7 @@ struct WorkoutsView: View {
         return UnitFormatter.distanceFromMeters(m, system: distanceUnitSystem)
     }
 
-    private func oneDecimal(_ v: Double) -> String { String(format: "%.1f", v) }
+    private func oneDecimal(_ v: Double) -> String { UnitFormatter.oneDecimal(v) }
 
     private func grouped(_ v: Double) -> String {
         Self.intFmt.string(from: NSNumber(value: Int(v.rounded()))) ?? "\(Int(v.rounded()))"

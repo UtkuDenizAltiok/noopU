@@ -135,5 +135,5 @@ private fun androidx.compose.foundation.layout.RowScope.Stat(label: String, valu
     }
 }
 
-private fun fmt(v: Double): String = String.format(java.util.Locale.US, "%.1f", v)
-private fun signed(v: Double): String = String.format(java.util.Locale.US, "%+.1f", v)
+private fun fmt(v: Double): String = UnitFormatter.oneDecimal(v.toDouble())
+private fun signed(v: Double): String = UnitFormatter.oneDecimal(v.toDouble(), signed = true)

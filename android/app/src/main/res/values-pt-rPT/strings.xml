@@ -2058,7 +2058,7 @@
     <string name="l10n_breathe_screen_guided_k9l0m1n2">Guiado</string>
     <string name="l10n_breathe_screen_guided_timer_g7h8i9j0">Temporizador guiado</string>
     <string name="l10n_breathe_screen_hold_g5h6i7j8">Segura…</string>
-    <string name="l10n_breathe_screen_locked_pace_o5p6q7r8">O teu ritmo guardado · %1$.1f br/min</string>
+    <string name="l10n_breathe_screen_locked_pace_o5p6q7r8">O teu ritmo guardado · %1$.1f resp./min</string>
     <string name="l10n_breathe_screen_protocol_info_c1d2e3f4">Info do protocolo</string>
     <string name="l10n_breathe_screen_resonance_edu_s9t0u1v2">O teu ritmo de ressonância guardado do varrimento de Ressonância.</string>
     <string name="l10n_breathe_screen_resonance_k1l2m3n4">Ressonância</string>
@@ -2908,4 +2908,9 @@
     <string name="week_compared_days">Em %1$d dias completos com ambos os valores, o Esforço ficou dentro do intervalo da Carga do dia em %2$d, acima em %3$d e abaixo em %4$d.</string>
     <string name="workouts_last_365_days">últimos 365 dias</string>
     <string name="workouts_all_time">todo o histórico</string>
+    <string name="hydration_of_goal">de %1$s L</string>
+    <string name="breathing_pace_value">%1$s resp./min</string>
+    <string name="breathing_testing_rate">Testando %1$s resp./min…</string>
+    <string name="workouts_effort_period">Esforço · %1$s</string>
+    <string name="sleep_duration_average">%1$s h média</string>
 </resources>

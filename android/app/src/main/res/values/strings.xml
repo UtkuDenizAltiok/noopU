@@ -2946,4 +2946,9 @@
     <string name="week_compared_days">On %1$d finished days with both scores, Effort was within the range for that day’s Charge on %2$d, above it on %3$d and below it on %4$d.</string>
     <string name="workouts_last_365_days">last 365 days</string>
     <string name="workouts_all_time">all time</string>
+    <string name="hydration_of_goal">of %1$s L</string>
+    <string name="breathing_pace_value">%1$s br/min</string>
+    <string name="breathing_testing_rate">Testing %1$s br/min…</string>
+    <string name="workouts_effort_period">Effort · %1$s</string>
+    <string name="sleep_duration_average">%1$s h avg</string>
 </resources>

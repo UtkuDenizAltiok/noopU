@@ -270,10 +270,8 @@ internal fun vitalsFor(
     fun deltaText(current: Double?, previous: Double?, decimals: Int = 1): String? {
         if (current == null || previous == null) return null
         val diff = current - previous
-        val sign = if (diff >= 0.0) "+" else "-"
-        val mag = kotlin.math.abs(diff)
-        val num = if (decimals == 0) mag.roundToInt().toString()
-        else String.format(Locale.US, "%.${decimals}f", mag)
+        val num = UnitFormatter.decimalString(kotlin.math.abs(diff), decimals)
+        val sign = if (num == "0" || num == "0.0") "" else if (diff >= 0) "+" else "-"
         return "($sign$num)"
     }
     fun rangeCaption(allValues: List<Double>, unit: String, format: (Double) -> String): String? {
@@ -328,7 +326,7 @@ internal fun vitalsFor(
     val previousSkin = history.asReversed().asSequence()
         .mapNotNull { row -> skinSelector(row)?.takeIf { VitalBands.isAbsoluteSkinTemp(it) == skinIsAbsolute } }
         .firstOrNull()
-    val respRangeCaption = rangeCaption(days.mapNotNull { it.respRateBpm }, "rpm") { String.format(Locale.US, "%.1f", it) }
+    val respRangeCaption = rangeCaption(days.mapNotNull { it.respRateBpm }, "rpm") { UnitFormatter.oneDecimal(it.toDouble()) }
     val spo2RangeCaption = rangeCaption(days.mapNotNull { it.spo2Pct }, "%") { String.format(Locale.US, "%.0f", it) }
     val rhrRangeCaption = rangeCaption(days.mapNotNull { it.restingHr?.toDouble() }, "bpm") { it.roundToInt().toString() }
     val hrvRangeCaption = rangeCaption(days.mapNotNull { it.avgHrv }, "ms") { it.roundToInt().toString() }
@@ -350,7 +348,7 @@ internal fun vitalsFor(
         Vital(
             key = "resp", label = uiString(R.string.l10n_health_screen_resp_rate_1c48dbd8), unit = "rpm",
             missingCaption = "No respiratory-rate value",
-            value = d?.respRateBpm, format = { String.format("%.1f", it) },
+            value = d?.respRateBpm, format = { UnitFormatter.oneDecimal(it.toDouble(), locale = Locale.getDefault()) },
             deltaText = deltaText(d?.respRateBpm, previous { it.respRateBpm }),
             readingDay = todayKey,
             asOfLabel = asOfLabel(todayKey),

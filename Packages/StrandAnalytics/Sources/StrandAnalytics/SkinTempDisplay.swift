@@ -109,6 +109,11 @@ public enum SkinTempDisplay {
         } else {
             display = value
         }
+        guard display.isFinite else { return "—" }
+        if decimals == 1 {
+            let signed = kind != .absolute && (ReadingNumber.tenths(display) ?? 0) != 0
+            return ReadingNumber.oneDecimal(display, signed: signed)
+        }
         if kind == .absolute {
             return String(format: "%.\(decimals)f", display)
         }

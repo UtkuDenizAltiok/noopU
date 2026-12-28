@@ -226,7 +226,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
                         ) {
                             CountUpText(
                                 value = totalMl / 1000.0,
-                                format = { String.format(Locale.US, "%.1f", it) },
+                                format = { UnitFormatter.oneDecimal(it.toDouble()) },
                                 style = NoopType.number(40f, weight = FontWeight.Bold).copy(
                                     shadow = Shadow(
                                         color = Color.Black.copy(alpha = 0.5f),
@@ -237,7 +237,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
                                 color = Color.White,
                             )
                             Text(
-                                String.format(Locale.US, "of %.1f L", goalMl / 1000.0),
+                                uiString(R.string.hydration_of_goal, UnitFormatter.oneDecimal(goalMl / 1000.0)),
                                 style = NoopType.subhead,
                                 color = Color.White.copy(alpha = 0.72f),
                             )

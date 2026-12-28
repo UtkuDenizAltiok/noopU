@@ -182,7 +182,7 @@ private fun paceCaption(pace: PaceSelection, lockedBpm: Double?): String = when 
             if (isGuided(pace)) "guided" else "—"
         } else {
             proto.stages.joinToString(" · ") {
-                String.format(Locale.US, "%.1f", it.durationMs / 1000.0)
+                UnitFormatter.oneDecimal(it.durationMs / 1000.0)
             } + "s"
         }
     }
@@ -578,7 +578,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     }
                     when {
                         bpmSelected > 0 -> Text(
-                            String.format(Locale.US, "%.1f br/min", bpmSelected),
+                            uiString(R.string.breathing_pace_value, UnitFormatter.oneDecimal(bpmSelected)),
                             style = NoopType.captionNumber, color = Palette.textSecondary,
                         )
                         guided -> Text(
@@ -762,7 +762,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 modifier = Modifier.weight(1f),
                 label = uiString(R.string.l10n_breathe_screen_pace_7a9a6226),
                 value = when {
-                    bpmSelected > 0 -> String.format(Locale.US, "%.1f", bpmSelected)
+                    bpmSelected > 0 -> UnitFormatter.oneDecimal(bpmSelected.toDouble())
                     guided -> "—"
                     else -> "—"
                 },
@@ -1103,7 +1103,7 @@ private fun ResonanceMode(
         val paces = if (quick) ResonanceEngine.QUICK_SWEEP_PACES else ResonanceEngine.FULL_SWEEP_PACES
         val samples = ArrayList<ResonanceEngine.PaceSample>()
         for ((index, bpm) in paces.withIndex()) {
-            sweepLabel = String.format(Locale.US, "Testing %.1f br/min…", bpm)
+            sweepLabel = uiString(R.string.breathing_testing_rate, UnitFormatter.oneDecimal(bpm))
             val startTs = (System.currentTimeMillis() / 1000).toInt()
             val bucket = ArrayList<ResonanceEngine.RrBeat>()
             // Collect this pace's R-R while we pace it; fire the cue list (1 inhale / 2 exhale) on tempo.
@@ -1228,7 +1228,7 @@ private fun ResonanceResultCard(result: ResonanceEngine.SweepResult, context: an
                     tone = if (result.didLock) StrandTone.Positive else StrandTone.Neutral)
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(String.format(Locale.US, "%.1f", result.lockedBpm),
+                Text(UnitFormatter.oneDecimal(result.lockedBpm.toDouble()),
                     style = NoopType.number(40f), color = Palette.restBright)
                 Spacer(Modifier.width(6.dp))
                 Text("br/min", style = NoopType.subhead, color = Palette.textTertiary,
@@ -1260,7 +1260,7 @@ private fun LockedPaceCard(bpm: Double, context: android.content.Context) {
                 StatePill("Locked", tone = StrandTone.Positive)
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(String.format(Locale.US, "%.1f", bpm), style = NoopType.number(34f), color = Palette.restBright)
+                Text(UnitFormatter.oneDecimal(bpm.toDouble()), style = NoopType.number(34f), color = Palette.restBright)
                 Spacer(Modifier.width(6.dp))
                 Text("br/min", style = NoopType.subhead, color = Palette.textTertiary,
                     modifier = Modifier.padding(bottom = 4.dp))
@@ -1283,7 +1283,7 @@ private fun RsaCurve(scores: List<ResonanceEngine.PaceScore>) {
         scores.forEach { s ->
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(String.format(Locale.US, "%.1f", s.bpm), style = NoopType.captionNumber,
+                Text(UnitFormatter.oneDecimal(s.bpm.toDouble()), style = NoopType.captionNumber,
                     color = Palette.textSecondary, modifier = Modifier.width(34.dp))
                 Box(
                     modifier = Modifier
@@ -1301,7 +1301,7 @@ private fun RsaCurve(scores: List<ResonanceEngine.PaceScore>) {
                             .background(Palette.restBright.copy(alpha = if (s.scored) 0.9f else 0.25f)),
                     )
                 }
-                Text(s.rsaAmplitude?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
+                Text(s.rsaAmplitude?.let { UnitFormatter.oneDecimal(it.toDouble()) } ?: "—",
                     style = NoopType.captionNumber,
                     color = if (s.scored) Palette.textSecondary else Palette.textTertiary,
                     modifier = Modifier.width(34.dp), textAlign = TextAlign.End)

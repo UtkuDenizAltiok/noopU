@@ -1596,7 +1596,7 @@ struct MetricDetailView: View {
                          accent: StrandPalette.textPrimary)
                 StatTile(label: "Δ vs prev", value: deltaText ?? "—",
                          caption: deltaCaption, accent: StrandPalette.textPrimary,
-                         delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" },
+                         delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(UnitFormatter.oneDecimal($0))%" },
                          deltaColor: deltaColor)
                 StatTile(label: "Latest", value: latestPoint.map { fmt($0.value) } ?? "—",
                          caption: latestCaption(windowed: windowed, effectiveRange: effectiveRange), accent: accent)
@@ -1624,7 +1624,7 @@ struct MetricDetailView: View {
                      caption: latestCaption(windowed: windowed, effectiveRange: effectiveRange), accent: accent)
             StatTile(label: "Δ vs prev", value: deltaText ?? "—",
                      caption: deltaCaption, accent: StrandPalette.textPrimary,
-                     delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" },
+                     delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(UnitFormatter.oneDecimal($0))%" },
                      deltaColor: deltaColor)
         }
         #endif

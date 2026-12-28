@@ -769,7 +769,7 @@ private fun EffortHero(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    uiString(R.string.trends_effort) + " · " + effectiveRange.caption,
+                    uiString(R.string.workouts_effort_period, effectiveRange.caption),
                     style = NoopType.headline,
                     color = Palette.textPrimary,
                 )
@@ -2591,7 +2591,7 @@ private fun durationLabel(s: Double?): String {
     return if (h > 0) "${h}h ${m}m" else "${m}m"
 }
 
-private fun oneDecimal(v: Double): String = String.format(Locale.US, "%.1f", v)
+private fun oneDecimal(v: Double): String = UnitFormatter.oneDecimal(v.toDouble())
 
 private fun grouped(v: Double): String = String.format(Locale.US, "%,d", v.roundToInt())
 

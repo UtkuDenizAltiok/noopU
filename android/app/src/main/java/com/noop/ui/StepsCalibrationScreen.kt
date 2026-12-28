@@ -292,7 +292,7 @@ private fun CurrentFitCard(profile: ProfileStore, matchedDays: Int) {
                     profile.stepsCalibrationCoefficient
                 }
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(String.format(Locale.US, "%.1f", coeff), style = NoopType.number(30f), color = Palette.accent)
+                    Text(UnitFormatter.oneDecimal(coeff.toDouble()), style = NoopType.number(30f), color = Palette.accent)
                     Text(uiString(R.string.l10n_steps_calibration_screen_steps_per_motion_unit_a2c2ac56), style = NoopType.footnote, color = Palette.textTertiary, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 if (profile.stepsManualCoefficient > 0) {
@@ -427,7 +427,7 @@ private fun ManualAdjustCard(
             )
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (manual > 0) String.format(Locale.US, "%.1f", manual) else "Auto",
+                    if (manual > 0) UnitFormatter.oneDecimal(manual.toDouble()) else "Auto",
                     style = NoopType.number(24f),
                     color = if (manual > 0) Palette.accent else Palette.textSecondary,
                 )
@@ -440,9 +440,9 @@ private fun ManualAdjustCard(
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 StepperField(
-                    value = if (manual > 0) String.format(Locale.US, "%.1f", manual) else "Auto",
+                    value = if (manual > 0) UnitFormatter.oneDecimal(manual.toDouble()) else "Auto",
                     accessibility = if (manual > 0) {
-                        String.format(Locale.US, "Manual steps coefficient, %.1f steps per motion unit", manual)
+                        "Manual steps coefficient, " + UnitFormatter.oneDecimal(manual.toDouble()) + " steps per motion unit"
                     } else {
                         "Manual steps coefficient, automatic"
                     },

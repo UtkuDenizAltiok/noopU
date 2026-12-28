@@ -75,8 +75,7 @@ enum PlainChargeWording {
     /// Java's. Same rule as the full view's `ChargeBreakdownFormat.skinTempDeviationFigure` (upstream fix).
     static func skinTempDeviation(_ devC: Double, unit: TemperatureUnit) -> String {
         let raw = unit == .fahrenheit ? UnitFormatter.celsiusDeltaToFahrenheit(devC) : devC
-        let shown = (raw * 10).rounded(.toNearestOrAwayFromZero) / 10
-        let number = shown == 0 ? "+0.0" : String(format: "%+.1f", locale: Locale(identifier: "en_US_POSIX"), shown)
+        let number = UnitFormatter.oneDecimal(raw, signed: true)
         return number + " " + UnitFormatter.temperatureUnit(unit)
     }
 

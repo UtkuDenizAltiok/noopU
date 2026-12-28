@@ -890,7 +890,7 @@ enum IllnessConfidence {
         return String(localized: "slight")
     }
     static func formatted(_ distance: Double) -> String {
-        String(format: "%.1f", locale: AppLanguage.activeLocale, distance)
+        UnitFormatter.oneDecimal(distance, locale: AppLanguage.activeLocale)
     }
 }
 
@@ -968,7 +968,7 @@ private func localizedBodyClockNote(_ estimate: CircadianEngine.PhaseEstimate) -
 }
 
 private func localizedPlanNote(_ plan: CircadianEngine.JetLagPlan) -> String {
-    let hours = String(format: "%.1f", locale: AppLanguage.activeLocale, plan.totalShiftHours)
+    let hours = UnitFormatter.oneDecimal(plan.totalShiftHours, locale: AppLanguage.activeLocale)
     switch plan.direction {
     case .advance:
         return String(localized: "Shifting your clock \(hours) h earlier, about an hour a day. Light and sleep timing only.")

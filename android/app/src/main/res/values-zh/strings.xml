@@ -2886,4 +2886,9 @@
     <string name="week_compared_days">在有两项评分的 %1$d 个完整日中，消耗有 %2$d 天处于当天能量对应的范围内，%3$d 天高于该范围，%4$d 天低于该范围。</string>
     <string name="workouts_last_365_days">过去 365 天</string>
     <string name="workouts_all_time">全部记录</string>
+    <string name="hydration_of_goal">/ %1$s 升</string>
+    <string name="breathing_pace_value">%1$s 次/分</string>
+    <string name="breathing_testing_rate">正在测试 %1$s 次/分钟…</string>
+    <string name="workouts_effort_period">消耗 · %1$s</string>
+    <string name="sleep_duration_average">平均 %1$s 小时</string>
 </resources>

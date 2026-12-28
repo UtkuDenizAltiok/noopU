@@ -126,7 +126,7 @@ struct NightDetailCard: View {
     }
 
     private func rrValue(_ v: Double?) -> String {
-        v.map { String(format: "%.1f", $0) } ?? "—"
+        v.map { UnitFormatter.oneDecimal($0) } ?? "—"
     }
 
     /// #1946: a carried prior-day value is stamped "Carried · <date>" instead of "vs typical", so it
@@ -144,9 +144,8 @@ struct NightDetailCard: View {
     private func vsTypical(_ latest: Double?, _ typical: Double?, suffix: String, decimals: Int = 0) -> String {
         guard let latest, let typical, typical != 0 else { return String(localized: "vs typical - ") }
         let diff = latest - typical
-        let sign = diff >= 0 ? "+" : "−"
-        let mag = abs(diff)
-        let num = decimals == 0 ? "\(Int(mag.rounded()))" : String(format: "%.\(decimals)f", mag)
+        let num = UnitFormatter.decimalString(abs(diff), decimals)
+        let sign = num == "0" || num == "0.0" ? "" : (diff >= 0 ? "+" : "−")
         return String(localized: "\(sign)\(num)\(suffix) vs typical")
     }
 

@@ -1,7 +1,7 @@
 package com.noop.widget
 
 import com.noop.analytics.DaytimeStress
-import kotlin.math.roundToInt
+import com.noop.analytics.ReadingNumber
 
 /**
  * One hour on the widget's stress trace.
@@ -261,8 +261,8 @@ object StressTrace {
      * surfaces are braced the same way instead of disagreeing above the ceiling.
      */
     fun formatLevel(value: Double): String {
-        val tenths = (value * 10).roundToInt().coerceIn(0, (DOMAIN_MAX * 10).roundToInt())
-        return "${tenths / 10}.${tenths % 10}"
+        if (!value.isFinite()) return "—"
+        return ReadingNumber.oneDecimal(value.coerceIn(0.0, DOMAIN_MAX))
     }
 
     /**
@@ -275,8 +275,8 @@ object StressTrace {
      * than trusting that.
      */
     fun formatRatio(value: Double): String {
-        val tenths = (value * 10).roundToInt().coerceAtLeast(0)
-        return "${tenths / 10}.${tenths % 10}"
+        if (!value.isFinite()) return "—"
+        return ReadingNumber.oneDecimal(value.coerceAtLeast(0.0))
     }
 
     /**

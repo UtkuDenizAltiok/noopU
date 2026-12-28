@@ -623,7 +623,7 @@ struct NightReadingsCard: View {
                     })
                     reading("Breathing rate", row.respRateBpm.flatMap { value -> String? in
                         guard (value * 10).isFinite else { return nil }
-                        return String(format: "%.1f /min", locale: AppLanguage.activeLocale, (value * 10).rounded() / 10)
+                        return UnitFormatter.oneDecimal(value, locale: AppLanguage.activeLocale) + " /min"
                     })
                     if offerBreakdown, row.recovery != nil, let baselines = repo.chargeBaselines,
                        let info = ChargeBreakdownWiring.breakdown(

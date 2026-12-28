@@ -2812,4 +2812,9 @@
     <string name="week_compared_days">За %1$d полных дней с обоими показателями «Усилие» было в пределах диапазона по «Заряду» дня в %2$d случаях, выше в %3$d и ниже в %4$d.</string>
     <string name="workouts_last_365_days">последние 365 дней</string>
     <string name="workouts_all_time">за всё время</string>
+    <string name="hydration_of_goal">из %1$s л</string>
+    <string name="breathing_pace_value">%1$s вдохов/мин</string>
+    <string name="breathing_testing_rate">Проверка %1$s вд/мин…</string>
+    <string name="workouts_effort_period">Усилие · %1$s</string>
+    <string name="sleep_duration_average">%1$s ч в среднем</string>
 </resources>

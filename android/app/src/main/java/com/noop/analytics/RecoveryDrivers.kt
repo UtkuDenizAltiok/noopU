@@ -312,6 +312,7 @@ object RecoveryDrivers {
      * Swift twin: `RecoveryScorer.displayRounded`.
      */
     internal fun displayRounded(value: Double, fractionDigits: Int): Double {
+        if (fractionDigits == 1) ReadingNumber.tenths(value)?.let { return it.toDouble() / 10 }
         val scale = when (fractionDigits) {
             0 -> 1.0
             1 -> 10.0

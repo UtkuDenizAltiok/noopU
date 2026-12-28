@@ -125,7 +125,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
         { mod ->
             SparkTile(
                 mod, "Respiratory",
-                value = m.respiratory.latest?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
+                value = m.respiratory.latest?.let { UnitFormatter.oneDecimal(it.toDouble()) } ?: "—",
                 caption = tileCaption(m.respiratory.latestDay, m.respiratory.latest, m.respiratory.typical, " rpm", decimals = 1),
                 accent = Palette.metricPurple,
                 spark = m.respiratory.series, sparkColor = Palette.metricPurple,
@@ -487,7 +487,9 @@ internal fun AsleepDurationHostCard(trend: SleepDurationWindow) {
         SleepChartCard(
             title = uiString(R.string.l10n_sleep_screen_hours_asleep_06f68993),
             subtitle = span,
-            trailing = avg?.let { "$it avg" },
+            trailing = trend.averageMinutes?.let {
+                uiString(R.string.sleep_duration_average, UnitFormatter.oneDecimal(SleepDurationTrend.decimalHours(it)))
+            },
             tint = Palette.restColor,
             footer = {
                 SleepChartFooter(

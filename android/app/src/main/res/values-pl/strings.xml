@@ -2064,7 +2064,7 @@
     <string name="l10n_breathe_screen_guided_k9l0m1n2">Prowadzone</string>
     <string name="l10n_breathe_screen_guided_timer_g7h8i9j0">Timer prowadzony</string>
     <string name="l10n_breathe_screen_hold_g5h6i7j8">Wstrzymaj…</string>
-    <string name="l10n_breathe_screen_locked_pace_o5p6q7r8">Twoje zapisane tempo · %1$.1f br/min</string>
+    <string name="l10n_breathe_screen_locked_pace_o5p6q7r8">Twoje zapisane tempo · %1$.1f odd./min</string>
     <string name="l10n_breathe_screen_protocol_info_c1d2e3f4">Info o protokole</string>
     <string name="l10n_breathe_screen_resonance_edu_s9t0u1v2">Twoje zapisane tempo rezonansu z przebiegu Resonansu.</string>
     <string name="l10n_breathe_screen_resonance_k1l2m3n4">Rezonans</string>
@@ -2932,4 +2932,9 @@
     <string name="week_compared_days">Porównano %1$d pełnych dni z oboma wynikami. Wysiłek mieścił się w zakresie dla dziennej Energii przez %2$d dni, przekraczał go przez %3$d, a przez %4$d był niższy.</string>
     <string name="workouts_last_365_days">ostatnie 365 dni</string>
     <string name="workouts_all_time">cała historia</string>
+    <string name="hydration_of_goal">z %1$s L</string>
+    <string name="breathing_pace_value">%1$s odd./min</string>
+    <string name="breathing_testing_rate">Testowanie %1$s odd./min…</string>
+    <string name="workouts_effort_period">Wysiłek · %1$s</string>
+    <string name="sleep_duration_average">%1$s h śr</string>
 </resources>

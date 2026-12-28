@@ -590,6 +590,7 @@ enum DemoScreens {
         case "liquidtoday": return AnyView(LiquidTodayView())
         case "trends":   return AnyView(TrendsView())
         case "sleep":    return AnyView(SleepView())
+        case "duration": return AnyView(DurationCardDemo())
         case "live":     return AnyView(LiveView())
         case "stress":   return AnyView(StressView())
         case "workouts": return AnyView(WorkoutsView())
@@ -623,6 +624,22 @@ enum DemoScreens {
 #endif
 
 #if DEBUG
+/// Show both real duration cards against the same seeded rows, including when launched on a small phone.
+private struct DurationCardDemo: View {
+    @EnvironmentObject private var repo: Repository
+
+    var body: some View {
+        let data = AsleepDurationData.build(days: repo.days)
+        ScrollView {
+            VStack(spacing: NoopMetrics.gap) {
+                AsleepDurationCard(data: data, plain: true)
+                AsleepDurationCard(data: data)
+            }
+            .padding()
+        }
+    }
+}
+
 /// DEBUG-only host so `--demo-screen addwizard` can render the multi-step Add-a-device wizard.
 /// A SwiftUI View body is main-actor, so it can pull the injected LiveState and hand it to the
 /// wizard's `init(live:)` (the nonisolated DemoScreens switch can't construct a LiveState itself).

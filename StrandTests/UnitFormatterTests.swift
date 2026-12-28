@@ -132,11 +132,15 @@ final class UnitFormatterTests: XCTestCase {
         XCTAssertEqual(UnitFormatter.celsiusDeltaToFahrenheit(0.6), 1.08, accuracy: 1e-9)
         XCTAssertEqual(UnitFormatter.celsiusDeltaToFahrenheit(-4.2), -7.56, accuracy: 1e-9)
         XCTAssertEqual(UnitFormatter.celsiusDeltaToFahrenheit(0), 0, accuracy: 1e-9)
-        for c in stride(from: -5.0, through: 5.0, by: 0.25) {
-            XCTAssertEqual(
-                String(format: "%.1f", UnitFormatter.celsiusDeltaToFahrenheit(c)) + " °F",
-                UnitFormatter.temperatureDeltaFromCelsius(c, unit: .fahrenheit),
-                "diverged at \(c) °C")
+        // Each quarter degree C is exactly 4.5 tenths F. Use integer rounding so the expected
+        // text doesn't depend on a formatter's tie rule or a floating-point approximation.
+        for quarters in -20...20 {
+            let c = Double(quarters) / 4
+            let tenths = (abs(quarters) * 9 + 1) / 2
+            let sign = quarters < 0 ? "-" : ""
+            XCTAssertEqual("\(sign)\(tenths / 10).\(tenths % 10) °F",
+                           UnitFormatter.temperatureDeltaFromCelsius(c, unit: .fahrenheit),
+                           "diverged at \(c) °C")
         }
     }
 

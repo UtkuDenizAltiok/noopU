@@ -130,10 +130,9 @@ private data class MetricSpec(
     val displayUnit: String get() = if (whoopEffort) "/21" else unit
 
     fun format(v: Double): String {
-        if (!v.isFinite()) return ","
-        // Effort (#268): the stored value is 0–100; convert to 0–21 for display when that scale is picked.
-        val shown = if (whoopEffort) UnitFormatter.effortValue(v, EffortScale.WHOOP) else v
-        val n = if (decimals == 0) "${shown.roundToInt()}" else String.format(Locale.US, "%.${decimals}f", shown)
+        if (!v.isFinite()) return "—"
+        val n = if (key == "strain") UnitFormatter.effortDisplay(v, effortScale)
+                else UnitFormatter.decimalString(v, decimals)
         return if (displayUnit.isEmpty()) n else "$n $displayUnit"
     }
 }
@@ -835,7 +834,7 @@ private fun StatRow(
                 value = deltaText,
                 caption = deltaCaption,
                 accent = Palette.textPrimary,
-                delta = pctChange?.let { "${if (it >= 0) "+" else ""}${String.format(Locale.US, "%.1f", it)}%" },
+                delta = pctChange?.let { "${if (it >= 0) "+" else ""}${UnitFormatter.oneDecimal(it.toDouble())}%" },
                 deltaColor = deltaColor,
             )
             StatTile(

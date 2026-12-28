@@ -1897,8 +1897,9 @@ struct TodayView: View {
     }
 
     static func readinessNumber(_ value: Double, decimals: Int) -> String {
-        decimals == 0
-            ? String(Int(value.rounded()))
+        if decimals == 1 { return UnitFormatter.oneDecimal(value, locale: AppLanguage.activeLocale) }
+        return decimals == 0
+            ? UnitFormatter.decimalString(value, 0)
             : String(format: "%.\(decimals)f", locale: AppLanguage.activeLocale, value)
     }
 
@@ -2746,8 +2747,8 @@ struct TodayView: View {
             // bounded carry reads the same column, so anything the tail could still surface is by
             // definition older than the window deliberately excludes. A gap now reads "—", which is the
             // truthful answer when nobody measured.
-            return withUnit(d?.respRateBpm.map { String(format: "%.1f", locale: AppLanguage.activeLocale, $0) }
-                            ?? lastRespDay?.respRateBpm.map { String(format: "%.1f", locale: AppLanguage.activeLocale, $0) } ?? "—")
+            return withUnit(d?.respRateBpm.map { UnitFormatter.oneDecimal($0, locale: AppLanguage.activeLocale) }
+                            ?? lastRespDay?.respRateBpm.map { UnitFormatter.oneDecimal($0, locale: AppLanguage.activeLocale) } ?? "—")
         case .bloodOxygen:
             // PER-FIELD carry: today → whole-row vitals carry → the last row that actually HAS a reading
             // (computed "-noop" rows write spo2Pct = nil), so this card agrees with the Key Metrics tile
@@ -3011,7 +3012,7 @@ struct TodayView: View {
                 metricRow(icon: "lungs.fill", label: "Respiratory",
                           // Today's own respiratory, else the carried night's; a non-carrying today keeps the
                           // sparkline-tail fallback so a sparse-but-recent value still reads.
-                          value: resp.map { String(format: "%.1f", locale: AppLanguage.activeLocale, $0) }
+                          value: resp.map { UnitFormatter.oneDecimal($0, locale: AppLanguage.activeLocale) }
                               ?? (vd == nil ? latestString("resp_rate", decimals: 1) : "—"),
                           unit: "rpm",
                           tint: StrandPalette.accent, route: .metric("resp_rate"))
@@ -4083,7 +4084,7 @@ struct TodayView: View {
             // Respiratory keeps its sparkline-tail fallback for a NON-carrying today (a sparse-but-recent
             // value still reads); when carrying, the prior scored night's respiratory is shown + stamped.
             let respCarry = carriedVital(unit: "rpm", today: d?.respRateBpm,
-                                         prior: { $0.respRateBpm }, format: { String(format: "%.1f", locale: AppLanguage.activeLocale, $0) })
+                                         prior: { $0.respRateBpm }, format: { UnitFormatter.oneDecimal($0, locale: AppLanguage.activeLocale) })
             let respValue = respCarry.value == "—" && lastScoredRecoveryDay == nil
                 ? latestString("resp_rate", decimals: 1) : respCarry.value
             StatTile(
@@ -5202,7 +5203,9 @@ struct TodayView: View {
     /// can't be read off `appleDailyRows` (e.g. respiratory from apple-health).
     private func latestString(_ key: String, decimals: Int, unit: String = "") -> String {
         guard let last = sparks[key]?.last else { return "—" }
-        let n = decimals == 0 ? intString(last) : String(format: "%.\(decimals)f", locale: AppLanguage.activeLocale, last)
+        let n = decimals == 1
+            ? UnitFormatter.oneDecimal(last, locale: AppLanguage.activeLocale)
+            : (decimals == 0 ? intString(last) : String(format: "%.\(decimals)f", locale: AppLanguage.activeLocale, last))
         return unit.isEmpty ? n : "\(n) \(unit)"
     }
 

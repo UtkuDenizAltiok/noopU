@@ -573,7 +573,7 @@ struct TrendsView: View {
 
     /// A printed figure with its unit ("62 ms", "52 bpm", "47").
     private func simpleNumber(_ metric: SimpleTrendMetric, _ shown: Double) -> String {
-        let figure = simpleDecimals(metric) == 1 ? String(format: "%.1f", shown) : "\(Int(shown.rounded()))"
+        let figure = simpleDecimals(metric) == 1 ? UnitFormatter.oneDecimal(UnitFormatter.roundedEffortTenth(shown)) : "\(Int(shown.rounded()))"
         switch metric {
         case .hrv: return "\(figure) ms"
         case .rhr: return "\(figure) bpm"
@@ -638,7 +638,7 @@ struct TrendsView: View {
                         // Charge/Rest vessels regardless of the displayed Effort unit.
                         pipScoreRow(label: "Effort", value: display, range: 0...maxV,
                                     tint: StrandPalette.effortColor, frac: v / 100,
-                                    format: { oneDecimal ? String(format: "%.1f", $0) : "\(Int($0.rounded()))" })
+                                    format: { oneDecimal ? UnitFormatter.oneDecimal(UnitFormatter.roundedEffortTenth($0)) : "\(Int($0.rounded()))" })
                     }
                     if let v = restAvg {
                         pipScoreRow(label: "Rest", value: v, range: 0...100,

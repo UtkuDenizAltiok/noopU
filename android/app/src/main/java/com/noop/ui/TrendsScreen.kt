@@ -511,7 +511,7 @@ private fun WeekInReviewCard(
                 PipScoreRow(
                     label = stringResource(R.string.trends_effort), value = display, range = 0f..maxV.toFloat(),
                     tint = Palette.effortColor,
-                    format = { if (oneDecimal) String.format(Locale.US, "%.1f", it) else "${it.roundToInt()}" },
+                    format = { if (oneDecimal) UnitFormatter.oneDecimal(UnitFormatter.roundedEffortTenth(it.toDouble())) else "${it.roundToInt()}" },
                 )
             }
             if (restAvg != null) {

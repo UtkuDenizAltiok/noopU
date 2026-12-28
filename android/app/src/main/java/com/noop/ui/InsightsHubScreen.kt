@@ -189,7 +189,7 @@ private fun MoverCard(r: RankedEffect, outcome: InsightsOutcome) {
     val tintColor = tone.color
     val arrow = if (e.delta > 0) "↑" else if (e.delta < 0) "↓" else "→"
     val deltaText = e.pctChange?.let { "$arrow ${abs(it).roundToInt()}%" }
-        ?: "$arrow ${String.format(Locale.US, "%.1f", abs(e.delta))}"
+        ?: "$arrow ${UnitFormatter.oneDecimal(abs(e.delta))}"
 
     NoopCard(tint = outcome.domain.color) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
@@ -658,7 +658,7 @@ private fun signed(v: Double, suffix: String): String {
     val mag = abs(v)
     val rounded = (mag * 10).roundToInt() / 10.0
     val sign = if (v < 0) "−" else if (v > 0) "+" else ""
-    val body = if (rounded == rounded.toLong().toDouble()) "${rounded.toLong()}" else String.format(Locale.US, "%.1f", rounded)
+    val body = if (rounded == rounded.toLong().toDouble()) "${rounded.toLong()}" else UnitFormatter.oneDecimal(rounded.toDouble())
     return "$sign$body$suffix"
 }
 

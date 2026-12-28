@@ -8,7 +8,7 @@ struct AsleepDurationData {
     let points: [TrendPoint]
     let typicalTotalMin: Double?
 
-    /// A single recorded night can be months old. Name the actual date or range, even in Simple mode.
+    /// A single recorded night can be months old. Name the actual date or range in both modes.
     var dateLabel: String {
         guard let first = points.first?.date, let last = points.last?.date else { return "—" }
         let format = Date.FormatStyle.dateTime.day().month(.abbreviated).year(.twoDigits)

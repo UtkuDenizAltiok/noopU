@@ -570,7 +570,7 @@ internal fun NightReadingsCard(day: DailyMetric) {
                     "${minutes / 60}h ${minutes % 60}m"
                 })
                 NightReadingRow(uiString(R.string.night_breathing), day.respRateBpm?.takeIf { (it * 10).isFinite() }?.let {
-                    String.format(Locale.getDefault(), "%.1f /min", (it * 10).roundToInt() / 10.0)
+                    UnitFormatter.oneDecimal(it, locale = Locale.getDefault()) + " /min"
                 })
             }
         }
@@ -2374,7 +2374,7 @@ private fun buildVitalDetail(
         unit = "rpm",
         color = Palette.metricCyan,
         readings = days.mapNotNull { row -> row.respRateBpm?.let { VitalReading(row.day, it, row.deviceId) } },
-        format = { String.format(Locale.US, "%.1f", it) },
+        format = { UnitFormatter.oneDecimal(it.toDouble()) },
     )
     "spo2" -> {
         // #103/queue-11a follow-up: fill in the spo2 candidate fallback for any day with no calibrated
@@ -2551,7 +2551,7 @@ internal suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vita
             // while every read-out, the Min/Avg/Max row and the readings table all printed the same
             // number. #1664 made those text surfaces agree with each other; it could not make them agree
             // with the LINE, because the precision was too coarse to express what the line draws.
-            format = { String.format(Locale.US, "%.1f", it) },
+            format = { UnitFormatter.oneDecimal(it.toDouble()) },
         )
     }
     "steps_est" -> {

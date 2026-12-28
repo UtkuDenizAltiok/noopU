@@ -178,10 +178,7 @@ enum ChargeBreakdownFormat {
     /// formatter prints "-+0.0" for a negative zero, and a hand-built "+" printed "+-0.0".
     static func skinTempDeviationFigure(_ deviationC: Double, unit: TemperatureUnit) -> String {
         let raw = unit == .fahrenheit ? UnitFormatter.celsiusDeltaToFahrenheit(deviationC) : deviationC
-        let shown = (raw * 10).rounded(.toNearestOrAwayFromZero) / 10
-        let number = shown == 0
-            ? "+0.0"
-            : String(format: "%+.1f", locale: Locale(identifier: "en_US_POSIX"), shown)
+        let number = UnitFormatter.oneDecimal(raw, signed: true)
         return number + " " + UnitFormatter.temperatureUnit(unit)
     }
 

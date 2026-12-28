@@ -294,6 +294,7 @@ extension RecoveryScorer {
     /// with each other, and both with Java's HALF_UP), so a verdict that matched one formatter would
     /// contradict the row on another platform. Kotlin twin: `RecoveryDrivers.displayRounded`.
     static func displayRounded(_ value: Double, fractionDigits: Int) -> Double {
+        if fractionDigits == 1, let n = ReadingNumber.tenths(value) { return Double(n) / 10 }
         let scale = pow(10.0, Double(fractionDigits))
         return (value * scale).rounded(.toNearestOrAwayFromZero) / scale
     }

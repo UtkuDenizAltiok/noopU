@@ -419,7 +419,7 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                         .semantics {
                             contentDescription = uiString(
                                 R.string.stress_score_accessibility,
-                                String.format(Locale.US, "%.1f", model.score),
+                                StressTrace.formatLevel(model.score.toDouble()),
                                 model.band.title,
                             )
                         },
@@ -435,7 +435,7 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                     // hit-transparent so the tap reaches the vessel (splash). Mirrors HeroScoreVessel.
                     CountUpText(
                         value = model.score,
-                        format = { String.format(Locale.US, "%.1f", it) },
+                        format = { StressTrace.formatLevel(it.toDouble()) },
                         style = NoopType.number(30f, weight = FontWeight.Bold),
                         color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
@@ -622,7 +622,7 @@ private fun StressDaytimeSection(
                         Text(
                             uiString(
                                 R.string.stress_peak_summary,
-                                String.format(Locale.US, "%.1f", peakLevel),
+                                StressTrace.formatLevel(peakLevel.toDouble()),
                                 hourLabel(peak.hour),
                             ),
                             style = NoopType.captionNumber,
@@ -1171,7 +1171,7 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
 private fun daytimeLineDescription(hours: List<DaytimeStress.HourPoint>): String {
     val scored = hours.mapNotNull { p -> p.level?.let { p.hour to it } }
     if (scored.isEmpty()) return "No intraday stress data yet today."
-    val parts = scored.map { "${it.first}:00 ${String.format(Locale.US, "%.1f", it.second)}" }
+    val parts = scored.map { "${it.first}:00 ${StressTrace.formatLevel(it.second.toDouble())}" }
     return "Hourly stress today: " + parts.joinToString(", ")
 }
 
@@ -1256,7 +1256,7 @@ private fun TimeInBandRow(band: StressTotalsBand, hours: Int, total: Double) {
 private fun timelineTrailing(day: DaytimeStress.Result): String {
     val n = day.scored.size
     val mean = day.dayMean ?: return "${n}h"
-    return "avg " + String.format(Locale.US, "%.1f", mean) + " · ${n}h"
+    return "avg " + StressTrace.formatLevel(mean.toDouble()) + " · ${n}h"
 }
 
 /**
@@ -1310,7 +1310,7 @@ private fun StressTiles(model: StressModel) {
             StatTile(
                 modifier = m,
                 label = uiString(R.string.l10n_stress_screen_stress_bad33342),
-                value = String.format(Locale.US, "%.1f", model.score),
+                value = StressTrace.formatLevel(model.score.toDouble()),
                 caption = "of 3 · ${model.band.title}",
                 accent = StressRamp.color(model.score),
             )
@@ -1446,7 +1446,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                             )
                         }
                         Text(
-                            uiString(R.string.l10n_stress_screen_avg_complete_9c906427, String.format(Locale.US, "%.1f", avg)),
+                            uiString(R.string.l10n_stress_screen_avg_complete_9c906427, StressTrace.formatLevel(avg.toDouble())),
                             style = NoopType.captionNumber,
                             color = Palette.textSecondary,
                         )
@@ -1464,12 +1464,12 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                         // #1662: one decimal, matching the Today/Avg/Peak footer below. The default
                         // formatter collapses a value within 0.05 of an integer, so a 2.0 stress day
                         // scrubbed as "2" beside a footer reading "2.0".
-                        formatValue = { String.format(Locale.US, "%.1f", it) },
+                        formatValue = { StressTrace.formatLevel(it.toDouble()) },
                     )
                     HorizontalDivider(color = Palette.hairline)
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        TrendFooterItem("Today", String.format(Locale.US, "%.1f", model.score))
-                        TrendFooterItem("Average", String.format(Locale.US, "%.1f", avg))
+                        TrendFooterItem("Today", StressTrace.formatLevel(model.score.toDouble()))
+                        TrendFooterItem("Average", StressTrace.formatLevel(avg.toDouble()))
                         TrendFooterItem("Days", points.size.toString())
                     }
                 }

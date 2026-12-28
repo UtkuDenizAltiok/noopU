@@ -187,6 +187,7 @@ enum UnitFormatter {
     /// Format a distance given in METRES (the stored unit for workout distance).
     /// Metric: "1.2 km" / "850 m". Imperial: "0.7 mi" / "230 yd" for sub-mile distances.
     static func distanceFromMeters(_ meters: Double, system: UnitSystem) -> String {
+        guard meters.isFinite, meters >= 0 else { return "—" }
         switch system {
         case .metric:
             let km = meters / 1000.0
@@ -205,11 +206,11 @@ enum UnitFormatter {
     /// publishes. Byte-identical to the Kotlin `UnitFormatter.paceFromSecPerKm`, and to the post-workout
     /// pace shown in the workout detail view. (#1195)
     static func paceFromSecPerKm(_ secPerKm: Double?, system: UnitSystem) -> String {
-        guard let secPerKm, secPerKm > 0 else { return "—" }
+        guard let secPerKm, secPerKm.isFinite, secPerKm > 0 else { return "—" }
         let (secs, label): (Double, String) = system == .imperial
             ? (secPerKm / milesPerKilometer, "/mi")
             : (secPerKm, "/km")
-        let s = Int(secs.rounded())
+        guard let s = Int32(exactly: secs.rounded()).map(Int.init) else { return "—" }
         return "\(s / 60):\(String(format: "%02d", s % 60)) \(label)"
     }
 
@@ -270,6 +271,7 @@ enum UnitFormatter {
 
     /// Format a height given in CENTIMETRES. Metric: "178 cm". Imperial: "5′ 10″".
     static func heightFromCentimeters(_ cm: Double, system: UnitSystem) -> String {
+        guard cm.isFinite, cm >= 0, cm <= Double(Int32.max) else { return "—" }
         switch system {
         case .metric:
             return "\(Int(cm.rounded())) cm"
@@ -328,7 +330,8 @@ enum UnitFormatter {
         } else {
             shown = value
         }
-        let number = String(format: kind == .absolute ? "%.1f" : "%+.1f", locale: locale, shown)
+        let signed = kind != .absolute && (ReadingNumber.tenths(shown) ?? 0) != 0
+        let number = oneDecimal(shown, signed: signed, locale: locale)
         return number + " " + SkinTempDisplay.unitSymbol(kind: kind, fahrenheit: fahrenheit)
     }
 
@@ -371,9 +374,15 @@ enum UnitFormatter {
 
     // MARK: Helpers
 
-    private static func oneDecimal(_ v: Double) -> String { String(format: "%.1f", v) }
+    /// Format the final display value, including any unit conversion, before adding its suffix.
+    static func oneDecimal(_ value: Double, signed: Bool = false, locale: Locale? = nil) -> String {
+        ReadingNumber.oneDecimal(value, signed: signed, locale: locale)
+    }
 
-    private static func decimalString(_ v: Double, _ decimals: Int) -> String {
-        decimals == 0 ? "\(Int(v.rounded()))" : String(format: "%.\(decimals)f", v)
+    static func decimalString(_ v: Double, _ decimals: Int) -> String {
+        guard v.isFinite else { return "—" }
+        if decimals == 1 { return oneDecimal(v) }
+        if decimals == 0 { return Int(exactly: v.rounded()).map(String.init) ?? "—" }
+        return String(format: "%.\(decimals)f", v)
     }
 }

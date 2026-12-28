@@ -472,7 +472,7 @@ struct FullDayChartView: View {
         case .hr, .respiration, .hrv, .ouraMovement: return String(Int(v.rounded()))
         // `v` already arrives in the displayed unit — callers read from `displayPoints`, which converts
         // skin temp to °F upfront so the chart's own axis (plotted from the same points) agrees. (#101)
-        case .skinTemp: return String(format: "%.1f", v)
+        case .skinTemp: return UnitFormatter.oneDecimal(v)
         case .spo2, .motion: return String(format: "%.2f", v)
         // #175: name the band's own state at the nearest code so the readout reads "asleep", not "2.0".
         case .bandSleepState: return Self.bandStateLabel(v)
