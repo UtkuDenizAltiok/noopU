@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Check the staged packages and generate the rolling release header consumed by each app."""
+import argparse
 import hashlib
 from pathlib import Path
 import plistlib
 import re
-import sys
 import zipfile
 
 
@@ -15,7 +15,11 @@ def required(pattern, source):
     return match.group(1)
 
 
-def release_notes(folder, repository, commit):
+def release_notes(folder, repository, commit, *, guide_revision=None):
+    # Updated guides can postdate the compiled code. Pin the guides and build separately.
+    if guide_revision is not None and not re.fullmatch(r"[0-9a-f]{40}", guide_revision):
+        raise ValueError("The guide revision must be a full commit ID")
+    guide_revision = guide_revision or commit
     project = Path("project.yml").read_text()
     version = required(r'^\s*MARKETING_VERSION: "(\d+\.\d+\.\d+)"', project)
     phone = required(r'^\s*CURRENT_PROJECT_VERSION: "(\d+)"', project)
@@ -68,31 +72,38 @@ def release_notes(folder, repository, commit):
     # The NOOP-* asset paths remain stable for saved direct links and AltStore.
     site = f"https://github.com/{repository}"
     files = f"{site}/releases/download/testing-latest"
+    # Both apps strip bold and stop at "Downloads". Keep Markdown links, images and
+    # checksums out of the text preview. Android counts UTF-16 units for its limit.
+    text = Path("docs/releases/testing.md").read_text(encoding="utf-8").strip()
+    intro, _, details = text.partition("\n\n")
+    plain = intro.replace("**", "").strip()
+    if (not plain or "Downloads" in intro or len(plain.encode("utf-16-le")) // 2 > 700
+            or re.search(r"(?i)https?://|\[|<|^#", intro)):
+        raise ValueError("Use a short first paragraph without links for the in-app preview")
     # Keep the first line stable. Settings and the optional update notice read platform builds here.
     notes = [
         f"noopU {version} · iPhone {phone} · macOS {mac} · Android {android}",
         "",
-        f"![noopU Today and Sleep with synthetic data](https://raw.githubusercontent.com/{repository}/{commit}/docs/assets/noopu/social.png)",
+        intro,
         "",
-        Path("docs/releases/testing.md").read_text(encoding="utf-8").strip(),
-        "",
-        "### Install or update",
-        "",
-        "Keep your data by installing over the existing app. Open noopU once after the update.",
+        "## Downloads",
         "",
         f"- [**iPhone · IPA**]({files}/{ipa}) — Use AltStore or SideStore with the same Apple ID. Keep the widget.",
         f"- [**Android · APK**]({files}/{release}) or [**Debug APK**]({files}/{debug}) — Keep the variant you already use.",
         f"- [**Mac · universal ZIP**]({files}/{desktop}) — Unzip and move noopU to Applications. Ad hoc signed and unnotarized.",
         f"- [**Lift Log · Excel template**]({files}/{sheet}) — Fill in a copy to import a program.",
         "",
-        "The download filenames still start with NOOP to preserve existing links. Only install packages from this repository.",
+        "Open noopU once after updating. The original NOOP filenames preserve saved links. Only install packages from this repository.",
         "",
-        f"[Installation]({site}/blob/{commit}/docs/INSTALL.md) · [Hardware]({site}/blob/{commit}/docs/HARDWARE.md) · "
-        f"[Reading guide]({site}/blob/{commit}/docs/READINGS.md) · [Build source]({site}/commit/{commit})",
+        f"[Installation]({site}/blob/{guide_revision}/docs/INSTALL.md) · [Hardware]({site}/blob/{guide_revision}/docs/HARDWARE.md) · "
+        f"[Reading guide]({site}/blob/{guide_revision}/docs/READINGS.md) · [Build source]({site}/commit/{commit})",
         "",
-        "### SHA-256",
+        f"![noopU Today and Sleep with synthetic data](https://raw.githubusercontent.com/{repository}/{commit}/docs/assets/noopu/social.png)",
         "",
     ]
+    if details.strip():
+        notes.extend(["## What changed", "", details.strip(), ""])
+    notes.extend(["## SHA-256", ""])
     for name in sorted(names):
         with (folder / name).open("rb") as f:
             digest = hashlib.file_digest(f, "sha256").hexdigest()
@@ -101,4 +112,10 @@ def release_notes(folder, repository, commit):
 
 
 if __name__ == "__main__":
-    print(release_notes(Path(sys.argv[1]), sys.argv[2], sys.argv[3]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("repository")
+    parser.add_argument("commit")
+    parser.add_argument("--guide-revision", help="Pin updated reader guides without changing the build source")
+    args = parser.parse_args()
+    print(release_notes(args.folder, args.repository, args.commit, guide_revision=args.guide_revision))

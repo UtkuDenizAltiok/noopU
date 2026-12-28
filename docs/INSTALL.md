@@ -23,8 +23,10 @@ Each public release lists SHA-256 checksums. If a download fails the check, disc
 
 ## iPhone
 
-1. Download the IPA in Safari and save it to **Files**. For your first installation, set up [AltStore Classic](https://faq.altstore.io/altstore-classic) or [SideStore](https://sidestore.io/) first.
-2. In **AltStore → My Apps**, tap **+** and choose the IPA. Use the **same Apple ID** as your existing install and keep the widget extension when asked. AltStore signs the app for you. [AltStore installation guide](https://faq.altstore.io/altstore-classic/your-altstore/how-to-install-apps)
+Already have AltStore? Keep it installed. For a first installation, follow the AltStore Classic guide for [Mac](https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos) or [Windows](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows). [SideStore](https://sidestore.io/) can also sign the IPA.
+
+1. In Safari, [download the IPA](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) and save it to **Files**.
+2. In **AltStore → My Apps**, tap **+** and choose the IPA. Use the **same Apple ID** as your existing install and keep the widget extension when asked. AltStore signs the app for you.
 3. Open **noopU** and check Today. On a new installation, follow the pairing steps below. Allow only the permissions you want to use.
 
 For a free Apple ID, refresh signing within seven days. With AltServer running on your computer, connect over the same network or by cable, then choose **My Apps → Refresh All**. If AltStore itself has expired, reinstall AltStore through AltServer with the original account, then refresh the apps. Leave both apps installed. See [AltStore’s refresh instructions](https://faq.altstore.io/altstore-classic/your-altstore).

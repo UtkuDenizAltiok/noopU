@@ -66,6 +66,38 @@ class TestingReleaseTests(unittest.TestCase):
         self.assertNotIn("/main/", notes)
         self.assertEqual(notes.splitlines()[0], "noopU 13.0.0 · iPhone 10 · macOS 7 · Android 20")
 
+    def test_short_preview_before_downloads_and_artwork(self):
+        summary = "**Updated Steps.** Keep your app installed."
+        body = "- Historical coverage use case.\n- The second change."
+        Path("docs/releases/testing.md").write_text(summary + "\n\n" + body)
+        notes = self.notes()
+        # Both UpdateChecker.swift and UpdateCheck.kt stop at this literal marker.
+        preview, marker, detail = notes.partition("\n")[2].partition("Downloads")
+        self.assertEqual(marker, "Downloads")
+        self.assertEqual(preview.replace("**", "").replace("## ", "").strip(),
+                         "Updated Steps. Keep your app installed.")
+        self.assertIn("social.png", detail)
+        self.assertIn(body, detail)
+        self.assertEqual(notes.count(summary), 1)
+
+    def test_reject_a_preview_that_links_or_truncates_in_the_app(self):
+        for text in ("", "Downloads now available", "![Example](image.png)", "Visit https://example.com",
+                     "A" * 701, "🏃" * 351):
+            with self.subTest(text=text[:18]):
+                Path("docs/releases/testing.md").write_text(text, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "preview"):
+                    self.notes()
+
+    def test_newer_guides_preserve_exact_application_source(self):
+        revision = "a" * 40
+        default = self.notes()
+        guide = release_notes(self.packages, "example/noop", "abcdef", guide_revision=revision)
+        self.assertIn("https://github.com/example/noop/commit/abcdef", guide)
+        self.assertEqual(guide, default.replace("/blob/abcdef/docs/", f"/blob/{revision}/docs/"))
+        self.assertIn("/abcdef/docs/assets/noopu/social.png", guide)
+        with self.assertRaisesRegex(ValueError, "revision"):
+            release_notes(self.packages, "example/noop", "abcdef", guide_revision="main")
+
     def test_reject_an_old_display_name_even_with_current_identifiers(self):
         info = plistlib.loads(self.phone["Payload/noopU.app/Info.plist"])
         info["CFBundleDisplayName"] = "NOOP"

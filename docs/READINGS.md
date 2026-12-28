@@ -68,9 +68,19 @@ In the [Today example](assets/noopu/today.png), the time between heartbeats vari
 
 The latest nightly HRV, resting rate and breathing tiles can carry a dated reading for up to seven days. Sparse imported data can have an older source date. Open the detail before treating a value as current. An undated widget leaves old scores blank. The operating system controls when it redraws.
 
+### Why a short HRV check can look different
+
+Compare a one-minute check with other short checks taken while still, at a similar time of day. For your overnight trend, compare nights with the same HRV settings.
+
+**Detecting one beat late can make two intervals look unusual.** The first interval gets longer and the next one gets shorter. The average pulse can stay the same. RMSSD measures the changes between neighboring intervals, so it can rise even when the number of beats looks right. The effect of a single timing error is usually smaller over a longer window. Repeated errors can still affect it. See [research on interval timing](https://pubmed.ncbi.nlm.nih.gov/31314618/) and [a study of overnight readings on an earlier WHOOP model](https://pmc.ncbi.nlm.nih.gov/articles/PMC8160717/).
+
 ## Steps
 
 The strap’s motion history feeds a local walking estimate. Coverage, arm movement, the selected device and any calibration affect the result. When older samples arrive, a partly recorded walking sequence can become countable. Calibration applies to the total before the last rounding step. Compare the same walk on the same day before changing the adjustment. [WHOOP also describes its steps as an estimate](https://www.whoop.com/us/en/thelocker/how-whoop-counts-steps/).
+
+**Which day does a walk belong to?** By default, Steps and in-progress Effort start again at the beginning of your main sleep. With the midnight option, they use a calendar day. This counting window is separate from the 4 a.m. switch on Today.
+
+After travel or a clock change, recalculating a night in two parts can group them differently. That can move the start of the step day even when the saved sleep times are unchanged. Check the two sleep periods and the selected day before adjusting calibration.
 
 ## Stress
 

@@ -1,4 +1,4 @@
-**NOOP 13 is now noopU.** If you already use this edition, download the update here. Older builds can miss the new name. Keep the app installed and use your existing signing account or Android variant.
+**NOOP 13 is now noopU.** Steps catch up when older data arrives, weekly Rest matches the chart, and morning Stress waits for enough information. Older builds can miss this update. Keep your app installed and use the same Apple ID or Android variant.
 
 - Steps and Effort refresh when earlier movement or heart data arrives. Live workouts update the running score as each reading arrives.
 - Tap Charge to see that night’s readings. Only a matching score calculated by noopU gets a point breakdown.
