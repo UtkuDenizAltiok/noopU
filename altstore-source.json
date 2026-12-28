@@ -64,7 +64,7 @@
           "date": "2026-12-28",
           "localizedDescription": "noopU 13.0.0 (450). More efficient heart rate variability calculations and an optional morning summary without your backup. Open the app once after updating.",
           "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 25450196,
+          "size": 25825413,
           "minOSVersion": "17.0"
         }
       ],
@@ -89,7 +89,7 @@
       "versionDate": "2026-12-28",
       "versionDescription": "noopU 13.0.0 (450). More efficient heart rate variability calculations and an optional morning summary without your backup. Open the app once after updating.",
       "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 25450196,
+      "size": 25825413,
       "minOSVersion": "17.0"
     }
   ],
