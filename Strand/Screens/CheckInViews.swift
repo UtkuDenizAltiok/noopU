@@ -425,7 +425,9 @@ enum LabSnapshot {
         }
 
         // What Simple Trends would say, for every range and chart (SimpleTrendRules on the screen's own windows).
-        let restSeries = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
+        let today = BodyVitalSigns.readingDayKey(now, days: repo.days)
+        let history = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
+        let restSeries = Repository.displayRestHistory(history, through: today)
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
         let charts: [(String, (DailyMetric) -> Double?, Bool)] = [
             ("charge", { $0.recovery }, false), ("hrv", { $0.avgHrv }, false),
@@ -453,7 +455,6 @@ enum LabSnapshot {
         root["trends"] = trends
 
         // The week: the engine's sentences and balance beside Simple mode's lines and comparisons.
-        let today = BodyVitalSigns.readingDayKey(now, days: repo.days)
         let digest = WeeklyDigestSource.digest(from: repo.days, restByDay: restByDay, anchorDay: today, asOfDay: today)
         let adherence = SimpleWeekRules.adherence(digest.training)
         root["week"] = ["weekStart": digest.weekStart, "daysWithData": digest.daysWithData,

@@ -2421,7 +2421,7 @@ struct LiquidTodayView: View {
         async let restSourceA = repo.resolvedSeries(key: "sleep_performance", source: Repository.whoopSource,
                                                     from: sourceDayKey, to: sourceDayKey)
 
-        let restSeries = await restA
+        let restSeries = Repository.displayRestHistory(await restA, through: tkey)
         let stepsSeries = await stepsA
         guard stillCurrent() else { return }
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })

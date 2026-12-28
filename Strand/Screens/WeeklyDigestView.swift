@@ -59,7 +59,9 @@ enum WeeklyDigestSource {
         let revision = repo.refreshSeq, source = repo.deviceId
         let series = await repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
         guard !Task.isCancelled, repo.deviceId == source, repo.refreshSeq == revision else { return nil }
-        return Dictionary(series.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
+        let through = BodyVitalSigns.readingDayKey(Date(), days: repo.days)
+        let valid = Repository.displayRestHistory(series, through: through)
+        return Dictionary(valid.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
     }
 }
 

@@ -81,6 +81,13 @@ class WeeklyRestReadingsTest {
                 assertEquals(mapOf(day to 0.0), output.receive())
                 local.value = point("new-noop", 101.0)
                 assertEquals(emptyMap<String, Double>(), output.receive())
+                local.value = listOf(
+                    MetricSeriesRow("new-noop", "2026-12-14", key, 80.0),
+                    MetricSeriesRow("new-noop", "2026-12-27", key, 88.0),
+                    MetricSeriesRow("new-noop", "2026-12-28", key, Double.NaN),
+                    MetricSeriesRow("new-noop", "2026-12-29", key, 93.0),
+                )
+                assertEquals(mapOf("2026-12-27" to 88.0), output.receive())
             }
         } finally {
             collector.cancel()

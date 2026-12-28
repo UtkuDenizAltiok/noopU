@@ -14,6 +14,54 @@ final class RestFreshnessTests: XCTestCase {
     // A fixed "today" so the recency window is deterministic regardless of the test host's wall clock.
     private let todayKey = "2026-06-19"
 
+    func testFutureMalformedAndInvalidRowsCannotHideAUsableNight() {
+        let series: [(String, Double)] = [
+            ("2026-02-28", 0), ("2026-02-29", 90), ("2026-06-17", 100),
+            ("2026-06-18", 88), ("2026-06-19", .nan), ("2026-06-20", 93)
+        ]
+        let valid = Repository.displayRestHistory(series, through: todayKey)
+        XCTAssertEqual(valid.map { $0.day }, ["2026-02-28", "2026-06-17", "2026-06-18"])
+        XCTAssertEqual(valid.map { $0.value }, [0, 100, 88])
+        XCTAssertEqual(TodayView.freshRestScore(todayValue: nil, lastDay: valid.last?.day,
+                                               lastValue: valid.last?.value, isTodaySelected: true,
+                                               todayKey: todayKey), 88)
+    }
+
+    // The independent calendar and validity reference is in the project handbook.
+    func testCarryMatrix() {
+        let values: [Double?] = [nil, -1, 0, 1, 49, 88, 93, 100, 101, .nan, .infinity, -.infinity]
+        let keys: [String?] = [nil, "2026-06-15", "2026-06-16", "2026-06-17", "2026-06-18",
+                               "2026-06-19", "2026-06-20", "2026-6-18", "2026-02-29", "n/a"]
+        var count = 0, digest = 0
+        for selected in [false, true] {
+            for today in values {
+                for date in keys {
+                    for previous in values {
+                        let v = TodayView.freshRestScore(todayValue: today, lastDay: date, lastValue: previous,
+                                                         isTodaySelected: selected, todayKey: "2026-06-19")
+                        digest = (digest * 31 + ((v ?? -1).isFinite ? Int(v ?? -1) : -2) + 1) % 1_000_000_007
+                        count += 1
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(count, 2_880)
+        XCTAssertEqual(digest, 501_908_126)
+    }
+
+    func testOnlyScoresOnTheRestScaleCanBeShown() {
+        for bad in [-1.0, 100.01, .nan, -.infinity, .infinity] {
+            XCTAssertNil(TodayView.freshRestScore(todayValue: bad, lastDay: nil, lastValue: nil,
+                                                 isTodaySelected: true, todayKey: todayKey))
+            XCTAssertNil(TodayView.freshRestScore(todayValue: nil, lastDay: "2026-06-18", lastValue: bad,
+                                                 isTodaySelected: true, todayKey: todayKey))
+        }
+        for score in [0.0, 93.0, 100.0] {
+            XCTAssertEqual(TodayView.freshRestScore(todayValue: score, lastDay: nil, lastValue: nil,
+                                                   isTodaySelected: false, todayKey: todayKey), score)
+        }
+    }
+
     func testTodaysOwnRow_wins_regardlessOfTail() {
         // Today's own scored Rest is shown even when a (fresher or staler) tail exists.
         XCTAssertEqual(

@@ -15,6 +15,38 @@ import org.junit.Test
  * Mirrors the iOS `RestFreshnessTests`.
  */
 class RestFreshnessTest {
+    @Test fun carryMatrix() {
+        val values = listOf(null, -1.0, 0.0, 1.0, 49.0, 88.0, 93.0, 100.0, 101.0,
+            Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
+        val keys = listOf(null, "2026-06-15", "2026-06-16", "2026-06-17", "2026-06-18",
+            "2026-06-19", "2026-06-20", "2026-6-18", "2026-02-29", "n/a")
+        var count = 0
+        var digest = 0L
+        for (selected in listOf(false, true)) {
+            for (current in values) {
+                for (key in keys) {
+                    for (previous in values) {
+                        val value = freshRestScore(current, key, previous, selected, "2026-06-19") ?: -1.0
+                        digest = (digest * 31 + (if (value.isFinite()) value.toInt() else -2) + 1) % 1_000_000_007L
+                        count++
+                    }
+                }
+            }
+        }
+        assertEquals(2_880, count)
+        assertEquals(501_908_126L, digest)
+    }
+
+    @Test fun onlyScoresOnTheRestScaleCanBeShown() {
+        val through = "2026-06-19"
+        for (bad in listOf(-1.0, 100.01, Double.NaN, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY)) {
+            assertNull(freshRestScore(bad, null, null, true, through))
+            assertNull(freshRestScore(null, "2026-06-18", bad, true, through))
+        }
+        for (score in listOf(0.0, 93.0, 100.0)) {
+            assertEquals(score, freshRestScore(score, null, null, false, through))
+        }
+    }
 
     // A fixed "today" so the recency window is deterministic regardless of the test host's wall clock.
     private val today = "2026-06-19"

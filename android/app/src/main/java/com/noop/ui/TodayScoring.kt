@@ -200,8 +200,8 @@ internal fun freshRestScore(
     todayValue: Double?, lastDay: String?, lastValue: Double?,
     isTodaySelected: Boolean, today: String = LocalDate.now().toString(),
 ): Double? {
-    if (todayValue != null) return todayValue
-    if (!isTodaySelected || lastDay == null || lastValue == null) return null
+    if (todayValue != null && todayValue in 0.0..100.0) return todayValue
+    if (!isTodaySelected || lastDay == null || lastValue == null || lastValue !in 0.0..100.0) return null
     return if (isCarryStale(lastDay, today)) null else lastValue
 }
 

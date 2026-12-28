@@ -788,8 +788,8 @@ struct TodayView: View {
     /// scores) is preserved unchanged. Pure + unit-testable. Mirror EXACTLY in Kotlin.
     static func freshRestScore(todayValue: Double?, lastDay: String?, lastValue: Double?,
                                isTodaySelected: Bool, todayKey: String) -> Double? {
-        if let v = todayValue { return v }
-        guard isTodaySelected, let lastDay, let lastValue,
+        if let v = todayValue, (0...100).contains(v) { return v }
+        guard isTodaySelected, let lastDay, let lastValue, (0...100).contains(lastValue),
               !isCarryStale(priorDayKey: lastDay, todayKey: todayKey) else { return nil }
         return lastValue
     }
@@ -4942,7 +4942,7 @@ struct TodayView: View {
         // Rest SCORE for the logical day. `exploreSeries` already merges imported + computed
         // `sleep_performance` (imported-wins), so a Bluetooth-only user sees the on-device Rest
         // composite and an importer sees the export's figure, exactly like the Rest detail screen.
-        let restSeries = await restSeriesA
+        let restSeries = Repository.displayRestHistory(await restSeriesA, through: selectedDayKey)
         let dayCycleSeries = await dayCycleSeriesA
         let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
         restByDayForCharge = restByDay

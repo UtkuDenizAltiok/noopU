@@ -2550,6 +2550,13 @@ final class Repository: ObservableObject {
         return Self.dailyColumn(key: key, day: row)
     }
 
+    /// The resolved series is already ordered. Keep a future or unreadable tail from
+    /// hiding the last usable night. Zero is a valid Rest score.
+    nonisolated static func displayRestHistory(_ series: [(day: String, value: Double)],
+                                               through: String) -> [(day: String, value: Double)] {
+        series.filter { (0...100).contains($0.value) && Baselines.isReadingDay($0.day, through: through) }
+    }
+
     private static func oneSkinTempScale(
         key: String,
         _ series: [(day: String, value: Double)]
