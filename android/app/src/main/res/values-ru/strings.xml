@@ -2817,4 +2817,17 @@
     <string name="breathing_testing_rate">Проверка %1$s вд/мин…</string>
     <string name="workouts_effort_period">Усилие · %1$s</string>
     <string name="sleep_duration_average">%1$s ч в среднем</string>
+    <string name="morning_stress_summary">Сравнение показателей сердца за день и отдельный дневной график. Они не отражают ваших ощущений.</string>
+    <string name="morning_stress_saved">Этот дневной показатель был сохранён ранее. При расчёте могли использоваться другие данные.</string>
+    <string name="morning_stress_low_both">Пульс в покое был ниже, а ВСР выше ваших недавних средних значений.</string>
+    <string name="morning_stress_high_both">Пульс в покое был выше, а ВСР ниже ваших недавних средних значений.</string>
+    <string name="morning_stress_rhr_low">Пульс в покое был ниже вашего недавнего среднего значения.</string>
+    <string name="morning_stress_rhr_high">Пульс в покое был выше вашего недавнего среднего значения.</string>
+    <string name="morning_stress_hrv_low">ВСР была ниже вашего недавнего среднего значения.</string>
+    <string name="morning_stress_hrv_high">ВСР была выше вашего недавнего среднего значения.</string>
+    <string name="morning_stress_compare">Сравните показатель с другими утрами. По одной оценке нельзя понять причину.</string>
+    <string name="morning_stress_waiting">Нужно больше измерений</string>
+    <string name="morning_stress_empty">Для утреннего сравнения нужны различия в предыдущих значениях пульса в покое или ВСР. Выполните синхронизацию после следующей ночи.</string>
+    <string name="morning_stress_method">Оценка использует пульс в покое, вариабельность сердечного ритма (ВСР) или оба показателя. Каждый сравнивается с предыдущими дневными записями, до 30 дней. График использует ту же базу сравнения и сохраняет исходные оценки.</string>
+    <string name="morning_stress_recent">и недавние значения</string>
 </resources>

@@ -17,7 +17,7 @@ final class StressModelCarryTests: XCTestCase {
 
     // 31 days that all carry RHR + HRV: a full 30-day baseline plus one more scorable day.
     private var baseline: [DailyMetric] {
-        (1...30).map { day(String(format: "2026-06-%02d", $0), rhr: 55, hrv: 60) }
+        (1...30).map { day(String(format: "2026-06-%02d", $0), rhr: 55 + $0 % 2, hrv: 60) }
             + [day("2026-07-01", rhr: 55, hrv: 60)]
     }
 
@@ -83,7 +83,9 @@ final class StressModelCarryTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(hash, 2532007731697866904)
+        // A midpoint is valid only after a comparison. The independent calculation preserves
+        // all 2,896 saved or directly comparable cases in this set.
+        XCTAssertEqual(hash, 11258669518077553456)
     }
 
     func testNoVitalsAnywhereStillCalibrates() {

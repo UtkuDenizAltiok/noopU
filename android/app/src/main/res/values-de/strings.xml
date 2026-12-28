@@ -2935,4 +2935,17 @@
     <string name="breathing_testing_rate">Teste %1$s AZ/min…</string>
     <string name="workouts_effort_period">Belastung · %1$s</string>
     <string name="sleep_duration_average">%1$s h Ø</string>
+    <string name="morning_stress_summary">Ein täglicher Vergleich der Herzwerte und ein eigener Tagesverlauf. Wie du dich fühlst, zeigen beide nicht.</string>
+    <string name="morning_stress_saved">Dieser Tageswert wurde früher gespeichert. Er kann auf anderen Messwerten beruhen.</string>
+    <string name="morning_stress_low_both">Dein Ruhepuls lag unter und deine HRV über dem jeweiligen Mittel der letzten Zeit.</string>
+    <string name="morning_stress_high_both">Dein Ruhepuls lag über und deine HRV unter dem jeweiligen Mittel der letzten Zeit.</string>
+    <string name="morning_stress_rhr_low">Dein Ruhepuls lag unter deinem letzten Durchschnitt.</string>
+    <string name="morning_stress_rhr_high">Dein Ruhepuls lag über deinem letzten Durchschnitt.</string>
+    <string name="morning_stress_hrv_low">Deine HRV lag unter deinem letzten Durchschnitt.</string>
+    <string name="morning_stress_hrv_high">Deine HRV lag über deinem letzten Durchschnitt.</string>
+    <string name="morning_stress_compare">Vergleiche den Wert mit anderen Morgenwerten. Ein einzelner Wert zeigt keine Ursache.</string>
+    <string name="morning_stress_waiting">Mehr Messwerte erforderlich</string>
+    <string name="morning_stress_empty">Für den Morgenvergleich müssen frühere Ruhepuls- oder HRV-Werte etwas schwanken. Synchronisiere nach einer weiteren Nacht.</string>
+    <string name="morning_stress_method">Die Schätzung nutzt Ruhepuls, Herzfrequenzvariabilität (HRV) oder beides. Jeder Wert wird mit bis zu 30 früheren Tageseinträgen verglichen. Im Diagramm nutzen die Schätzungen denselben Vergleich. Gespeicherte Werte bleiben erhalten.</string>
+    <string name="morning_stress_recent">vs. letzte Werte</string>
 </resources>

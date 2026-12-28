@@ -20,7 +20,7 @@ class StressModelTest {
         DailyMetric(deviceId = "my-whoop", day = d, restingHr = rhr, avgHrv = hrv)
 
     // 31 days that all carry RHR + HRV: a full 30-day baseline plus one more scorable day.
-    private val baseline = (1..30).map { day("2026-06-%02d".format(it), rhr = 55, hrv = 60.0) } +
+    private val baseline = (1..30).map { day("2026-06-%02d".format(it), rhr = 55 + it % 2, hrv = 60.0) } +
         day("2026-07-01", rhr = 55, hrv = 60.0)
 
     @Test
@@ -88,7 +88,7 @@ class StressModelTest {
                 }
             }
         }
-        assertEquals("2532007731697866904", hash.toString())
+        assertEquals("11258669518077553456", hash.toString())
     }
 
     @Test
@@ -107,5 +107,54 @@ class StressModelTest {
         val model = StressModel.build(days, mapOf("2026-07-02" to 2.5))
         assertNotNull(model)
         assertEquals("the latest day's stored stress must win over a carry", 2.5, model!!.score, 0.001)
+    }
+
+    @Test fun zeroSpreadCannotMasqueradeAsTheMidpoint() {
+        val first = day("2024-02-27", 55, 60.0)
+        val second = day("2024-02-28", 55, 60.0)
+        val latest = day("2024-02-29", 61, 44.0)
+        assertNull(StressModel.build(listOf(first, latest), emptyMap()))
+        val history = listOf(first, second, latest)
+        assertNull(StressModel.build(history, emptyMap()))
+        val saved = requireNotNull(StressModel.build(history, mapOf(latest.day to 1.5)))
+        assertEquals(1.5, saved.score, 0.0)
+        assertEquals(true, saved.usingStored)
+        assertEquals(1, saved.fullTrend.size)
+        assertEquals("1.5", com.noop.widget.StressTrace.formatLevel(saved.score))
+        assertEquals(com.noop.R.string.morning_stress_saved, saved.explanation)
+    }
+
+    @Test fun oneChangingSignalSupportsAnActualMidpoint() {
+        val prior = listOf(day("2024-02-27", 54, 60.0), day("2024-02-28", 56, 60.0))
+        fun last(rhr: Int?, hrv: Double?) =
+            StressModel.build(prior + day("2024-02-29", rhr, hrv), emptyMap())
+        val m = requireNotNull(last(55, 1.0))
+        assertEquals(1.5, m.score, 0.0)
+        assertEquals(1.5, requireNotNull(last(55, null)).score, 0.0)
+        assertNull(last(null, 61.0))
+        assertEquals(com.noop.R.string.morning_stress_compare, m.explanation)
+    }
+
+    @Test fun futureOrImpossibleDaysCannotReplaceTheMorningOrEnterTheHistory() {
+        val rows = listOf(day("2024-02-27", 54, 60.0), day("2024-02-28", 56, 62.0),
+            day("2024-02-29", 55, 61.0), day("2024-02-30", 90, 2.0), day("9999-12-31", 120, 1.0))
+        val m = requireNotNull(StressModel.build(rows, mapOf("9999-12-31" to 3.0), "2024-03-01"))
+        assertEquals("2024-02-29", m.dayKey)
+        assertEquals(false, m.usingStored)
+        assertEquals(3, m.fullTrend.size)
+        assertEquals(1.5, m.score, 0.0)
+    }
+
+    @Test fun explanationsUseOnlySupportedDirections() {
+        assertEquals(com.noop.R.string.morning_stress_saved,
+            StressModel.explanation(StressBand.High, 9.0, -12.0, true))
+        assertEquals(com.noop.R.string.morning_stress_low_both,
+            StressModel.explanation(StressBand.Low, -2.0, 2.0, false))
+        assertEquals(com.noop.R.string.morning_stress_high_both,
+            StressModel.explanation(StressBand.High, 2.0, -2.0, false))
+        assertEquals(com.noop.R.string.morning_stress_hrv_low,
+            StressModel.explanation(StressBand.Medium, null, -2.0, false))
+        assertEquals(com.noop.R.string.morning_stress_compare,
+            StressModel.explanation(StressBand.Medium, 1.0, -1.0, false))
     }
 }

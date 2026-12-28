@@ -334,7 +334,7 @@ struct TodayView: View {
     @State private var appleDays: [AppleDaily] = []
     // Design Reset / #582, the pinned "Your cards" values (Stress / Fitness age / Vitality), surfaced
     // on Today so the buried Explore features sit on the home screen. Loaded in loadAll; nil hides the row.
-    @State private var stressToday: Double?
+    @State private var stressToday: MorningStressReadout?
     @State private var fitnessAgeToday: Double?
     @State private var vo2maxToday: Double?   // #1391
     @State private var vitalityToday: Double?
@@ -2651,7 +2651,8 @@ struct TodayView: View {
         case .stepsAverage30:
             RollingStepsAverageCard(day: selectedDayKey)
         case .stress:
-            pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
+            pinnedCardRow(icon: card.icon, tint: tint, title: card.title,
+                          subtitle: stressToday?.subtitle(for: selectedDayKey, fallback: card.subtitle) ?? card.subtitle,
                           value: dashboardValue(card), route: .stress)
         case .fitnessAge, .vo2max, .vitality, .steps, .calories:
             pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
@@ -2796,7 +2797,7 @@ struct TodayView: View {
             // the 30-day RHR/HRV baseline StressView reads, there's no number to show. A bare ", " read like a
             // broken card; show the honest calibrating state instead, matching StressView's empty/calibrating
             // copy and the owner's reply on #706.
-            return stressToday.map { "\(Int($0.rounded()))" } ?? Self.calibratingPlaceholder
+            return stressToday?.text ?? Self.calibratingPlaceholder
         case .fitnessAge:
             // Bound symbol as on the Health hero (#2173).
             return withUnit(fitnessAgeToday.map { "\(fitnessAgeBoundSymbol($0))\(Int($0.rounded()))" } ?? "—")
@@ -4757,7 +4758,7 @@ struct TodayView: View {
         xiaomiDays = Set(xSteps.map(\.day) + xSleep.map(\.day)).count
         // Your cards (#582 / Design Reset): Stress / Fitness age / Vitality for the pinned home cards.
         guard !Task.isCancelled else { return }
-        stressToday = StressModel(days: repo.days, stored: repo.storedDailyStress)?.score
+        stressToday = StressModel(days: repo.days, stored: repo.storedDailyStress)?.readout
         let cards = repo.dashboardReadings
         fitnessAgeToday = cards.first { $0.key == "fitness_age" }?.value
         vo2maxToday = cards.first { $0.key == "vo2max_est" }?.value
@@ -5463,7 +5464,7 @@ struct TodayHistoryWideCache {
     let appleDays: [AppleDaily]
     let xiaomiDays: Int
     let xiaomiSleeps: Int
-    let stressToday: Double?
+    let stressToday: MorningStressReadout?
     let fitnessAgeToday: Double?
     let vo2maxToday: Double?
     let vitalityToday: Double?

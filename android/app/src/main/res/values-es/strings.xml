@@ -2921,4 +2921,17 @@
     <string name="breathing_testing_rate">Probando %1$s resp/min…</string>
     <string name="workouts_effort_period">Esfuerzo · %1$s</string>
     <string name="sleep_duration_average">%1$s h prom</string>
+    <string name="morning_stress_summary">Una comparación diaria de datos cardíacos y una gráfica del día. Ninguna indica cómo te sientes.</string>
+    <string name="morning_stress_saved">Esta puntuación se guardó antes. Su cálculo puede usar otras lecturas.</string>
+    <string name="morning_stress_low_both">El pulso en reposo fue menor y la VFC mayor que tus medias recientes.</string>
+    <string name="morning_stress_high_both">El pulso en reposo fue mayor y la VFC menor que tus medias recientes.</string>
+    <string name="morning_stress_rhr_low">El pulso en reposo fue inferior a tu media reciente.</string>
+    <string name="morning_stress_rhr_high">El pulso en reposo fue superior a tu media reciente.</string>
+    <string name="morning_stress_hrv_low">La VFC fue inferior a tu media reciente.</string>
+    <string name="morning_stress_hrv_high">La VFC fue superior a tu media reciente.</string>
+    <string name="morning_stress_compare">Compáralo con otras mañanas. Una sola puntuación no explica la causa.</string>
+    <string name="morning_stress_waiting">Faltan lecturas</string>
+    <string name="morning_stress_empty">Para comparar por la mañana hacen falta variaciones en el pulso en reposo o la VFC de noches anteriores. Sincroniza tras otra noche.</string>
+    <string name="morning_stress_method">La estimación usa el pulso en reposo, la variabilidad de la frecuencia cardíaca (VFC) o ambos. Cada uno se compara con hasta 30 registros diarios anteriores. El gráfico mantiene esa referencia para sus estimaciones y conserva las puntuaciones guardadas.</string>
+    <string name="morning_stress_recent">vs. valores recientes</string>
 </resources>

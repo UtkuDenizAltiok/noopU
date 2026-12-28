@@ -589,7 +589,7 @@ fun TodayScreen(
     val cardSource by viewModel.activeStrapIdFlow.collectAsStateWithLifecycle()
     val readings by viewModel.dashboardReadings.collectAsStateWithLifecycle()
     val currentCards = readings?.takeIf { it.source == effectiveActiveStrapId(cardSource, viewModel.deviceId) }
-    val stressToday = currentCards?.stress?.score
+    val stressToday = currentCards?.stress
     val fitnessAgeToday = currentCards?.fitnessAge
     val vo2maxToday = currentCards?.vo2max
     val vitalityToday = currentCards?.vitality
@@ -1869,6 +1869,7 @@ fun TodayScreen(
                             rhrDay = lastRestingHrDay,
                             respDay = lastRespDay,
                             stress = stressToday,
+                            stressDisplayDay = selectedDayKey,
                             fitnessAge = fitnessAgeToday,
                             vo2max = vo2maxToday,
                             vitality = vitalityToday,
@@ -4097,7 +4098,8 @@ private fun YourCardsSection(
     hrvDay: DailyMetric?,
     rhrDay: DailyMetric?,
     respDay: DailyMetric?,
-    stress: Double?,
+    stress: StressModel?,
+    stressDisplayDay: String,
     fitnessAge: Double?,
     vo2max: Double?,
     vitality: Double?,
@@ -4163,7 +4165,7 @@ private fun YourCardsSection(
                         // #1846: the user's lead-with choice. Read at the call site, not defaulted inside —
                         // a defaulted parameter no caller passes is a setting that silently does nothing.
                         skinTempPreferred = com.noop.ui.UnitPrefs.skinTempPreferred(LocalContext.current),
-                        stress = stress,
+                        stress = stress?.score,
                         fitnessAge = fitnessAge,
                         vo2max = vo2max,
                         vitality = vitality,
@@ -4182,7 +4184,7 @@ private fun YourCardsSection(
                         carriedDay = carriedDay,
                         vitalsDay = vitalsDay,
                         respDay = respDay,
-                        stress = stress,
+                        stress = stress?.score,
                         fitnessAge = fitnessAge,
                         vo2max = vo2max,
                         vitality = vitality,
@@ -4195,6 +4197,8 @@ private fun YourCardsSection(
                     // "last night" with no provenance. iOS TodayView.sleepSourceSubtitle twin.
                     subtitleOverride = if (card == DashboardCard.STEPS_AVERAGE_30)
                         uiString(R.string.steps_average_coverage, stepsAverage30.second)
+                    else if (card == DashboardCard.STRESS && stress != null && stress.dayKey != stressDisplayDay)
+                        stress.displayDate
                     else sleepSourceSubtitle(card, day),
                     // #706/#684: every card now opens its OWN detail, matching iOS. The Stress card -> Stress;
                     // the overnight vitals (HRV / Resting HR / Respiratory / SpO₂ / Skin Temp) + Fitness age /
@@ -4464,7 +4468,7 @@ private fun dashboardCardValue(
             // seed the 30-day RHR/HRV baseline StressScreen reads, the front card has no number to show. The
             // old `?: NO_DATA` rendered a bare dash that read like a broken card; show the honest calibrating
             // state instead, matching the owner's reply on #706 and the StressScreen empty/calibrating copy.
-            stress?.let { it.roundToInt().toString() } ?: STRESS_CALIBRATING
+            stress?.let { com.noop.widget.StressTrace.formatLevel(it) } ?: STRESS_CALIBRATING
         DashboardCard.FITNESS_AGE ->
             // Carries the bound symbol the Health hero uses (#2173), so a floored reading does not read
             // as an exact one here and as a bounded one there.

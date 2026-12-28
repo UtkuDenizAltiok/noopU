@@ -2951,4 +2951,17 @@
     <string name="breathing_testing_rate">Testing %1$s br/min…</string>
     <string name="workouts_effort_period">Effort · %1$s</string>
     <string name="sleep_duration_average">%1$s h avg</string>
+    <string name="morning_stress_summary">A daily heart comparison and a separate daytime timeline. Neither can tell how you feel.</string>
+    <string name="morning_stress_saved">This daily score was saved earlier. Its calculation may use different readings.</string>
+    <string name="morning_stress_low_both">Resting heart rate was lower and HRV was higher than your recent averages.</string>
+    <string name="morning_stress_high_both">Resting heart rate was higher and HRV was lower than your recent averages.</string>
+    <string name="morning_stress_rhr_low">Your resting heart rate was below your recent average.</string>
+    <string name="morning_stress_rhr_high">Your resting heart rate was above your recent average.</string>
+    <string name="morning_stress_hrv_low">Your HRV was below your recent average.</string>
+    <string name="morning_stress_hrv_high">Your HRV was above your recent average.</string>
+    <string name="morning_stress_compare">Compare this reading with your other mornings. A single score cannot explain the cause.</string>
+    <string name="morning_stress_waiting">More readings needed</string>
+    <string name="morning_stress_empty">A morning comparison needs some variation in earlier resting heart rate or HRV readings. Sync after another night.</string>
+    <string name="morning_stress_method">The estimate uses resting heart rate or heart-rate variability (HRV), or both. Each needs a comparison with up to 30 earlier daily records. The chart uses this same reference for its estimates and keeps saved scores as recorded.</string>
+    <string name="morning_stress_recent">vs recent readings</string>
 </resources>

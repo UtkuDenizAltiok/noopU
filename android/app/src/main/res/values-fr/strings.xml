@@ -2920,4 +2920,17 @@
     <string name="breathing_testing_rate">Test à %1$s resp/min…</string>
     <string name="workouts_effort_period">Effort · %1$s</string>
     <string name="sleep_duration_average">%1$s h moy.</string>
+    <string name="morning_stress_summary">Une comparaison quotidienne des mesures cardiaques et un graphique de la journée. Aucun ne dit ce que vous ressentez.</string>
+    <string name="morning_stress_saved">Ce score quotidien a été enregistré auparavant. Son calcul peut utiliser d’autres mesures.</string>
+    <string name="morning_stress_low_both">La fréquence au repos était plus basse et la VFC plus haute que vos moyennes récentes.</string>
+    <string name="morning_stress_high_both">La fréquence au repos était plus haute et la VFC plus basse que vos moyennes récentes.</string>
+    <string name="morning_stress_rhr_low">Votre fréquence au repos était inférieure à votre moyenne récente.</string>
+    <string name="morning_stress_rhr_high">Votre fréquence au repos était supérieure à votre moyenne récente.</string>
+    <string name="morning_stress_hrv_low">Votre VFC était inférieure à votre moyenne récente.</string>
+    <string name="morning_stress_hrv_high">Votre VFC était supérieure à votre moyenne récente.</string>
+    <string name="morning_stress_compare">Comparez avec vos autres matins. Un seul score ne peut pas expliquer la cause.</string>
+    <string name="morning_stress_waiting">Mesures supplémentaires nécessaires</string>
+    <string name="morning_stress_empty">La comparaison du matin exige des variations des mesures précédentes de fréquence au repos ou de VFC. Synchronisez après une autre nuit.</string>
+    <string name="morning_stress_method">L’estimation utilise la fréquence au repos, la variabilité de la fréquence cardiaque (VFC) ou les deux. Chaque valeur est comparée à 30 relevés quotidiens antérieurs au maximum. Le graphique utilise cette même référence et conserve les scores enregistrés.</string>
+    <string name="morning_stress_recent">vs mesures récentes</string>
 </resources>

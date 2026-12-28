@@ -2889,4 +2889,17 @@
     <string name="breathing_testing_rate">Test a %1$s resp/min…</string>
     <string name="workouts_effort_period">Sforzo · %1$s</string>
     <string name="sleep_duration_average">%1$s h in media</string>
+    <string name="morning_stress_summary">Un confronto giornaliero dei valori cardiaci e un grafico diurno separato. Nessuno dei due indica come ti senti.</string>
+    <string name="morning_stress_saved">Questo punteggio giornaliero è stato salvato in precedenza. Il calcolo può usare altri dati.</string>
+    <string name="morning_stress_low_both">La frequenza a riposo era più bassa e la HRV più alta delle tue medie recenti.</string>
+    <string name="morning_stress_high_both">La frequenza a riposo era più alta e la HRV più bassa delle tue medie recenti.</string>
+    <string name="morning_stress_rhr_low">La frequenza a riposo era sotto la tua media recente.</string>
+    <string name="morning_stress_rhr_high">La frequenza a riposo era sopra la tua media recente.</string>
+    <string name="morning_stress_hrv_low">La HRV era sotto la tua media recente.</string>
+    <string name="morning_stress_hrv_high">La HRV era sopra la tua media recente.</string>
+    <string name="morning_stress_compare">Confronta il dato con altre mattine. Un solo punteggio non spiega la causa.</string>
+    <string name="morning_stress_waiting">Servono altre letture</string>
+    <string name="morning_stress_empty">Il confronto del mattino richiede variazioni nei valori precedenti della frequenza a riposo o della HRV. Sincronizza dopo un’altra notte.</string>
+    <string name="morning_stress_method">La stima usa la frequenza a riposo, la variabilità della frequenza cardiaca (HRV) o entrambe. Ogni valore viene confrontato con un massimo di 30 giorni registrati in precedenza. Il grafico usa lo stesso riferimento e conserva i punteggi salvati.</string>
+    <string name="morning_stress_recent">vs dati recenti</string>
 </resources>

@@ -58,7 +58,7 @@ struct LiquidTodayView: View {
     @State private var restScore: Double?          // sleep_performance, day-keyed
     /// Input providers for the three scores, keyed by recovery / strain / sleep_performance.
     @State private var heroProviderByMetric: [String: ScoreInputProvider] = [:]
-    @State private var stress: Double?             // StressModel(...).score, 0–3
+    @State private var stress: MorningStressReadout?
     @State private var fitnessAge: Double?         // exploreSeries("fitness_age").last
     @State private var vo2max: Double?             // exploreSeries("vo2max_est").last (#1391)
     @State private var vitality: Double?           // exploreSeries("vitality").last
@@ -1116,8 +1116,9 @@ struct LiquidTodayView: View {
         case .stepsAverage30:
             RollingStepsAverageCard(day: selectedDayKey)
         case .stress:
-            cardLink(.stress, title: card.title, sub: card.subtitle,
-                     value: stressText, tint: StrandPalette.accent, frac: fracOver(stress, 3))
+            cardLink(.stress, title: card.title,
+                     sub: stress?.subtitle(for: selectedDayKey, fallback: card.subtitle) ?? card.subtitle,
+                     value: stressText, tint: StrandPalette.accent, frac: fracOver(stress?.score, 3))
         case .fitnessAge:
             cardLink(.metric("fitness_age"), title: card.title, sub: card.subtitle,
                      // Bound symbol as on the Health hero (#2173), so a floored reading does not read
@@ -2566,7 +2567,7 @@ struct LiquidTodayView: View {
             "weight": weightSeries.filter { $0.day >= sparkCutoff && $0.day <= tkey },
         ]
         let currentStress = await Task.detached(priority: .utility) {
-            StressModel(days: daysSnapshot, stored: storedStress)?.score
+            StressModel(days: daysSnapshot, stored: storedStress)?.readout
         }.value
         let (fitness, vo2, vital) = await (fitA, vo2A, vitA)
         let (hrBuckets, sessions) = await (hrA, wkA)
@@ -2845,7 +2846,7 @@ struct LiquidTodayView: View {
         return unit.isEmpty ? n : "\(n) \(unit)"
     }
 
-    private var stressText: String { stress.map { String(Int($0.rounded())) } ?? String(localized: "Calibrating") }
+    private var stressText: String { stress?.text ?? String(localized: "Calibrating") }
 
     private var sleepText: String {
         guard let m = displayDay?.totalSleepMin else { return "–" }

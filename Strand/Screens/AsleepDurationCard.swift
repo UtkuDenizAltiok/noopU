@@ -25,12 +25,7 @@ struct AsleepDurationData {
         calendar.timeZone = timeZone
         var total = 0.0
         let points = nights.compactMap { night -> TrendPoint? in
-            let fields = night.day.split(separator: "-").compactMap { Int($0) }
-            guard fields.count == 3 else { return nil }
-            let key = DateComponents(year: fields[0], month: fields[1], day: fields[2])
-            var noon = key
-            noon.hour = 12
-            guard let date = calendar.date(from: noon), calendar.date(date, matchesComponents: key) else { return nil }
+            guard let date = ChartReadingDate.localNoon(night.day, calendar: calendar) else { return nil }
             total += night.minutes
             return TrendPoint(date: date, value: night.minutes / 60)
         }

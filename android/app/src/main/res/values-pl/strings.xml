@@ -2937,4 +2937,17 @@
     <string name="breathing_testing_rate">Testowanie %1$s odd./min…</string>
     <string name="workouts_effort_period">Wysiłek · %1$s</string>
     <string name="sleep_duration_average">%1$s h śr</string>
+    <string name="morning_stress_summary">Dzienne porównanie odczytów serca i osobny wykres dnia. Nie mówią, jak się czujesz.</string>
+    <string name="morning_stress_saved">Ten wynik dzienny zapisano wcześniej. Mógł powstać na podstawie innych odczytów.</string>
+    <string name="morning_stress_low_both">Tętno spoczynkowe było niższe, a HRV wyższa od ostatnich średnich.</string>
+    <string name="morning_stress_high_both">Tętno spoczynkowe było wyższe, a HRV niższa od ostatnich średnich.</string>
+    <string name="morning_stress_rhr_low">Tętno spoczynkowe było poniżej ostatniej średniej.</string>
+    <string name="morning_stress_rhr_high">Tętno spoczynkowe było powyżej ostatniej średniej.</string>
+    <string name="morning_stress_hrv_low">HRV była poniżej ostatniej średniej.</string>
+    <string name="morning_stress_hrv_high">HRV była powyżej ostatniej średniej.</string>
+    <string name="morning_stress_compare">Porównaj ten odczyt z innymi porankami. Jeden wynik nie wyjaśnia przyczyny.</string>
+    <string name="morning_stress_waiting">Potrzeba więcej odczytów</string>
+    <string name="morning_stress_empty">Porównanie poranne wymaga zmienności wcześniejszych odczytów tętna spoczynkowego lub HRV. Zsynchronizuj po kolejnej nocy.</string>
+    <string name="morning_stress_method">Oszacowanie wykorzystuje tętno spoczynkowe lub zmienność rytmu serca (HRV), albo oba parametry. Każdy z nich jest porównywany z maksymalnie 30 wcześniejszymi zapisami dziennymi. Wykres używa tego samego odniesienia i zachowuje zapisane wyniki.</string>
+    <string name="morning_stress_recent">a ostatnie odczyty</string>
 </resources>

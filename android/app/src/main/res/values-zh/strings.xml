@@ -2891,4 +2891,17 @@
     <string name="breathing_testing_rate">正在测试 %1$s 次/分钟…</string>
     <string name="workouts_effort_period">消耗 · %1$s</string>
     <string name="sleep_duration_average">平均 %1$s 小时</string>
+    <string name="morning_stress_summary">每日心脏读数对比和单独的日间曲线。两者都不能判断你的感受。</string>
+    <string name="morning_stress_saved">这是之前保存的每日分数。计算时可能用了不同的读数。</string>
+    <string name="morning_stress_low_both">静息心率低于近期平均值，心率变异性高于近期平均值。</string>
+    <string name="morning_stress_high_both">静息心率高于近期平均值，心率变异性低于近期平均值。</string>
+    <string name="morning_stress_rhr_low">静息心率低于近期平均值。</string>
+    <string name="morning_stress_rhr_high">静息心率高于近期平均值。</string>
+    <string name="morning_stress_hrv_low">心率变异性低于近期平均值。</string>
+    <string name="morning_stress_hrv_high">心率变异性高于近期平均值。</string>
+    <string name="morning_stress_compare">请与其他早晨的读数比较。一次评分无法说明原因。</string>
+    <string name="morning_stress_waiting">需要更多读数</string>
+    <string name="morning_stress_empty">早晨对比需要之前的静息心率或心率变异性读数有一定变化。再佩戴一晚后同步。</string>
+    <string name="morning_stress_method">估算采用静息心率、心率变异性 (HRV) 或两者。每项读数最多与之前的 30 条每日记录比较。图表使用同一参考值进行估算，并保留已保存的分数。</string>
+    <string name="morning_stress_recent">与近期读数相比</string>
 </resources>
