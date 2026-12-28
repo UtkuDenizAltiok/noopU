@@ -1,33 +1,11 @@
-# Platform safeguards — staying within GitHub's Acceptable Use Policy
+# Shipping noopU
 
-NOOP's account was once auto-suspended by GitHub (later **reinstated on appeal** — the review found no violation). The most likely trigger was **automated pattern-matching**, not anything we actually did wrong: an anonymous account that, in a short window, cut a rapid burst of releases *and* posted many comments repeating the same donation address. To a spam filter that looks bot-like, even though it was one developer shipping fast and answering everyone.
+The product is on [main](https://github.com/UtkuDenizAltiok/noopU). Review the [release procedure](https://github.com/UtkuDenizAltiok/noopU/blob/handbook/WORKFLOW.md) and the [app rules](../AGENTS.md) before preparing a build.
 
-NOOP's purpose is legitimate — it reads a device **you own** over Bluetooth, fully offline, with no account, no cloud, and no proprietary code. None of that breaks GitHub's terms or any law. These safeguards exist so our **behaviour never again *looks* like abuse** to an automated filter. They're grounded in [GitHub's Acceptable Use Policies](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies) and [Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).
+1. Set the same marketing version on Apple and Android. Increment the separate build numbers for each rebuilt target. Preserve the existing signing identities, widget group, package names, backups and release filenames.
+2. Update the release card and its translations, [release notes](releases/v13.0.0.md), [testing summary](releases/testing.md) and README. Check that package versions and the iPhone source match. Keep real health history out of screenshots, examples and logs.
+3. Run `python3.12 Tools/test_presentation.py` to check the published names, builds, links, images and source metadata. Verify the selected commit on Apple and Android. Check both user interfaces where available and document any untested hardware behavior. Review the files and run the privacy checks before pushing.
+4. Publish from this repository’s main branch with [Testing build (fork)](../.github/workflows/fork-testing-build.yml). It updates the **testing-latest** release. Its header carries the build numbers used by the apps to check for updates.
+5. Download all five assets from the public release. Compare hashes, contents, identities and versions. Verify the iPhone widget, the two Android packages, the Mac executable architectures, the Lift Log template and the [AltStore feed](../altstore-source.json). Confirm the tag, release target and main commit agree. A failed job can leave a partial release.
 
-## The relevant policy lines
-
-GitHub's AUP prohibits, and may suspend accounts for:
-- **"excessive automated bulk activity"** and **"automated inauthentic activity"** (§4)
-- **"bulk distribution of promotions and advertising"** and **"monetized or excessive bulk content in issues"** (§4 / §10)
-- activity that **"significantly or repeatedly disrupts the experience of other users"**
-- **"excessively frequent requests to GitHub via the API"** → temporary or permanent suspension (ToS §H)
-
-## Our safeguards
-
-**1. Donation / crypto addresses live in ONE canonical set of places — never in comments.**
-The BTC/ETH/etc. addresses belong in the in-app **Support** screen and the Donations wiki page — *that's it*. **Never paste a donation or crypto address into an issue, PR, or comment.** If a reply needs to mention donating, **link** to the wiki — don't paste the address. Repeating a crypto address across many comments is the single clearest "promotional bulk content / solicitation" signal, and it's what most likely tripped the filter.
-
-**2. Batch releases — don't drip-ship.**
-Combine multiple fixes into one release and space releases out. `Tools/release.sh` has a **cadence guard**: it refuses to publish if ≥3 releases were cut today or the last was <20 min ago, unless you deliberately set `ALLOW_RAPID_RELEASE=1`. A burst should always be a conscious decision, never an accident. (Tune via `CADENCE_LIMIT` / `CADENCE_MIN_GAP_MIN`.)
-
-**3. No mass-identical comments.**
-When replying across many issues/PRs (e.g. a board sweep), vary the wording and/or space the posts out. A flood of identical comments reads as inauthentic activity.
-
-**4. Throttle automated API activity.**
-Batch API operations; don't burst-create commits, issues, or comments. Stats badges (`refresh-stats-badges.py`) write to the working tree and ride the normal commit — they no longer push a burst of API commits.
-
-**5. GitHub Actions stays OFF.**
-We build and verify **centrally/locally**, so we don't need CI runners. Actions is disabled on the repo (`gh api -X PUT repos/ryanbr/noop/actions/permissions -F enabled=false`). This removes the "unusual Actions volume" flag vector and the supply-chain exposure of third-party actions. Re-enable only deliberately, and SHA-pin every `uses:` if you do.
-
-## If it happens again
-Don't evade or create replacement accounts (that makes a suspension permanent and violates the rules). Appeal at support.github.com with the facts: NOOP reads a device the user owns, offline, no account/cloud/credentials, no proprietary code — there is nothing to violate. The appeal worked once; the facts haven't changed.
+The maintained version has one publishing destination. Keep credentials in the authorized publishing environment. Never send release assets to another maintainer or mirror. Historical scripts are [archived as text](archive/noop/).

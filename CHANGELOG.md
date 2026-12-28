@@ -11,6 +11,9 @@
 - Steps and Effort can now update when earlier movement or heart readings arrive late.
 - Health and Sleep skip future readings. Unverified oxygen estimates stay out of range checks.
 - Personal Stress refreshes after a history import. Live workouts update Effort without recalculating the whole session.
+- The sleep trend averages the recorded nights it displays. Recent workout periods end today. Weekly training compares finished days with both Charge and Effort.
+- Weekly Rest uses the same saved scores as the chart. Invalid or future entries cannot hide a recent night. Android loads the Rest number and graph together.
+- Decimal readings agree across screens and units. Widgets follow the selected Effort scale. Opening a private report for sharing leaves the clipboard unchanged.
 
 Read the [complete release notes](docs/releases/v13.0.0.md). Older builds may miss the rename in the update checker. Keep the app installed and use the direct download with your existing signing identity.
 

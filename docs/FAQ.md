@@ -1,96 +1,43 @@
-# FAQ
+# noopU questions
 
-Answers to the questions that come up most often in issues. If your question isn't here,
-[ANALYTICS.md](ANALYTICS.md) documents how every score is computed and
-[PRIVACY_SECURITY.md](PRIVACY_SECURITY.md) covers what stays on your device.
+[Install and update](INSTALL.md) · [Device support](HARDWARE.md) · [Understand scores](READINGS.md) · [Troubleshoot](../SUPPORT.md)
 
----
+## Is this the NOOP I already have?
 
-## Why is NOOP's resting heart rate lower than the WHOOP app's?
+noopU continues Utku Deniz Altiok’s **NOOP 13**. It grew out of the original [NOOP 12](https://github.com/ryanbr/noop) and is maintained independently. Another NOOP-based app may have a different database, signing key or settings. Check the release source and keep a private backup before changing apps.
 
-**Because they are different statistics over the same night, and the gap is expected.**
+## Why is my old app missing the update?
 
-NOOP's resting HR is the **lowest sustained level** during your in-bed window — the minimum of the
-night's 5-minute non-overlapping bin means. That rejects single-beat dips while capturing the night's
-true floor.
+Older builds expect the previous repository address and release heading. Use the [direct update instructions](INSTALL.md) for the first move to noopU. If the installer offers a second copy, stop and verify the signing account or Android variant. Keep the app that contains your history.
 
-The WHOOP app's figure sits closer to the **whole-night average**, which is naturally a few bpm
-higher. Typical reported gaps are 5–8 bpm.
+## Does it need an account?
 
-Neither number is wrong. NOOP logs both side by side so you can check it yourself — look for this
-line in your strap log:
+Connecting to a supported strap, storing history and calculating local scores require no noopU account or hosted service. Sideloading on iPhone requires signing. Optional external services can have their own account requirements. noopU cannot provide or activate subscription services offered by a manufacturer.
 
-```
-rhr day=2026-07-16 floor=44 nightMean=50 inBedSamples=30247
-(floor = WHOOP-style lowest-sustained = NOOP RHR; mean = sleeping-HR-app number)
-```
+## Why do I have a live pulse but no sleep or Charge?
 
-`floor` is what NOOP shows you; `nightMean` is the number closer to what the WHOOP app displays. If
-the difference between those two is roughly the difference you're seeing between the apps, there is
-nothing wrong with your data.
+Live pulse and historical recording use different paths. Look for a new saved interval, then check the date and available signals on Sleep. Local Charge also needs usable baseline nights. A missing score can mean there’s too little information. See [first sync](INSTALL.md#first-sync) and [firmware limits](HARDWARE.md).
 
-## Why is my HRV different from the WHOOP app's?
+## Why does my resting heart rate differ?
 
-HRV is computed from the R-R (beat-to-beat) intervals your strap banks overnight, and small
-differences in which beats are accepted move the number. A large difference — roughly double — is
-worth reporting, because it usually means the R-R stream is over-covered.
+A single low beat, a sustained low period and an average across the night answer different questions. The local sleep analysis can use the lowest sustained five-minute average. Different sleep boundaries, missing periods or an imported figure can also change the result. Compare the same night and definition before interpreting a difference.
 
-Your strap log carries the diagnostic:
+## Why does my HRV differ?
 
-```
-hrv diag day=2026-07-16 rmssd=52ms sdnn=98ms coverage=2.54 collapsedCov=1.99 dupBeats=62
-```
+Check **RMSSD versus SDNN**, the interval selected for analysis and which beats survived filtering. Similar average heart rates can have different beat-to-beat variability. Incomplete or repeated intervals can make a figure unusable. See the [analytics notes](ANALYTICS.md) and [reading guide](READINGS.md#health).
 
-`coverage` above 1.0 means more R-R data arrived than wall-clock time allows, which points at
-duplicated beats. Include that line if you file an issue — it turns a "my HRV looks wrong" report
-into something diagnosable.
+## Why is the Charge breakdown missing?
 
-## Does my data ever leave my device?
+An imported score might have no point calculation. For a local score, noopU shows point changes only when it can reproduce the saved result. You can still inspect the readings from that night. A dated older Charge may stay visible while you wait for today’s data.
 
-No, unless you export it yourself or explicitly enable an optional network path. NOOP operates no
-servers, accounts, telemetry, or cloud sync. The AI Coach sends a compact summary only when you ask
-it a question. Android's Experimental self-hosted push can send fresh database rows after offload,
-at app-launch catch-up, or when the user explicitly selects **Export now**,
-but is off until you configure your own endpoint and bearer token; it is one-way and never reads
-records back. A receiver may only advertise which fixed protocol streams it accepts. A source-built
-Oura history importer is inbound-only.
+## Can I correct a sleep?
 
-These exports can carry your data off-device **when you choose to use them**:
+Use the morning check-in for approximate feedback, including **Not sure**. A manual interval edit changes the displayed sleep period. Some heart measurements and Charge can still refer to the original interval. Read the notice in the editor before saving. Keep a backup before making large changes.
 
-- a `.noopbak` backup, which is a copy of the whole local database
-- the CSV/JSON export
-- the default-off Experimental self-hosted push on Android, to an endpoint you own
+## How does my data leave the device?
 
-The first two are user-initiated actions; self-hosted push is a standing instruction you explicitly
-configure and can turn off. See [PRIVACY_SECURITY.md](PRIVACY_SECURITY.md).
+Local collection and scoring work offline. Automatic update checks contact GitHub by default. Optional features such as external coaching, an Android self-hosted export or a share action can send data to destinations you choose. System services, installers, cloud backups and synced folders have separate settings. See the [network inventory](PRIVACY_SECURITY.md#11-network-paths-canonical-inventory) and [security policy](../SECURITY.md).
 
-NOOP also checks once a day whether a newer release exists, because it is sideloaded on every platform
-and has no store to update it. That is a read of a public version number and sends nothing about you —
-no identifier, no account, no health data — and it never installs anything. It is on by default and
-switchable off in Settings → About, and the full detail is in
-[docs/PRIVACY_SECURITY.md §1.1c](PRIVACY_SECURITY.md).
+## Is this a medical device?
 
-## Which numbers are measured, and which are NOOP's own estimates?
-
-Measured from the strap: heart rate, R-R intervals, resting HR, skin temperature, respiratory rate,
-sleep duration and stages.
-
-NOOP's own on-device scores, not clinical measures: Charge (recovery), Effort (strain), Rest (sleep
-performance), Stress, Fitness Age and Vitality. [docs/ANALYTICS.md](ANALYTICS.md) documents the
-formula behind each one.
-
-NOOP does not invent values it cannot measure. Where a figure needs an input your strap doesn't
-provide, the feature stays locked and says so rather than guessing.
-
-## Why does a score say "Calibrating"?
-
-Baseline-relative scores need history before they mean anything. Charge needs several nights of HRV
-before it can tell a high night from a low one, so it shows a countdown instead of a number.
-
-Tapping **Recalibrate baseline** restarts that countdown from zero — it discards the nights already
-banked. If you're sitting at "Calibrating" and tap it again, you reset your own progress.
-
-## Is NOOP a medical device?
-
-No. It is not a medical device and makes no diagnostic claim. Values are raw readings or
-locally-computed estimates, for personal and informational use only.
+No. The scores, estimates and alerts are for personal tracking. They cannot diagnose illness or establish that exercise is safe. Seek professional advice for health concerns. Read the [disclaimer](../DISCLAIMER.md).

@@ -1,4 +1,4 @@
-# Fork-only: ONE on-demand testing build that publishes ALL platforms into ONE release.
+# Publish noopU's Apple and Android packages together from main on request.
 #
 # Keep the current release available during compilation. Build jobs have read-only
 # permissions. Publication begins after both APKs and both Apple archives are ready.
@@ -23,6 +23,10 @@ jobs:
       - uses: actions/checkout@v5
       - id: m
         run: |
+          test "$GITHUB_REF" = refs/heads/main || {
+            echo "::error::Choose main for the shared noopU release."
+            exit 1
+          }
           VER=$(grep -m1 'MARKETING_VERSION' project.yml | sed -E 's/.*"([^"]+)".*/\1/')
           [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "ver=$VER" >> "$GITHUB_OUTPUT"
@@ -46,7 +50,7 @@ jobs:
       # release build falls back to the debug key when no keystore.properties is present. We do NOT
       # copy it to ~/.android/debug.keystore — the runner ignores that path (ANDROID_USER_HOME points off
       # $HOME) and would sign with a fresh random key, breaking sideloaded updates ("App not installed").
-      # -PstagingRelease gives the release APK a .staging app id so it installs beside the official app.
+      # Preserve the .staging identity so the regular APK updates earlier installations.
       - name: Build debug + staging-release APKs
         run: ./gradlew assembleFullDebug assembleFullRelease -PstagingRelease
       - name: Version the filenames
@@ -91,7 +95,7 @@ jobs:
       - name: Build noopU.app (macOS, unsigned, universal)
         # #51: force a true universal (x86_64 + arm64) build — 'platform=macOS' on an Apple-Silicon runner
         # thins to arm64-only. Mirrors the release workflow so testing builds match what ships.
-        # #2393: Release, for the reasons spelled out in fork-release.yml. A testing build that is not
+        # Use Release for distribution. A testing build that is not
         # built the way the release is cannot be used to judge how the release performs, which is the one
         # thing a testing build is for.
         run: >-
@@ -254,20 +258,3 @@ jobs:
             --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
           test "$(gh api "$REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$GITHUB_SHA"
           gh api "$REPO/releases/tags/$TAG" --jq '.assets[].name'
-
-  # Fork-only housekeeping: the disposable `noop-staging` branch exists ONLY to feed this build. Once every
-  # platform job has finished (pass OR fail — always()), delete it so GitHub's "Compare & pull request"
-  # banner doesn't linger after each run. The rolling release tag (testing-latest) pins the built sha, so
-  # deleting the branch orphans nothing. Guarded to the disposable branch name — a run dispatched from main
-  # (or any other ref) is left alone.
-  cleanup:
-    needs: publish
-    permissions:
-      contents: write
-    if: ${{ always() && github.ref_type == 'branch' && github.ref_name == 'noop-staging' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Delete the disposable staging branch
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/noop-staging" || true

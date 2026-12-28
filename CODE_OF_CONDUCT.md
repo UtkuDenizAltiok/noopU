@@ -2,7 +2,7 @@
 
 ## Our pledge
 
-We as contributors and maintainers pledge to make participation in NOOP a
+We as contributors and maintainers pledge to make participation in noopU a
 harassment-free experience for everyone, regardless of age, body size, visible
 or invisible disability, ethnicity, sex characteristics, gender identity and
 expression, level of experience, education, socio-economic status, nationality,
@@ -35,10 +35,9 @@ representing the project in public spaces.
 
 ## Enforcement
 
-NOOP is maintained anonymously, so there is no private contact address. Instances
-of abusive, harassing, or otherwise unacceptable behaviour may be reported by
-opening an issue. If the report itself is sensitive, keep it factual and avoid
-restating the abusive content in detail.
+Use [GitHub’s reporting tools](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam)
+to report abusive behavior on GitHub. Keep reports factual and avoid republishing anyone’s personal
+details. For problems in the app itself, see [Support](SUPPORT.md) or [Security](SECURITY.md).
 
 The maintainer is responsible for clarifying the standards of acceptable
 behaviour and will take appropriate corrective action in response to any conduct

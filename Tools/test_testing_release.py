@@ -57,6 +57,15 @@ class TestingReleaseTests(unittest.TestCase):
         for path in self.packages.iterdir():
             self.assertIn(f"- `{hashlib.sha256(path.read_bytes()).hexdigest()}`  `{path.name}`", notes)
 
+    def test_preview_and_guides_follow_the_published_build(self):
+        notes = self.notes()
+        self.assertIn("https://raw.githubusercontent.com/example/noop/abcdef/docs/assets/noopu/social.png", notes)
+        self.assertIn("https://github.com/example/noop/blob/abcdef/docs/READINGS.md", notes)
+        self.assertIn("https://github.com/example/noop/blob/abcdef/docs/HARDWARE.md", notes)
+        self.assertIn("https://github.com/example/noop/blob/abcdef/docs/INSTALL.md", notes)
+        self.assertNotIn("/main/", notes)
+        self.assertEqual(notes.splitlines()[0], "noopU 13.0.0 · iPhone 10 · macOS 7 · Android 20")
+
     def test_reject_an_old_display_name_even_with_current_identifiers(self):
         info = plistlib.loads(self.phone["Payload/noopU.app/Info.plist"])
         info["CFBundleDisplayName"] = "NOOP"

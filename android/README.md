@@ -1,11 +1,10 @@
-# NOOP — Android
+# noopU for Android
 
-An **offline WHOOP companion** for Android. NOOP connects directly to a WHOOP 4.0
-(and WHOOP 5.0) strap over Bluetooth Low Energy, reads heart rate, R-R intervals,
-battery, and sensor data, and stores everything **locally** on the device. There is
-no NOOP account, hosted server, or telemetry. Network access exists only for explicit,
-default-off features such as the AI Coach and Experimental one-way push to an endpoint
-the user owns.
+[Download or update](../docs/INSTALL.md#android) · [Device limits](../docs/HARDWARE.md) · [Build guide](../docs/ANDROID.md)
+
+Bluetooth collection, Room storage and the core calculations work offline. The automatic
+GitHub release check is on by default. External coaching and one-way export to a configured
+endpoint are optional. See the [network inventory](../docs/PRIVACY_SECURITY.md).
 
 This is an independent Kotlin / Jetpack Compose reimplementation of the macOS/iOS
 reference app (`Strand/`, Swift). The protocol, framing, and BLE handshake are
@@ -16,9 +15,9 @@ byte-for-byte parity with it (see the repo root [`AGENTS.md`](../AGENTS.md)).
 
 ## Status
 
-NOOP for Android is a **shipped app**, not a draft. It builds in CI (dependency-locked +
-SHA-256-verified + Room KSP-validated), ships versioned releases, and runs on real devices
-with real users against real **WHOOP 4.0 and 5.0/MG** straps.
+The maintained testing release includes the regular Full APK and a separate Debug APK.
+The source also contains a Demo flavor. CI checks dependency locks, checksums, Room
+schemas, both builds and Android unit tests.
 
 **BLE work still needs real hardware, though — a compile proves nothing about the radio.**
 The bond handshake (one confirmed write to the command characteristic), the realtime HR
@@ -34,7 +33,7 @@ on a phone with Bluetooth **and** an actual strap — say what you tested on har
 | Requirement | Version | Notes |
 |---|---|---|
 | **JDK** | 17 | The build targets `jvmTarget = "17"`. JDK 17 ships inside recent Android Studio (Jellyfish / Koala) — use *Settings → Build Tools → Gradle → Gradle JDK → 17*, or install Temurin 17. |
-| **Android SDK** | API 34 (compileSdk/targetSdk) | Install "Android 14 (UpsideDownCake)" + Platform-Tools via the SDK Manager. `minSdk` is 26 (Android 8.0). |
+| **Android SDK** | API 35 (compileSdk), API 34 (targetSdk) | Install "Android 15 (API 35)" + Platform-Tools via the SDK Manager. `minSdk` is 26 (Android 8.0). |
 | **Android Studio** | New enough for Gradle 8.7 (Ladybug 2024.2+ / recent Koala) | The project pins Gradle **8.7** + AGP **8.5.2** via the checked-in wrapper. |
 | **A physical device** | Android 8.0+ with BLE | An emulator has no Bluetooth radio — you cannot test the strap link on it. |
 | **A WHOOP strap** | WHOOP 4.0 or 5.0/MG (both shipped/verified) | Required to exercise the protocol end-to-end. |
@@ -60,7 +59,7 @@ These are fixed in the build files; keep them in lockstep if you upgrade:
 - **Compose Compiler** extension 1.5.14 (matched to Kotlin 1.9.24)
 - **Compose BOM** 2024.06.00 · **Material3** (from the BOM)
 - **Room** 2.6.1 · **coroutines** 1.8.1
-- **minSdk** 26 · **compile/targetSdk** 34 · **JDK target** 17
+- **minSdk** 26 · **compileSdk** 35 · **targetSdk** 34 · **JDK target** 17
 
 ### Updating dependencies safely
 
@@ -195,7 +194,7 @@ install side-by-side.
 
 ## Permissions & why
 
-NOOP requests the platform permissions its local features need. `INTERNET` supports only
+noopU requests the platform permissions its local features need. `INTERNET` supports only
 explicit, default-off network features (the AI Coach and Experimental self-hosted push):
 
 - **`INTERNET`** — lets those opt-in clients reach the endpoint the user selected. It is an
@@ -249,7 +248,7 @@ phone **and** a WHOOP strap.
 
 - [ ] `./gradlew assembleFullDebug` compiles with no errors.
 - [ ] App installs and launches to the main screen without crashing.
-- [ ] Dark NOOP theme renders (surfaceBase `#060A08`, accent `#18C98B`); no white flash on launch.
+- [ ] Dark noopU theme renders (surfaceBase `#060A08`, accent `#18C98B`); no white flash on launch.
 - [ ] Navigation between the main tabs works (Today / Sleep / Trends / Coach / Settings, etc.).
 - [ ] Runtime BLE permission prompt appears on first launch (Android 12+) and is handled.
 

@@ -1,10 +1,10 @@
-# NOOP Analytics
+# noopU Analytics
 
-On-device analytics for **NOOP** — a standalone, fully offline companion app for WHOOP straps (4.0 and 5.0/MG). NOOP talks to *your own* strap over Bluetooth, stores everything locally in SQLite, and computes its three daily scores plus HRV and sleep staging on-device. There is no cloud and no account involved in any of the math described here.
+On-device analytics for **noopU** — an offline-first companion app for WHOOP straps (4.0 and 5.0/MG). noopU talks to *your own* strap over Bluetooth, stores everything locally in SQLite, and computes its three daily scores plus HRV and sleep staging on-device. There is no cloud and no account involved in any of the math described here.
 
-## NOOP's three daily scores — Charge / Effort / Rest
+## noopU's three daily scores — Charge / Effort / Rest
 
-NOOP gives you **three daily scores, each on a 0–100 scale**:
+noopU gives you **three daily scores, each on a 0–100 scale**:
 
 | Score | Answers | Engine | Internal key | Was called |
 |---|---|---|---|---|
@@ -14,13 +14,13 @@ NOOP gives you **three daily scores, each on a 0–100 scale**:
 
 Each score is built from your strap's raw signals using **published, peer-reviewed sport science** (Task Force 1996 HRV, Karvonen %HRR, Edwards/Banister TRIMP, Tanaka HRmax — all cited in full below) and computed **entirely on your device**.
 
-They are **NOT WHOOP's scores.** We don't have WHOOP's private algorithms and don't pretend to. NOOP's scores aim at the same three questions using open science, so they'll usually track WHOOP's *in direction*, but won't match number-for-number — and that's the point.
+They are **NOT WHOOP's scores.** We don't have WHOOP's private algorithms and don't pretend to. noopU's scores aim at the same three questions using open science, so they'll usually track WHOOP's *in direction*, but won't match number-for-number — and that's the point.
 
-Every score also carries a small **confidence tier — Solid / Building / Calibrating** (`ScoreConfidence`) so a sparse day reads truthfully instead of faking a number. When NOOP can't compute a score honestly, it shows nothing rather than a fabricated value.
+Every score also carries a small **confidence tier — Solid / Building / Calibrating** (`ScoreConfidence`) so a sparse day reads truthfully instead of faking a number. When noopU can't compute a score honestly, it shows nothing rather than a fabricated value.
 
 > **Naming & continuity.** The *display* names changed (Recovery→Charge, Strain→Effort, Sleep Performance→Rest) and Effort was **rescaled from 0–21 to 0–100**, but the **internal data keys are unchanged** (`recovery`, `strain`, `sleep_performance`) so years of stored history, imports, and the metric-series substrate keep working. You'll still see the old engine names (`RecoveryScorer`, `StrainScorer`) and internal keys throughout the source and in this document — they back the new scores.
 
-> **Not affiliated with WHOOP.** NOOP interoperates with hardware and data you already own. The scores and metrics below are **independent approximations** of common exercise-physiology and HRV methods, derived from published literature — they are **not** reproductions of any proprietary scoring model, and they are **not a medical device**. Nothing here is medical advice.
+> **Not affiliated with WHOOP.** noopU interoperates with hardware and data you already own. The scores and metrics below are **independent approximations** of common exercise-physiology and HRV methods, derived from published literature — they are **not** reproductions of any proprietary scoring model, and they are **not a medical device**. Nothing here is medical advice.
 
 All analytics live in the cross-platform `StrandAnalytics` Swift package. Every entry point is a **pure, deterministic, DB-free** function over its inputs — no I/O, no global state, no network. Persistence and BLE are wired in elsewhere (`WhoopStore`, the app target). This makes the whole package straightforward to unit-test against fixed vectors.
 
@@ -127,7 +127,7 @@ pNN50 = 100 · (count of |ΔNN| > 50 ms) / (N − 1)
 2. **Ectopic rejection (Malik-style)** — drop any beat deviating more than `ectopicThreshold = 0.20` (20%) from a **local median** over a centered window of `2·ectopicWindowRadius + 1 = 5` beats. Beats with too small a neighbourhood are kept.
 3. **Sufficiency gate** — require at least `minBeats = 20` clean intervals before returning a trustworthy result; otherwise `HRVResult.empty(...)`.
 
-> **Honest substitution.** The reference Python pipeline ran neurokit2's Kubios / Lipponen–Tarvainen (2019) artifact classifier, which isn't available on-device. NOOP substitutes the classical **Malik et al. (1989)** 20%-local-median rule — a simpler, fully deterministic approximation of the same intent (remove physiologically impossible beat-to-beat jumps before computing HRV). It does not model the missed/extra-beat insertion that Kubios does.
+> **Honest substitution.** The reference Python pipeline ran neurokit2's Kubios / Lipponen–Tarvainen (2019) artifact classifier, which isn't available on-device. noopU substitutes the classical **Malik et al. (1989)** 20%-local-median rule — a simpler, fully deterministic approximation of the same intent (remove physiologically impossible beat-to-beat jumps before computing HRV). It does not model the missed/extra-beat insertion that Kubios does.
 
 ### API
 
@@ -178,7 +178,7 @@ The `58%` anchor matches WHOOP's published population-average recovery (`populat
 
 ### Cold-start ("Calibrating")
 
-HRV is the dominant driver, and NOOP needs a few nights to learn your personal baseline first. If that baseline isn't usable yet (`BaselineState.usable == false`, i.e. fewer than `minNightsSeed` valid nights), `recovery(...)` returns `nil` and the UI shows **"Calibrating"** — more honest than fabricating a number. Callers may fall back to `populationMean` but should flag it.
+HRV is the dominant driver, and noopU needs a few nights to learn your personal baseline first. If that baseline isn't usable yet (`BaselineState.usable == false`, i.e. fewer than `minNightsSeed` valid nights), `recovery(...)` returns `nil` and the UI shows **"Calibrating"** — more honest than fabricating a number. Callers may fall back to `populationMean` but should flag it.
 
 ### Bands (`band(_:)`)
 
@@ -196,9 +196,9 @@ HRV is the dominant driver, and NOOP needs a few nights to learn your personal b
 
 ## `StrainScorer` — the **Effort** score (0–100 logarithmic cardiovascular load)
 
-Source: `StrainScorer.swift`. Produces **Effort** — *"how hard did your heart work?"* Your day's cardiovascular load: an **independent** implementation of published exercise-physiology methods (WHOOP-*like*, not a reproduction). NOOP turns every second of heart rate into a training-impulse using heart-rate-reserve zones (Karvonen), weights time in harder zones more heavily (Edwards / Banister), and places it on a logarithmic 0–100 scale — so easy days sit low and an all-out day approaches 100, which stays genuinely rare.
+Source: `StrainScorer.swift`. Produces **Effort** — *"how hard did your heart work?"* Your day's cardiovascular load: an **independent** implementation of published exercise-physiology methods (WHOOP-*like*, not a reproduction). noopU turns every second of heart rate into a training-impulse using heart-rate-reserve zones (Karvonen), weights time in harder zones more heavily (Edwards / Banister), and places it on a logarithmic 0–100 scale — so easy days sit low and an all-out day approaches 100, which stays genuinely rare.
 
-> **Scale change (0–21 → 0–100).** Effort is the same cardiovascular-load idea as WHOOP's Day Strain (0–21). We rescaled the **top of the ladder** from 21 to 100 (`maxStrain 21.0 → 100.0`) so all three NOOP scores share one 0–100 scale. The denominator `D = 7201` is **unchanged**, so the log curve and its saturation point are preserved — the rungs didn't move, a 100 is as rare as a 21.0 was.
+> **Scale change (0–21 → 0–100).** Effort is the same cardiovascular-load idea as WHOOP's Day Strain (0–21). We rescaled the **top of the ladder** from 21 to 100 (`maxStrain 21.0 → 100.0`) so all three noopU scores share one 0–100 scale. The denominator `D = 7201` is **unchanged**, so the log curve and its saturation point are preserved — the rungs didn't move, a 100 is as rare as a 21.0 was.
 
 ### Pipeline
 
@@ -241,7 +241,7 @@ Given `(TRIMP, reference_strain)` pairs, fits `D` via a through-origin least-squ
 ## `SleepDebt` — actionable next-night sleep target
 
 The displayed debt is a planning estimate, not an hour-for-hour bank of every
-minute missed over the last fortnight. For each usable night, NOOP carries 55%
+minute missed over the last fortnight. For each usable night, noopU carries 55%
 of the complete unmet need into the following night's target:
 
 ```text
@@ -289,7 +289,7 @@ Source: `SleepStager.swift`. Detects in-bed sessions from gravity/HR/RR/respirat
 >
 > **What the EEG-free literature actually measures, and why it flatters us (#2835).** This note used to read "the EEG-free 4-class ceiling is ~65–73% epoch agreement (Walch 2019)". Walch et al. (2019) report a **three-class** task — wake / NREM / REM, about 72% — alongside a separate **two-class** sleep/wake result near 90%. It attempts **no** light/deep separation, so it publishes no four-class ceiling, and the range was attributed to a task the paper did not run.
 >
-> The correction makes this hedge **stronger**, not weaker. The four classes NOOP outputs are a harder problem than the three Walch scored, so ~72% is an **upper bound from an easier task** rather than a ceiling for ours — and the sentence immediately above, that light/deep is the weakest link, is precisely about the class that literature never had to separate. No four-class figure is quoted here because the cited work has none to quote.
+> The correction makes this hedge **stronger**, not weaker. The four classes noopU outputs are a harder problem than the three Walch scored, so ~72% is an **upper bound from an easier task** rather than a ceiling for ours — and the sentence immediately above, that light/deep is the weakest link, is precisely about the class that literature never had to separate. No four-class figure is quoted here because the cited work has none to quote.
 
 ### Stage 0 — gravity-stillness sleep/wake spine (`detectSleep`)
 
@@ -512,11 +512,11 @@ Each score carries a small honesty label so a sparse day reads truthfully:
 
 | Tier | Meaning |
 |---|---|
-| **Calibrating** | NOOP is still learning your baseline, or doesn't have enough data yet (baseline not usable for Charge; no in-bed data for Rest; no HR window for Effort). |
+| **Calibrating** | noopU is still learning your baseline, or doesn't have enough data yet (baseline not usable for Charge; no in-bed data for Rest; no HR window for Effort). |
 | **Building** | Enough to show, but thin (e.g. fewer than ~7 nights of baseline, or a 5/MG day backed mostly by PPG-derived HR). |
 | **Solid** | Full inputs present. |
 
-When NOOP can't compute a score honestly it shows **nothing** rather than a fake number.
+When noopU can't compute a score honestly it shows **nothing** rather than a fake number.
 
 ### Imported-strain rescale
 
@@ -556,4 +556,4 @@ Apple Health XML ──┘                                         │
 - **Robust statistics.** z-scores use EWMA mean-absolute-deviation (`× 1.253` to a Gaussian σ); resting HR uses 5-minute bin minima; HR display uses windowed medians — all chosen to resist single-sample outliers.
 - **Cold-start honesty.** When a baseline isn't trustworthy yet, the recovery scorer returns `nil` rather than a fabricated number.
 - **Not a medical device.** None of this is diagnostic or medical advice. The illness early-warning is a wellness nudge from your own baselines, not a clinical screen.
-- **Not affiliated with WHOOP.** NOOP interoperates with hardware and exports you already own, entirely on-device. Protocol decoding builds on community reverse-engineering of the WHOOP 4.0 (project *my-whoop*, `johnmiddleton12/my-whoop`) and WHOOP 5.0 (project *goose*, `b-nnett/goose`) protocols.
+- **Not affiliated with WHOOP.** noopU interoperates with hardware and exports you already own, entirely on-device. Protocol decoding builds on community reverse-engineering of the WHOOP 4.0 (project *my-whoop*, `johnmiddleton12/my-whoop`) and WHOOP 5.0 (project *goose*, `b-nnett/goose`) protocols.

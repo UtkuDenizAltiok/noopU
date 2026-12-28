@@ -1,20 +1,17 @@
-# NOOP — Android Port Guide
+# noopU — Android Port Guide
 
-NOOP is a standalone companion app for WHOOP straps (4.0 and 5.0), with **offline collection and analytics**.
+noopU is a standalone companion app for WHOOP straps (4.0 and 5.0), with **offline collection and analytics**.
 It pairs directly with the strap over Bluetooth Low Energy, stores everything on-device in SQLite, imports
 WHOOP CSV exports and Apple Health exports, and computes recovery / strain / HRV / sleep locally.
-There is no NOOP cloud or account; collection and analytics need no network connection.
+There is no noopU cloud or account; collection and analytics need no network connection.
 Optional network features and the default-on update check are documented in the
 [privacy inventory](PRIVACY_SECURITY.md#11-network-paths-canonical-inventory).
 
-This document covers the **Android client** under [`android/`](../android). The macOS app is the
-reference implementation; the Android app is a native re-implementation of the same wire protocol
-and on-device data model, not a wrapper around the Swift code. (A third target, **iOS**, is folded
-into the main project as a **build-from-source-only** client — see the macOS/iOS docs — and shares
-the same analytics so results match macOS.)
+The [Android client](../android) implements collection and analysis in Kotlin. The [Apple targets](IOS.md)
+share Swift packages. See the [cross-platform guide](CROSS_PLATFORM.md) for their matching contracts.
 
 > **Not affiliated with WHOOP, and not a medical device.** "WHOOP" is used nominatively only to
-> identify the hardware this software interoperates with. NOOP contains no WHOOP code, firmware, or
+> identify the hardware this software interoperates with. noopU contains no WHOOP code, firmware, or
 > assets, and performs no DRM circumvention — it talks only to the user's own device and the data it
 > has already recorded. All outputs (HR, HRV, recovery, strain, sleep, SpO₂, temperature) are
 > approximations and are **not** clinically validated. See [`../DISCLAIMER.md`](../DISCLAIMER.md)
@@ -22,14 +19,9 @@ the same analytics so results match macOS.)
 
 > ### Status: shipping platform — builds, releases, and validated on WHOOP 4.0
 >
-> The Android client is a **fully shipping** part of NOOP. It builds and releases as two APK
-> flavours — **full** (`./gradlew assembleFullRelease`) and **demo** (`./gradlew
-> assembleDemoRelease`) — and is sideloaded by users (with features such as a **Sync-now** button).
-> The BLE pipeline, Compose UI, Room database, and importers are all present and working. It is
-> validated against a real **WHOOP 4.0** strap, and **live HR** is validated on **WHOOP 5.0 / MG**;
-> deeper 5.0/MG scores are still being reverse-engineered from offload data. The
-> [verification checklist](#verification-checklist) below tracks what's confirmed versus the
-> genuinely-open items (chiefly full 5.0/MG deep-score validation).
+> The [current release](INSTALL.md#android) contains two builds of the Full flavor.
+> The regular APK uses `com.noop.whoop.staging`. Debug uses `com.noop.whoop.debug`.
+> The Demo flavor is source-only. Check [hardware limits](HARDWARE.md) before pairing.
 
 ---
 
@@ -175,7 +167,7 @@ This section maps the surface so contributors know where each piece lives.
 | Tool | Version | Notes |
 | --- | --- | --- |
 | JDK | **17** | AGP 8.5 / Kotlin 1.9 target JVM 17 |
-| Android SDK | API **34** platform + build-tools; `minSdk` 26 | install via Android Studio SDK Manager or `sdkmanager` |
+| Android SDK | API **35** platform + build-tools; `minSdk` 26 | install via Android Studio SDK Manager or `sdkmanager` |
 | Android Studio | current stable (Koala / Ladybug or newer) | optional but recommended; provides the SDK and emulator |
 | Gradle | provided by the committed wrapper (target ~8.7) | use `./gradlew`; do not rely on a global Gradle |
 | A physical WHOOP 4.0 or 5.0 strap | — | **required** for any real BLE validation; emulators have no BLE radio |
@@ -193,27 +185,19 @@ or export `ANDROID_HOME` / `ANDROID_SDK_ROOT`.
 
 ## Building
 
-> The Android client builds and ships today. It releases as two flavours — **full** and **demo** —
-> via `assembleFullRelease` / `assembleDemoRelease`. The pure-Kotlin unit tests run without a device.
+Use the committed wrapper from the Android project. The public builds use the Full flavor.
 
 ```bash
 cd android
-
-# Run the pure-Kotlin unit tests (analytics). No device needed.
-./gradlew :app:testDebugUnitTest
-
-# Assemble a debug APK.
-./gradlew assembleDebug
-# → app/build/outputs/apk/debug/app-debug.apk  (applicationId com.noop.whoop.debug)
-
-# Install onto a connected device and launch.
-./gradlew installDebug
-adb shell am start -n com.noop.whoop.debug/com.noop.ui.MainActivity
-
-# Release builds — the two shipped flavours (R8 full mode + resource shrink are enabled).
-./gradlew assembleFullRelease    # → NOOP-full.apk
-./gradlew assembleDemoRelease    # → NOOP-demo.apk
+./gradlew :app:testFullDebugUnitTest
+./gradlew :app:assembleFullDebug
+./gradlew :app:assembleFullRelease
 ```
+
+Gradle writes APKs to `app/build/outputs/apk/full/` under `debug/` and `release/`.
+The [testing workflow](../.github/workflows/fork-testing-build.yml) verifies signing, build
+numbers and package identifiers and applies the stable download filenames. A local debug
+key may differ from the public testing key. Avoid installing over personal data.
 
 Open `android/` directly in Android Studio (**File ▸ Open ▸ android/**) and let Gradle sync; run
 the `app` configuration on a physical device.
@@ -222,22 +206,13 @@ the `app` configuration on a physical device.
 
 ## Installing the APK (sideload & Play Protect)
 
-The released `NOOP-full.apk` is an **unsigned, source-available APK** — there
-is no Play Store listing, because the project is anonymous and has no paid Play identity to publish
-or sign under. That's deliberate, but it means Android treats NOOP as an "unknown app" and **Google
-Play Protect** may warn or block on install — most stubbornly on stock Pixel / recent Android.
-Nothing is wrong with the file; it's just missing a Play signature. To get it on:
+Use the [installation guide](INSTALL.md#android) for release assets, package names and signing.
+The two APKs use a public testing key. Verify the download against this repository’s checksums.
+Keep Play Protect enabled. If Android blocks the file, stop and check the package and source
+or build from a reviewed checkout. See [Google’s Play Protect guide](https://support.google.com/android/answer/2812853).
 
-1. **Tap "Install anyway."** When the warning appears, choose **More details → Install anyway**.
-2. **If that button is missing** — it can vanish after a first install + uninstall — grant the source
-   directly: **Settings → Apps → Special app access → Install unknown apps → [the browser or file
-   manager you're installing from] → Allow from this source**, then reopen the APK.
-3. **If Play Protect still refuses**, it's your call for an unsigned app you trust: **Play Store →
-   profile icon → Play Protect → ⚙ Settings → "Scan apps with Play Protect" off**, install NOOP,
-   then switch it **back on**.
-4. **Reinstalling is safe.** The app sets `android:allowBackup="false"` and keeps everything in
-   private on-device storage, so uninstalling and reinstalling simply starts fresh — there's no cloud
-   copy to lose, and nothing leaves the device either way.
+Uninstalling can erase the local database. Make a private backup first and check that a compatible
+update exists before changing a working installation.
 
 A sample-data **demo** flavour still exists for exploring every screen with no strap, but it's
 **build-from-source only** (`./gradlew assembleDemoDebug`) and is no longer published as a release
@@ -304,10 +279,10 @@ total = declaredLength + 8
 | `WHOOP5` | `WHOOP5_MINIMUM_FRAME_BYTES` = **13** | `declaredLength + 8` |
 
 The minima have different evidence. Eleven bytes is structural for WHOOP 4.0 and deliberately admits
-real metadata records with no data after `type/seq/cmd`. Thirteen bytes is NOOP's empirical 5.0/MG
+real metadata records with no data after `type/seq/cmd`. Thirteen bytes is noopU's empirical 5.0/MG
 policy: Goose's `v5Payload` accepts a self-consistent 12-byte empty-payload envelope, while the real
 fixtures in this tree include 20-byte command responses and 24-/32-byte frames but no 12-byte case.
-Those captures show valid traffic above the floor; they do not prove the boundary, so NOOP's extra
+Those captures show valid traffic above the floor; they do not prove the boundary, so noopU's extra
 inner-type-byte requirement remains an explicit assumption. The exact size is compared for
 **equality**, rejecting truncation and trailing bytes even when the payload CRC32 over the declared
 range checks out. Keep both constants in step with Swift; changing 13 requires new protocol evidence.
@@ -549,7 +524,7 @@ optional exports are governed by the [network inventory](PRIVACY_SECURITY.md#11-
 **Settings → Data Sources → "Raw capture (.json)"** imports a strap offload that was captured on
 *another* device — most usefully the Linux `Tools/linux-capture/whoop_sync.py` tool, whose `export`
 subcommand writes exactly this format. It lets you pull a strap's history on a laptop (no phone, no
-WHOOP app) and then fold it into NOOP on the phone. Fully offline; nothing leaves the device.
+WHOOP app) and then fold it into noopU on the phone. Fully offline; nothing leaves the device.
 
 **File format.** A JSON array of frame objects, one per stored BLE notify frame:
 
@@ -629,7 +604,7 @@ there's no hard 5.0/MG gate — but because 5.0/MG HR is currently sparse, those
 ## Compose UI
 
 The UI is Jetpack Compose (Material 3). The theme resources (`res/values/colors.xml`, `themes.xml`
-with `Theme.NOOP`, `strings.xml` with `app_name = "NOOP"`), `MainActivity`, and the screens are all
+with `Theme.NOOP`, `strings.xml` with `app_name = "noopU"`), `MainActivity`, and the screens are all
 in place. The dependency set in `app/build.gradle.kts` is wired for Compose (BOM `2024.06.00`,
 Material 3, Material icons extended, `activity-compose`, `navigation-compose`,
 `lifecycle-viewmodel-compose`) and Coroutines.
@@ -750,6 +725,6 @@ reverse-engineering and interoperability work:
 - **`b-nnett/goose`** — WHOOP 5.0 / MG BLE protocol (service family `fd4b0001-…`, CRC16-Modbus
   header, CLIENT_HELLO, "puffin" packet types) that the WHOOP-5 path is ported from.
 
-See [`../ATTRIBUTION.md`](../ATTRIBUTION.md) for full detail. NOOP contains no WHOOP proprietary
+See [`../ATTRIBUTION.md`](../ATTRIBUTION.md) for full detail. noopU contains no WHOOP proprietary
 code, firmware, logos, or assets, operates only with the user's own device and data, and is **not a
 medical device**.

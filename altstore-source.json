@@ -1,31 +1,70 @@
 {
-  "name": "NOOP 13",
+  "name": "noopU",
   "identifier": "com.noopapp.noop.utkudenizaltiok.testing",
-  "sourceURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noop/main/altstore-source.json",
-  "subtitle": "Public testing builds of NOOP 13",
-  "description": "NOOP for iPhone, developed independently from NOOP 12.0.0. Visit the project for Android and Mac downloads.",
-  "iconURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noop/main/Strand/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512.png",
-  "website": "https://github.com/UtkuDenizAltiok/noop",
+  "sourceURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/altstore-source.json",
+  "subtitle": "Your strap. Your history. On your iPhone.",
+  "description": "noopU for iPhone, developed independently from NOOP 12.0.0. Visit the project for Android and Mac downloads.",
+  "iconURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/StrandiOS/Resources/Assets.xcassets/AppIcon.appiconset/icon_1024.png",
+  "website": "https://github.com/UtkuDenizAltiok/noopU",
   "tintColor": "44E2B0",
   "apps": [
     {
-      "name": "NOOP 13",
+      "name": "noopU",
       "bundleIdentifier": "com.noopapp.noop",
       "developerName": "Utku Deniz Altiok",
       "subtitle": "An independent WHOOP companion",
-      "localizedDescription": "NOOP 13 reads your strap over Bluetooth and computes Charge, Effort and Rest on your phone. Independent continuation of NOOP by NoopApp. Unaffiliated with WHOOP. https://github.com/UtkuDenizAltiok/noop",
-      "iconURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noop/main/Strand/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512.png",
+      "localizedDescription": "noopU reads your strap over Bluetooth and computes Charge, Effort and Rest on your phone. Check each night’s inputs, compare weeks, and keep a Lift Log. Screens use synthetic data. Independent continuation of NOOP by NoopApp. Unaffiliated with WHOOP. https://github.com/UtkuDenizAltiok/noopU",
+      "iconURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/StrandiOS/Resources/Assets.xcassets/AppIcon.appiconset/icon_1024.png",
       "tintColor": "44E2B0",
       "category": "healthcare-fitness",
-      "screenshotURLs": [],
+      "screenshots": [
+        {
+          "imageURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/today.png",
+          "width": 1170,
+          "height": 2532
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/sleep.png",
+          "width": 1170,
+          "height": 2532
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/charge.png",
+          "width": 1170,
+          "height": 2532
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/health.png",
+          "width": 1170,
+          "height": 2532
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/trends.png",
+          "width": 1170,
+          "height": 2532
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/stress.png",
+          "width": 1170,
+          "height": 2532
+        }
+      ],
+      "screenshotURLs": [
+        "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/today.png",
+        "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/sleep.png",
+        "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/charge.png",
+        "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/health.png",
+        "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/trends.png",
+        "https://raw.githubusercontent.com/UtkuDenizAltiok/noopU/main/docs/assets/noopu/stress.png"
+      ],
       "versions": [
         {
           "version": "13.0.0",
-          "buildVersion": "448",
-          "date": "2026-12-27",
-          "localizedDescription": "NOOP 13.0.0 (448). See the public testing release for changes and known issues.",
-          "downloadURL": "https://github.com/UtkuDenizAltiok/noop/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 23536733,
+          "buildVersion": "449",
+          "date": "2026-12-28",
+          "localizedDescription": "noopU 13.0.0 (449). Updated step and heart readings, clearer dates, and a new name. Open the app once after updating.",
+          "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
+          "size": 25419109,
           "minOSVersion": "17.0"
         }
       ],
@@ -36,21 +75,21 @@
           "com.apple.security.application-groups"
         ],
         "privacy": {
-          "NSBluetoothAlwaysUsageDescription": "NOOP connects directly to your WHOOP strap over Bluetooth to read heart rate, R-R intervals, battery, and sensor data locally on your iPhone. Nothing leaves your device.",
-          "NSHealthShareUsageDescription": "NOOP reads your own Apple Health data on-device to compute recovery, strain, and sleep. Nothing leaves your device.",
-          "NSHealthUpdateUsageDescription": "NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it.",
-          "NSLocationWhenInUseUsageDescription": "NOOP records your route during an outdoor workout to show distance, pace, and a map, and keeps recording while the screen is off. The route stays on your device. Nothing leaves it.",
-          "NSMicrophoneUsageDescription": "NOOP uses the microphone to let you ask the coach a question by voice. The audio is transcribed on-device and never leaves your iPhone.",
-          "NSMotionUsageDescription": "NOOP reads your iPhone's step count to show steps for a walk or run, and to calibrate your strap's step counter while you walk with the phone. It stays on your device. Nothing leaves it.",
-          "NSSpeechRecognitionUsageDescription": "NOOP transcribes your question on-device so you can ask the coach out loud instead of typing. Audio never leaves your iPhone."
+          "NSBluetoothAlwaysUsageDescription": "noopU connects directly to your WHOOP strap over Bluetooth to read heart rate, R-R intervals, battery, and sensor data locally on your iPhone. Nothing leaves your device.",
+          "NSHealthShareUsageDescription": "noopU reads your own Apple Health data on-device to compute recovery, strain, and sleep. Nothing leaves your device.",
+          "NSHealthUpdateUsageDescription": "noopU writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it.",
+          "NSLocationWhenInUseUsageDescription": "noopU records your route during an outdoor workout to show distance, pace, and a map, and keeps recording while the screen is off. The route stays on your device. Nothing leaves it.",
+          "NSMicrophoneUsageDescription": "noopU uses the microphone to let you ask the coach a question by voice. The audio is transcribed on-device and never leaves your iPhone.",
+          "NSMotionUsageDescription": "noopU reads your iPhone's step count to show steps for a walk or run, and to calibrate your strap's step counter while you walk with the phone. It stays on your device. Nothing leaves it.",
+          "NSSpeechRecognitionUsageDescription": "noopU transcribes your question on-device so you can ask the coach out loud instead of typing. Audio never leaves your iPhone."
         }
       },
       "version": "13.0.0",
-      "buildVersion": "448",
-      "versionDate": "2026-12-27",
-      "versionDescription": "NOOP 13.0.0 (448). See the public testing release for changes and known issues.",
-      "downloadURL": "https://github.com/UtkuDenizAltiok/noop/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 23536733,
+      "buildVersion": "449",
+      "versionDate": "2026-12-28",
+      "versionDescription": "noopU 13.0.0 (449). Updated step and heart readings, clearer dates, and a new name. Open the app once after updating.",
+      "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
+      "size": 25419109,
       "minOSVersion": "17.0"
     }
   ],

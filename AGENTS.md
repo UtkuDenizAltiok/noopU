@@ -1,13 +1,16 @@
-# AGENTS.md — working on NOOP
+# Working on noopU
 
-## This project: NOOP 13
+## Project identity
 
-NOOP 13 is Utku Deniz Altiok's own continuation of NOOP 12.0.0 ([ryanbr/noop](https://github.com/ryanbr/noop),
-PolyForm Noncommercial 1.0.0), maintained independently at
-[UtkuDenizAltiok/noop](https://github.com/UtkuDenizAltiok/noop) since 27 Nov 2026, with the original license and
-every credit kept. `main` is the product (13.0.0). The original repository is no longer followed; where this file
-speaks of upstream maintainers, pull requests to them or their CI rotas, read it as history and apply the
-engineering rules to this repository.
+[noopU](https://github.com/UtkuDenizAltiok/noopU) is Utku Deniz Altiok’s continuation of
+NOOP 13. It is maintained independently from [NOOP 12.0.0](https://github.com/ryanbr/noop)
+since 27 Nov 2026. Keep the original credits, Copyright 2026 NoopApp and PolyForm Noncommercial
+1.0.0. Work on this repository only. The original project is historical context. Avoid syncing,
+posting or publishing there.
+
+The shipping branch is `main`. Users get the [testing build](docs/INSTALL.md). Keep the existing
+app identifiers, data locations, widget group, build target names and stable download filenames.
+Changing those can strand an existing installation. For packaging see [Shipping](docs/SAFEGUARDS.md).
 
 **The project handbook** (state, the owner's decisions, workflow, history, feature contracts) is the `handbook`
 branch of this repository. On the owner's Mac it is checked out at `~/Developer/noop/handbook` and linked here as
@@ -23,14 +26,14 @@ rules, add-a-metric/screen/command recipes), [`docs/BUILD.md`](docs/BUILD.md) co
 specific WHOOP-app features that stay out of scope (and their local equivalents). Read this first;
 follow the links for depth.
 
-## What NOOP is (and the hard scope limits)
+## What noopU is (and the hard scope limits)
 
-NOOP is an **offline-by-default, on-device** companion app for WHOOP 4.0 and 5.0/MG straps (with
+noopU is an **offline-by-default, on-device** companion app for WHOOP 4.0 and 5.0/MG straps (with
 **experimental** Oura support in the tree — gated behind `ExperimentalBrand`, not a shipped supported
 strap). It pairs over Bluetooth, stores everything in on-device SQLite, and computes recovery / strain
-/ HRV / sleep locally. There is **no NOOP-operated server, no account, no cloud dependency, no
-telemetry**, and the project stays **anonymous** (iOS/Android ship build-from-source / sideload, not
-via the App Store). Issue #1314 permits one narrow exception: a default-off Experimental client may
+/ HRV / sleep locally. There is **no noopU-operated server, no account, no cloud dependency, no
+telemetry**. Local collection and scoring work offline. The [network inventory](docs/PRIVACY_SECURITY.md)
+covers the default-on GitHub update check, platform services and opt-in network features. Issue #1314 permits one narrow exception: a default-off Experimental client may
 export data one way to an HTTP(S) endpoint the user owns and configures. It must remain outside strap
 sync, never read data back, and ship no receiver or hosted service in this repository.
 
@@ -38,7 +41,7 @@ These are hard constraints, not preferences. A PR is out of scope if it:
 - adds a server, account, cloud dependency, or sends data off-device without the explicit user export
   boundary in [`docs/SCOPE.md`](docs/SCOPE.md) (including #1314's one-way self-hosted push);
 - adds analytics/telemetry/crash-reporting that phones home;
-- adds WHOOP firmware, decompiled app code, logos/assets, or any DRM circumvention. NOOP is
+- adds WHOOP firmware, decompiled app code, logos/assets, or any DRM circumvention. noopU is
   **clean-room interoperability** with hardware the user owns — keep it that way. (That bars
   *implementations* and literals, not every fact learned from one: a protocol offset may be
   re-derived with attribution as an unvalidated candidate — see the "facts vs code" bullet in
@@ -49,9 +52,8 @@ Licensing: by opening a PR you agree your contribution is under the repo's
 
 ## Architecture at a glance
 
-Core logic lives in **cross-platform Swift packages**; each platform is a thin app layer over them.
-The **macOS app is the reference implementation**; **Android is a full shipped app**; **iOS is a
-build-from-source target** folded into the same repo.
+The Apple targets share Swift packages. The Android app has a separate Kotlin implementation.
+All three ship from this repository. Simple mode on iPhone is the first place to check daily use.
 
 | Layer | Path | What lives here |
 |---|---|---|
@@ -60,7 +62,7 @@ build-from-source target** folded into the same repo.
 | Analytics (pure) | `Packages/StrandAnalytics` | HRV / recovery / strain / sleep / correlation math. Database-free. |
 | Import | `Packages/StrandImport` | WHOOP CSV + Apple Health importers. |
 | Design system | `Packages/StrandDesign` | SwiftUI palette / components / charts. |
-| macOS + shared app | `Strand/` (scheme **Strand**, product `NOOP`, macOS 13+) | `BLE/` (CoreBluetooth), `Collect/`, `Data/` (Repository), `Screens/`, `App/` (`RootView`/`ContentView` = sidebar shell). Shared with iOS where a file isn't macOS-only. |
+| macOS + shared app | `Strand/` (scheme **Strand**, product `noopU`, macOS 13+) | `BLE/` (CoreBluetooth), `Collect/`, `Data/` (Repository), `Screens/`, `App/` (`RootView`/`ContentView` = sidebar shell). Shared with iOS where a file isn't macOS-only. |
 | iOS-only app | `StrandiOS/` (scheme **NOOPiOS**, iOS 17+), `StrandiOSShared/`, `StrandiOSWidgets/`, `NOOPWatch*` | `StrandiOSApp` (@main), `RootTabView` (the iOS tab shell — no macOS analogue), iOS widgets, watch app. |
 | Android app | `android/` (Kotlin, Compose, Room; flavors `Full`/`Demo`) | `com.noop.{ble,collect,data,ingest,analytics,protocol,ui,widget,…}` — mirrors the Swift layering with its own reimplementations. |
 
@@ -107,8 +109,7 @@ Swift. So:
 Versions are pinned by the repo — install these before the loops below:
 - **JDK 17** — Android + Gradle (`sourceCompatibility`/`jvmTarget` are 17 in `android/app/build.gradle.kts`).
   Gradle **8.7** is provisioned by `android/gradlew`; don't install a system Gradle.
-- **Android SDK** — `platform-tools`, `platforms;android-34`, `build-tools;34.0.0` (match `compileSdk` /
-  build-tools in `android/app/build.gradle.kts`). Point Gradle at it via `android/local.properties`
+- **Android SDK** — `platform-tools`, `platforms;android-35`, `build-tools;34.0.0`. The Full client compiles against API 35 and targets API 34. Point Gradle at it via `android/local.properties`
   (`sdk.dir=…`, gitignored) or `$ANDROID_HOME`.
 - **Swift toolchain ≥ 5.9** — the pure packages declare `swift-tools-version: 5.9`; a 6.x toolchain builds
   them. On **macOS** this ships with Xcode (also required for the app targets); on **Linux** use a
@@ -147,7 +148,7 @@ xcodegen generate && xcodebuild -project Strand.xcodeproj -scheme Strand \
 | `tools-python.yml` | `unittest discover` over `Tools/` and `Tools/linux-capture` | ubuntu | **active**, NO path filter. The core `Tools/` suites assert on product source (`test_home_i18n.py` reads `TodayScreen.kt`, `AppModel.swift`, the xcstrings catalogues), so no path list describes its inputs. Runs on every PR and every push to `main`. |
 | `tools-python-windows.yml` | The `Tools/linux-capture` tests a second time, under legacy Windows console encodings | windows | **active**, path-filtered to `Tools/linux-capture/**`. Those tests read nothing outside their own package, and the runner bills at twice a Linux minute. |
 | `prune-stale-branches.yml` | Deletes branches whose PR merged or closed unmerged | ubuntu | **active**, weekly + dispatch |
-| `fork-testing-build.yml` / `fork-release.yml` | Staging / release builds (apk + mac + ios) | — | on dispatch |
+| `fork-testing-build.yml` | Testing release with the iPhone IPA, Mac ZIP, both APKs and Lift Log spreadsheet | — | on dispatch |
 
 **The trap:** `swift-packages` does **NOT** compile the app targets. App-target Swift under
 `Strand/`, `StrandiOS/`, `StrandiOSShared/`, `StrandiOSWidgets/` and the watch targets is validated by
@@ -304,16 +305,9 @@ The workflow has no push trigger; a direct non-release commit to `main` needs an
   @digitalerdude (workout backfill), …`.
   - Credit both **merged PR authors** and the **issue reporters** whose reports drove a fix — a good bug
     report with a strap log is often the harder half.
-  - **Only third-party contributors.** The maintainer's own handles (`@ryanbr` / `@Fanboynz`) are left
-    out: self-credit adds noise and self-mentions notify nobody.
-  - Collect the handles with **`Tools/release-contributors.sh <since-date|since-tag>`**, which lists every
-    third-party merged PR and every issue *closed as completed* in the range, plus a ready credit line,
-    with the maintainer's own handles and bot accounts filtered out. A tag argument is bounded at that
-    tag's exact instant, so the previous release's work is not re-credited. Writing *what* each person
-    contributed is still by hand — that's the judgement part; hunting logins is not. Its output is a work
-    list to prune, not a finished line: a reporter whose issue is not worth calling out in the notes can
-    be left to the closing "everyone who filed the reports behind these fixes". `Tools/release.sh` warns
-    when the notes it is about to publish credit no `@handle`.
+  - Leave the current maintainer out of that list. Use `Tools/release-contributors.sh` with
+    the relevant date range as a starting point. Confirm the credited work and preserve prior attribution.
+    Do not include private reports or identifying health details in a public credit.
 
-When in doubt, open an issue to coordinate first, and prefer the smallest change that's correct and
-covered by a test that runs without a strap.
+Keep changes focused and demonstrate a reproducible case. Follow [Support](SUPPORT.md) and
+[Security](SECURITY.md) when describing a problem.

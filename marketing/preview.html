@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>noopU · Repository artwork</title>
+<meta name="viewport" content="width=1280">
+<style>
+  * { box-sizing: border-box }
+  html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden }
+  body {
+    color: #f5fbfc;
+    background: radial-gradient(ellipse at 72% 57%, #155853 0, #0a3035 39%, transparent 63%),
+                linear-gradient(127deg,#0e232e 0%,#071a22 42%,#081721 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
+  .brand { position: absolute; left: 74px; top: 104px }
+  .lockup { display: flex; align-items: center; gap: 21px }
+  .lockup img { width: 102px; border-radius: 23px; box-shadow: inset 0 0 1px #9dd, 0 0 0 1px #a3fce640, 0 20px 48px #0003 }
+  .word { font-size: 99px; font-weight: 700; letter-spacing: -3.2px; line-height: 1; padding-bottom: 15px }
+  .word span { color: #60e6bc }
+  h1 { font-weight: 565; font-size: 58px; line-height: 1.095; letter-spacing: -1.9px; margin: 50px 0 47px }
+  h1 span { color: #93f5d9 }
+  .features { display: flex; gap: 32px; align-items: center; font-size: 21px; font-weight: 510; letter-spacing: -.25px; color: #d0e5e6 }
+  .features b { display: flex; gap: 9px; font: inherit; align-items: center }
+  .features i { width: 19px; height: 19px; border: 3.5px solid var(--ink); border-top-color: #7396a150; border-radius: 50%; transform: rotate(37deg) }
+  .orbits { position: absolute; inset: 0; mask-image: linear-gradient(to right,transparent 23%,#0005 38%,#000 52%) }
+  .stars { position: absolute; inset: 0; opacity: .38; background-image: radial-gradient(#bcffe65a .8px,transparent 1px); background-size: 24px 24px;
+    mask-image: linear-gradient(to right,transparent 28%,#000 74%,#000) }
+  .arc { position: absolute; width: var(--d); height: var(--d); left: 76%; top: 81%; transform: translate(-50%, -50%); border: 1.3px solid #a2ffe124; border-radius:50% }
+  .arc:after { position: absolute; width: 8px; height: 8px; background: #9bfbe6; border-radius: 50%; content: ""; left: 14.6%; top: 14.6%; transform: translate(-50%,-50%); box-shadow:0 0 20px #38ffc1 }
+  .device { position: absolute; padding: 8px; border-radius: 53px;
+    background: linear-gradient(141deg,#8f9c9f,#161f27 29%,#161920 63%,#88999d);
+    box-shadow: 0 0 0 1px #6c8889, inset 0 0 2px 2px #020708dd, -8px 25px 42px #00111774, -20px 48px 94px #0005 }
+  .device img { display:block; width: 100%; border-radius: 46px; box-shadow:0 0 0 5px #070c0f }
+  .sleep { width: 308px; left: 915px; top: 109px; transform: rotate(5deg) }
+  .today { width: 335px; left: 617px; top: 64px; transform: rotate(-4deg) }
+  .sleep:after { position:absolute; content:""; top:19px; left:50%; transform:translateX(-50%); width:88px; height:24px; background:#020507; border-radius:16px }
+  .today:after { position:absolute; content:""; top:7px; left:50%; transform:translateX(-50%); width:120px; height:22px; background:#070c0f; border-radius:0 0 16px 16px }
+  .platforms { position:absolute; left:75px; bottom:65px; letter-spacing:.35px; font-size:20px; color:#a3c0c6; font-weight:510 }
+  .platforms span { font-weight: 300; padding: 0 9px; color:#64c6ae }
+</style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="orbits">
+  <div class="arc" style="--d:1310px"></div>
+  <div class="arc" style="--d:1150px"></div>
+  <div class="arc" style="--d:990px"></div>
+  <div class="arc" style="--d:830px"></div>
+  </div>
+  <div class="brand">
+    <div class="lockup">
+      <img src="../StrandiOS/Resources/Assets.xcassets/AppIcon.appiconset/icon_1024.png" alt="">
+      <div class="word">noop<span>U</span></div>
+    </div>
+    <h1>Your WHOOP data,<br><span>on your device.</span></h1>
+    <div class="features">
+      <b><i style="--ink:#f0d178"></i>Charge</b>
+      <b><i style="--ink:#84bdfa"></i>Effort</b>
+      <b><i style="--ink:#b1c6d4"></i>Rest</b>
+    </div>
+  </div>
+  <div class="platforms">iPhone <span>·</span> Android <span>·</span> Mac</div>
+  <div class="device sleep"><img src="../docs/assets/noopu/sleep.png" alt="Sleep with demo data"></div>
+  <div class="device today"><img src="../docs/assets/noopu/today.png" alt="Today with demo data"></div>
+</body>
+</html>

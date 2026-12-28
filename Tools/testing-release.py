@@ -72,7 +72,9 @@ def release_notes(folder, repository, commit):
     notes = [
         f"noopU {version} · iPhone {phone} · macOS {mac} · Android {android}",
         "",
-        Path("docs/releases/testing.md").read_text().strip(),
+        f"![noopU Today and Sleep with synthetic data](https://raw.githubusercontent.com/{repository}/{commit}/docs/assets/noopu/social.png)",
+        "",
+        Path("docs/releases/testing.md").read_text(encoding="utf-8").strip(),
         "",
         "### Install or update",
         "",
@@ -85,7 +87,8 @@ def release_notes(folder, repository, commit):
         "",
         "The download filenames still start with NOOP to preserve existing links. Only install packages from this repository.",
         "",
-        f"[Installation guide]({site}/blob/{commit}/docs/INSTALL.md) · [Build source]({site}/commit/{commit})",
+        f"[Installation]({site}/blob/{commit}/docs/INSTALL.md) · [Hardware]({site}/blob/{commit}/docs/HARDWARE.md) · "
+        f"[Reading guide]({site}/blob/{commit}/docs/READINGS.md) · [Build source]({site}/commit/{commit})",
         "",
         "### SHA-256",
         "",

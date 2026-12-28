@@ -1,105 +1,29 @@
-# iOS — Install & Build
+# noopU on iPhone and iPad
 
-[Download NOOP 13 for iPhone](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest). Choose the file ending in `.ipa`. It includes the widget extension. This build requires iOS 17 or later. You can also [build from source](#build-from-source).
+Use the [installation guide](INSTALL.md#iphone) for the **unsigned IPA**, the optional
+[AltStore source](INSTALL.md#optional-altstore-source) and the first update from NOOP 13.
+The public download contains the widget extension. Apple Watch targets are available in source.
 
 ## Install (sideload)
 
-1. Set up [AltStore](https://altstore.io) or [SideStore](https://sidestore.io) with your own Apple ID.
-2. On your iPhone, open the [NOOP 13 release](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest) and download `NOOP-ios-unsigned-v13.0.0.ipa` from **Assets**.
-3. In AltStore, open **My Apps → +** and select the downloaded IPA. Keep the widget extension when asked. AltStore signs the app for your device.
+1. Make a private backup. Keep the current app installed and use its signing account.
+2. Download the IPA from [this repository](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest).
+   In AltStore Classic choose **My Apps → +** and select the file. Keep the widget extension.
+3. Reopen noopU and check a familiar night. Reopen the widget after an update.
 
-For updates, keep NOOP installed and use the same Apple ID. Open NOOP once after updating so the widgets can read a fresh snapshot.
-
-**Before trying another app, back up your NOOP history.** A different name or icon does not guarantee a separate installation. For example, [Aura's published feed](https://github.com/gdorgian/aura/blob/4424a73e7a97fb097b1fca25eda0554c53ca5a8e/sidestore-source.json) lists the same iPhone identifier as NOOP, `com.noopapp.noop`. If the signed identifiers match, one installation can replace the other. Data compatibility between apps is unverified.
-
-### If AltStore's Error Log says "Install NOOP Failed"
-
-The same failure also shows up **on the phone**, in AltStore's own Error Log, where it names NOOP and so
-looks like NOOP's fault:
-
-> **Install NOOP Failed** — `NSCocoaErrorDomain 3840`
-> *The data couldn't be read because it isn't in the correct format.*
-
-**Read the whole log before concluding anything.** If it also contains:
-
-> **Refresh AltStore Failed** — `NSCocoaErrorDomain 3840`
-
-then AltStore could not refresh **its own app**, which nothing about NOOP's `.ipa` or NOOP's source can
-cause. Every "… Failed" line is the same decode failure hitting whatever AltStore happened to be doing at
-that minute — installing NOOP, refreshing NOOP, refreshing itself. The NOOP-named lines are the symptom,
-not the cause.
-
-`NSCocoaErrorDomain 3840` is a parse error: AltStore expected structured data and got something else back
-(usually an HTML page). See the section below — it is the same underlying problem as the desktop sign-in
-failure, just reported from the phone instead of AltServer.
-
-### If AltServer can't sign in with your Apple ID
-
-A failure at **step 1** — before NOOP is involved at all — looks like this:
-
-> **AltServer could not sign in with your Apple ID. The data is not in the correct format.**
->
-> `NSCocoaErrorDomain 3840` · *Encountered unknown tag html on line 1*
-
-**This is a known AltStore bug on OS 26.2, not a problem with your setup.** It is reported upstream in
-[altstoreio/AltStore#1695](https://github.com/altstoreio/AltStore/issues/1695) and
-[#1699](https://github.com/altstoreio/AltStore/issues/1699), on macOS Tahoe 26.2 with iOS/iPadOS 26.2, and
-at the time of writing there is no maintainer fix or workaround. Nothing you can change on your machine
-resolves it.
-
-What the error means, for the record: AltServer asked Apple's ID service for a property list and received
-an **HTML page**, so the parser hit `<html>` on the first line. The "malformed data byte group / invalid
-hex" line beneath it is the same failure reported by the older-style parser, not a second fault.
-
-**What actually works today:**
-
-- **Use [SideStore](https://sidestore.io) instead.** It is a separate implementation that does not go
-  through AltServer's Apple ID sign-in, and you can use the same IPA. This is the practical answer while the upstream bug is open.
-- **Install the `.ipa` directly** with any sideloader that signs on-device, if you prefer not to add a
-  source at all.
-- **Watch the issues above** if you would rather wait for AltStore itself.
-
-Local network filtering — a DNS blocker, a VPN, a captive portal — can produce an identical-looking error
-by returning a block page, so it is worth ruling out if you have any. But it is **not** the usual cause,
-and the two reports that prompted this note were both the upstream bug.
-
-This is AltStore's own setup rather than anything NOOP controls, but it is the first step of the install,
-so it is written down here rather than left as a dead end.
-
-### Optional NOOP 13 source
-
-In AltStore or SideStore, choose **Browse → Sources → +** and paste the raw source URL.
-
-`https://raw.githubusercontent.com/UtkuDenizAltiok/noop/main/altstore-source.json`
-
-Check that the source shows **NOOP 13**. If it shows an older build or is unavailable, download the IPA directly from the [release page](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest). Refreshing an existing signature and installing a new build are separate operations.
-
-> ### Signing and extensions
-> - **7-day expiry.** Apps signed with a *free* Apple ID stop launching after 7 days and need
->   re-signing. **AltStore/SideStore refresh this automatically** in the background — keep the
->   sideloader installed and NOOP keeps working.
-> - **Apple-only features require their extensions and capabilities.** Keep the
->   `NOOPWidgets.appex` extension enabled when AltStore/SideStore asks: it renders the Home/Lock-Screen
->   widgets and Live Activities and shares data through the provisioned App Group. Removing app
->   extensions while signing disables those surfaces. Other signing tools must likewise preserve and
->   provision the requested HealthKit and App Group entitlements. Building from source with your own
->   Apple ID in Xcode and selecting your Team for both targets configures them automatically.
-
-iOS shares the cross-platform Swift packages with macOS, so the number-crunching (recovery, strain,
-HRV, sleep) is the **same code** and produces the same results. iOS is newer and less battle-tested
-than macOS/Android — live BLE on a real iPhone is still being validated by the community, so reports
-are very welcome.
-
+If you see `NSCocoaErrorDomain 3840`, check whether AltStore can refresh itself before
+reinstalling anything. A sign-in or refresh failure across multiple apps can involve the
+installer or connection. Consult [AltStore support](https://faq.altstore.io/) for current guidance.
+For an empty app or missing history, see [troubleshooting](../SUPPORT.md).
 ## Build from source
 
-Prefer to build it yourself (which also grants HealthKit/widgets under your own Apple ID)? Run
-`xcodegen generate`, then build the **`NOOPiOS`** scheme in Xcode. The reconciliation that brought the
-[PR #42](../../../pull/42) port onto current `main` is summarised in **"Lessons from the fold-in"**
-below.
+Run `xcodegen generate` from the repository root and build the **NOOPiOS** scheme.
+The Xcode target names stayed the same through the app rename. Only grant the capabilities
+your signing profile supports. Apple Health and the shared widget container depend on that profile.
 
 > 🛠️ **Signing it under your own Apple ID** (thanks @gingerbeardman for the original recipe). Apple
 > requires a bundle id and app group unique to *your* developer account — otherwise the build collides
-> with any other NOOP install already on your device (an AltStore/SideStore sideload, or someone
+> with any other noopU install already on your device (an AltStore/SideStore sideload, or someone
 > else's build). Two steps:
 > 1. `cp Config/BundleIdSecrets.example.xcconfig Config/BundleIdSecrets.xcconfig` and set
 >    `BUNDLE_ID_PREFIX` to your own reverse-domain prefix (e.g. `com.yourdomain`), then re-run
@@ -110,22 +34,22 @@ below.
 >    targets — the one step Apple still requires you to do by hand.
 >
 > Skip step 1 and the build still works under the default `com.noopapp` identifiers — fine if this is
-> the only NOOP install on your device.
+> the only noopU install on your device.
 
 > ℹ️ **Cross-platform engineering lives in [`CROSS_PLATFORM.md`](CROSS_PLATFORM.md)** — the shared-code
 > boundary across the macOS / iOS / Android clients, the `Platform.swift` shim convention, the
 > Swift↔Kotlin parity discipline, and the playbook for adding a feature across all three. Read that
 > first if you're building something that should land on more than one client.
 
-This document describes how NOOP — a standalone, fully offline companion app for
-WHOOP straps — is positioned for iOS, what already works, and the concrete plan
-for a native iOS app target.
+The sections below include design history from the original port. For the current shipping
+configuration see [project.yml](../project.yml), the [build guide](BUILD.md) and the
+[testing workflow](../.github/workflows/fork-testing-build.yml).
 
-> **Not affiliated with WHOOP.** NOOP is an independent, unofficial project. It is
+> **Not affiliated with WHOOP.** noopU is an independent, unofficial project. It is
 > not affiliated with, endorsed by, or connected to WHOOP, Inc. "WHOOP" is used
 > nominatively only to identify the hardware the app interoperates with — your own
-> device and your own data. NOOP performs no DRM circumvention and ships no WHOOP
-> proprietary code, firmware, or assets. **NOOP is not a medical device;** all
+> device and your own data. noopU performs no DRM circumvention and ships no WHOOP
+> proprietary code, firmware, or assets. **noopU is not a medical device;** all
 > metrics (HR, HRV, recovery, strain, sleep, SpO₂, temperature) are approximations
 > and not clinically validated.
 
@@ -135,20 +59,18 @@ the WHOOP 5.0 / MG protocol from **`b-nnett/goose`**. See [`../ATTRIBUTION.md`](
 
 ---
 
-## TL;DR
+## Current targets
 
-- **All five shared packages already build for iOS.** Every `Package.swift` declares
-  `.iOS(.v16)` alongside `.macOS(.v13)`, and the only UI-framework-specific code is
-  guarded with `#if canImport(UIKit)` / `#if canImport(AppKit)`.
-- The work to ship on iOS is **app-layer only**: a new iOS app target that reuses
-  `WhoopProtocol`, `WhoopStore`, `StrandAnalytics`, `StrandImport`, and `StrandDesign`
-  unchanged, plus iOS variants of the handful of macOS-only app-layer services
-  (menu bar, screen lock, Shortcuts, pasteboard).
-- **CoreBluetooth is fully available on iOS** and the BLE engine is already written
-  with iOS background collection in mind (state restoration hooks exist).
-- **HealthKit is available on iOS** (it is not on macOS), so iOS can do *two-way*
-  Apple Health: read live, and write NOOP-computed metrics back. On macOS, Apple
-  Health is import-only via the static `export.xml` / `export.zip` file.
+| Role | Target or directory |
+| --- | --- |
+| App, iOS 17+ | `NOOPiOS`, with `StrandiOS/` and shared screens in `Strand/` |
+| Home and Lock Screen widgets, Live Activities | `NOOPiOSWidgets` and `StrandiOSShared/` |
+| Watch app and complications | `NOOPWatch` and `NOOPWatchComplications` in a configured source build |
+| Published bundle identifier | `com.noopapp.noop` before the sideloader applies signing changes |
+
+CoreBluetooth handles device communication. WidgetKit decides refresh times. The
+[privacy inventory](PRIVACY_SECURITY.md) covers direct network checks, platform services,
+Apple Health and the optional local export for Shortcuts.
 
 ---
 
@@ -201,10 +123,9 @@ charts, and palette render on iOS as-is.
 
 ## The macOS app today (the reference implementation)
 
-The macOS app target lives in [`Strand/`](../Strand/). It is the reference
-implementation; Android ships as a full app (`android/`), and the iOS app is an
-experimental, build-from-source community port ([PR #42](../../../pull/42)). The macOS app composes
-the packages like this:
+The Mac reference app lives in [Strand/](../Strand/). The iOS client grew from the
+[original community port](https://github.com/ryanbr/noop/pull/42). The current Mac target
+uses these components.
 
 - `Strand/App/StrandApp.swift` — the `@main` SwiftUI `App`. Declares a `WindowGroup`
   and a `MenuBarExtra` scene.
@@ -392,16 +313,16 @@ static func runShortcut(_ name: String) {
   "double-tap runs an arbitrary Shortcut while my phone is in my pocket" pattern
   unreliable on iOS.
 - The robust iOS approach is to **publish App Intents** (the App Intents framework)
-  from NOOP — e.g. "Mark a moment", "Start live HR", "Buzz strap", "Log recovery". The
-  user then builds Shortcuts/Automations that call *NOOP's* intents, and NOOP also
+  from noopU — e.g. "Mark a moment", "Start live HR", "Buzz strap", "Log recovery". The
+  user then builds Shortcuts/Automations that call *noopU's* intents, and noopU also
   appears in Spotlight, Siri, and the Shortcuts gallery.
-- For invoking *other* apps from NOOP, support **x-callback-url** style deep links
+- For invoking *other* apps from noopU, support **x-callback-url** style deep links
   (`x-callback-url` is the de-facto inter-app callback convention) and the standard
   `shortcuts://x-callback-url/run-shortcut?name=…&x-success=…` form so control can
-  return to NOOP after the external shortcut completes.
+  return to noopU after the external shortcut completes.
 
 > Net: replace the macOS `runShortcut(_:)` plumbing with (a) **App Intents exposed by
-> NOOP** for inbound automation and (b) **x-callback-url / `shortcuts://` deep links**
+> noopU** for inbound automation and (b) **x-callback-url / `shortcuts://` deep links**
 > for outbound calls, and remove `lockScreen` from the iOS action set.
 
 ### 4. Pasteboard
@@ -442,7 +363,7 @@ This is the biggest *additive* opportunity on iOS.
 | Direction | iOS capability |
 |---|---|
 | **Read** | Query HealthKit live (`HKHealthStore`, `HKSampleQuery`, anchored/observer queries) for HR, RHR, HRV SDNN, SpO₂, wrist/body temperature, respiratory rate, sleep stages, workouts, body composition — the same types `relevantTypes` already enumerates in `AppleHealthImporter`. No manual export needed. |
-| **Write** | Write NOOP-computed values back into Apple Health: HR / HRV / SpO₂ / temperature samples decoded from the strap, sleep analysis from `StrandAnalytics.SleepStager`, and workouts from `WorkoutDetector` — so NOOP data shows up across the user's Health ecosystem. |
+| **Write** | Write noopU-computed values back into Apple Health: HR / HRV / SpO₂ / temperature samples decoded from the strap, sleep analysis from `StrandAnalytics.SleepStager`, and workouts from `WorkoutDetector` — so noopU data shows up across the user's Health ecosystem. |
 | **Background delivery** | `HKObserverQuery` + `enableBackgroundDelivery` keep the on-device store current, while a best-effort `BGAppRefreshTaskRequest` periodically writes already-banked strap data back to Health. Fresh WHOOP offloads write immediately from their completion hook. iOS chooses the actual refresh time. |
 
 Because `AppleHealthImporter` already defines the canonical type set, units, and
@@ -452,7 +373,7 @@ the static-export importer and the live HealthKit importer converge on one schem
 
 > **Entitlement/Info.plist on iOS:** add the **HealthKit** capability and supply
 > `NSHealthShareUsageDescription` (read) and `NSHealthUpdateUsageDescription` (write).
-> Keep both directions strictly opt-in and on-device — consistent with NOOP's
+> Keep both directions strictly opt-in and on-device — consistent with noopU's
 > offline, no-cloud stance.
 
 ---
@@ -564,7 +485,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.noopapp.noop
-        PRODUCT_NAME: NOOP
+        PRODUCT_NAME: noopU
     dependencies:
       - package: WhoopProtocol
       - package: WhoopStore
@@ -590,7 +511,7 @@ targets:
 - [x] `MenuBarExtra` replaced by a WidgetKit widget + Live Activity (`StrandiOSWidgets`), reusing `StrandDesign`.
 - [x] iOS action layer: `lockScreen` returns false on iOS, `buzzBack`/`markMoment` portable, **App Intents** exposed (`StrandiOS/System/NOOPAppIntents.swift`).
 - [x] Clipboard + URL-open routed through `Platform.swift` (`PlatformPasteboard`/`PlatformOpen`).
-- [x] `HealthKitBridge` two-way Apple Health (read live + immediate post-offload and periodic background write-back of NOOP metrics).
+- [x] `HealthKitBridge` two-way Apple Health (read live + immediate post-offload and periodic background write-back of noopU metrics).
 - [ ] **Still TODO (needs hardware):** verify BLE on a **physical iPhone** with a real strap — CoreBluetooth has no Simulator. This is the one thing CI/compile can't cover.
 
 ---
@@ -607,6 +528,6 @@ How PR #42's port was brought onto current `main` — useful the next time a scr
 
 ---
 
-*NOOP keeps everything on-device. The iOS plan changes the front door (menu bar →
+*noopU keeps everything on-device. The iOS plan changes the front door (menu bar →
 widgets, AppKit → UIKit, file import → HealthKit) but not the principle: your strap,
 your data, no cloud.*
