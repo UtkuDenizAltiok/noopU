@@ -400,6 +400,12 @@ log, so they don't. Developers who want to watch a session live over
 and the "Share strap log" export work the same whether or not debug logging is on, so
 the diagnostic path is always available without ever defaulting users into logcat.
 
+#### Morning check-in summary on Apple devices
+
+The optional [morning diary](READINGS.md#morning-check-ins) saves answers, available scores, the app build, timing feedback and optional diary estimates in the native journal. These records travel with a backup. The full developer export includes a backup, logs and a derived review in `lab.json`.
+
+The separate **Share check-in summary** action encodes only the review, then opens the system share or save panel. It supplies the build and method settings, counts and aggregate errors. The file has no raw journal entries, timestamps, account or device identifiers. Small counts can reveal personal information, especially after a single answer. The review runs locally. No upload or background reporting is scheduled.
+
 ### 2.5 Wrist alerts: the Android notification listener
 
 Android wrist alerts (buzz the strap when chosen apps notify you) need a

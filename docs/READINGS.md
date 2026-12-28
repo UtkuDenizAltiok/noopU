@@ -1,6 +1,6 @@
 # Understanding your readings
 
-[Today](#today) · [Charge](#charge) · [Effort](#effort) · [Rest](#rest) · [Health](#health) · [Steps](#steps) · [Stress](#stress)
+[Today](#today) · [Charge](#charge) · [Effort](#effort) · [Rest](#rest) · [Health](#health) · [Steps](#steps) · [Stress](#stress) · [Morning check-ins](#morning-check-ins)
 
 ## Today
 
@@ -82,6 +82,8 @@ The strap’s motion history feeds a local walking estimate. Coverage, arm movem
 
 After travel or a clock change, recalculating a night in two parts can group them differently. That can move the start of the step day even when the saved sleep times are unchanged. Check the two sleep periods and the selected day before adjusting calibration.
 
+On iPhone, step calibration compares completed 15-minute walks with the phone’s step counter. Each qualifying period needs at least 500 phone steps, 100 strap ticks and an unbroken counter record. The app needs eight separate periods and checks that their ratios agree. Repeated or overlapping walks cannot establish a calibration. Carrying the phone matters.
+
 ## Stress
 
 **Morning Stress** uses a saved daily score when available. The local estimate compares resting heart rate, heart-rate variability (HRV) or both with up to 30 earlier daily records. The trend applies the same reference to the estimates on the chart. Saved scores stay as recorded.
@@ -89,6 +91,35 @@ After travel or a clock change, recalculating a night in two parts can group the
 For example, if the only two earlier resting heart rates were 54 and 56 bpm, a new reading of 55 is right at the average. With no other input, that gives **1.5 out of 3**. If the only earlier readings were both 55, there is no variation to compare against. In that case noopU waits for more data. A saved 1.5 is still a valid reading.
 
 **Daytime Stress** uses heart-rate history and available context. You can see the timeline even without a morning score. Missing samples don’t establish calm. A history import can change your personal reference and the curve for the day. Exercise can affect stress estimates, and heart readings alone cannot tell how you feel. See the studies on [exercise and wearable estimates](https://pubmed.ncbi.nlm.nih.gov/42710527/) and [HRV and perceived stress](https://pubmed.ncbi.nlm.nih.gov/35925662/).
+
+## Morning check-ins
+
+**Do your scores line up with how you feel?** On iPhone and Mac you can review that question privately. Open **More → Test Centre**. In Simple mode on iPhone, open **More → Help → Feedback and developer export**. Turn on **Morning check-in**. It starts off.
+
+1. Answer when the app asks in the morning. Rate how rested you feel, how well you slept and how relaxed you feel. Choose **Not sure** for anything you can’t judge. That answer stays blank in the comparison. A measured zero still counts.
+2. Check the sleep times if shown. Rough estimates stay in the journal. Make a correction on Sleep if you want to edit the night itself. With older imported nights, a new completed night can still come from the strap.
+3. Return to **Morning check-in** to see how many mornings have a score and an answer together and how many could be compared. If readings are updating, you can save answers alone or choose **Not now** to try again in an hour.
+
+### How the comparison works
+
+For each morning, noopU uses up to 28 earlier calendar days. With at least seven usable pairs for the same measure, it compares two guesses for today’s rating.
+
+| Guess | Earlier ratings used |
+|---|---|
+| Your usual rating | Median of all the usable ratings |
+| Rating on similar days | Median of the five closest scores’ ratings, including all ties for fifth |
+
+For example, if you answer **4**, your usual rating is **3**, and the similar days suggest **4**, the first guess missed by one point and the second by zero. The report totals these absolute errors separately for Charge and feeling rested, Rest and sleep quality, and Stress and feeling relaxed. It evaluates a morning before using it as history for later mornings.
+
+The summary covers 90 days. Each measure uses only automatic check-ins with a saved score from this app build. The first count includes mornings with at least one pair, even while you are building history. The second requires at least one comparison. A manual replacement, a sync in progress or a change of source while answering can leave a day out. An update starts a new comparison history. Your previous journal answers stay saved. If you switch straps, keep that change in mind when interpreting a summary.
+
+These results describe patterns in your answers. They cannot establish sensor accuracy or diagnose a condition. This comparison leaves scores and advice alone.
+
+### Sharing the small file
+
+After a check-in in this build, **Share check-in summary** opens the share or save panel for `noopU-check-in-summary.json`. It contains the build, comparison settings, counts, totals for sleep timing feedback and prediction errors. It leaves out dates, individual ratings, readings, identifiers, notes and the backup. A small total can still reveal an answer. Keep it private. Sharing is optional.
+
+**Make the developer file** is a separate action. That ZIP includes your full backup and logs. You do not need it for a morning summary.
 
 ---
 

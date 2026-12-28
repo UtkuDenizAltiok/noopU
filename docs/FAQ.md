@@ -38,6 +38,10 @@ Use the morning check-in for approximate feedback, including **Not sure**. A man
 
 Local collection and scoring work offline. Automatic update checks contact GitHub by default. Optional features such as external coaching, an Android self-hosted export or a share action can send data to destinations you choose. System services, installers, cloud backups and synced folders have separate settings. See the [network inventory](PRIVACY_SECURITY.md#11-network-paths-canonical-inventory) and [security policy](../SECURITY.md).
 
+## Can I share just the morning comparison?
+
+On Apple devices, open [Morning check-in](READINGS.md#morning-check-ins) in the Test Centre. After you answer in the current build, choose **Share check-in summary**. The small JSON file contains counts and total errors. The full developer ZIP includes a backup. Keep both files private.
+
 ## Is this a medical device?
 
 No. The scores, estimates and alerts are for personal tracking. They cannot diagnose illness or establish that exercise is safe. Seek professional advice for health concerns. Read the [disclaimer](../DISCLAIMER.md).

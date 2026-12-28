@@ -50,7 +50,7 @@ The app downloads keep their original `NOOP-` filenames for saved links. **Use t
 <sub>Captured in the iPhone simulator with the app’s synthetic history. The demo has no live strap. Layout and available features vary by platform.</sub>
 
 - **Today** shows Charge, Effort and Rest. Tap a ring for the detail. Simple mode on iPhone keeps the full controls one tap away.
-- **Sleep** separates time asleep, time in bed and estimated need. Review the timeline, naps and overnight readings. The optional morning check-in accepts rough estimates.
+- **Sleep** separates time asleep, time in bed and estimated need. Review the timeline, naps and overnight readings. On Apple devices, [compare how you feel with morning scores](docs/READINGS.md#morning-check-ins) and share a summary without a backup.
 - **Training** tracks live workouts and updates Effort as samples arrive. Switch between 0–100 and 0–21 without changing saved data. Lift Log keeps programs, sets, weights, timers and spreadsheet import.
 - **History** combines local records with supported imports. A score supplied by an export can be shown without inventing a point breakdown.
 - **Widgets** give a quick view of the selected day. A missing score stays blank. The operating system decides when the screen refreshes.
@@ -67,7 +67,7 @@ The app downloads keep their original `NOOP-` filenames for saved links. **Use t
 
 noopU operates no health-data server and collects no telemetry. **Automatic update checks contact GitHub by default.** You can turn them off in Settings → About. Optional features, including external coaching and an experimental Android export, can send selected data to a destination you configure. Maps, system health services, installers and backups have their own privacy settings.
 
-Keep diagnostic ZIPs, logs and backups private. See the [network and storage inventory](docs/PRIVACY_SECURITY.md) and [security reporting policy](SECURITY.md).
+Keep check-in summaries, diagnostic ZIPs, logs and backups private. See the [network and storage inventory](docs/PRIVACY_SECURITY.md) and [security reporting policy](SECURITY.md).
 
 noopU is unaffiliated with WHOOP or Oura. Its local estimates can differ from the manufacturers’ scores. It is **not a medical device**. Read the [disclaimer](DISCLAIMER.md) and [terms](TERMS.md).
 
