@@ -680,7 +680,7 @@ struct DeveloperExportCard: View {
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 if checkInEnabled {
-                    NoopButton("Answer this morning's check-in", systemImage: "sun.horizon", kind: .secondary,
+                    NoopButton("Answer now", systemImage: "sun.horizon", kind: .secondary,
                                fullWidth: true) { requestedAt = Date().timeIntervalSince1970 }
                 }
                 if let review {
