@@ -31,7 +31,7 @@ class CaptionContrastTests(unittest.TestCase):
 
     def test_android_score_widgets(self):
         for name in ("NoopGlanceWidget", "NoopCompactGlanceWidget"):
-            source = (ANDROID / "widget" / (name + ".kt")).read_text()
+            source = (ANDROID / "widget" / (name + ".kt")).read_text(encoding="utf-8")
             with self.subTest(name=name):
                 self.assertEqual(re.findall(r'label = uiString\(R\.string\.l10n_noop_\w+_widget_(rest|charge|effort)_', source),
                                  ["charge", "effort", "rest"])
@@ -41,7 +41,7 @@ class CaptionContrastTests(unittest.TestCase):
                 self.assertIn("widget_score_out_of", source)
 
     def test_widget_light_and_dark_ink(self):
-        palette = (ANDROID / "widget/WidgetTheme.kt").read_text()
+        palette = (ANDROID / "widget/WidgetTheme.kt").read_text(encoding="utf-8")
         pairs = dict((name, (dark, light)) for name, dark, light in
                      re.findall(r'val (\w+) = ColorProvider\(if \(dark\) Color\(0xFF(\w{6})\) else Color\(0xFF(\w{6})\)\)', palette))
         for ink in ("primary", "secondary", "charge", "effort", "rest"):
@@ -51,19 +51,19 @@ class CaptionContrastTests(unittest.TestCase):
                     self.assertGreaterEqual(ratio(pairs[ink][scheme], pairs["surface"][scheme]), 4.5)
 
     def test_iphone_score_labels_use_the_tested_ink(self):
-        view = (ROOT / "Strand/Liquid/LiquidTodayView.swift").read_text().split("struct HeroScoreCell:")[1]
+        view = (ROOT / "Strand/Liquid/LiquidTodayView.swift").read_text(encoding="utf-8").split("struct HeroScoreCell:")[1]
         for caption in ("caption", "subcaption"):
             block = view.split("Text(" + caption + ")", 1)[1].split(".lineLimit", 1)[0]
             self.assertIn("StrandPalette.readingCaption", block)
 
     def test_apple_reading_captions(self):
-        source = (DESIGN / "NoopVisualStyle.swift").read_text()
+        source = (DESIGN / "NoopVisualStyle.swift").read_text(encoding="utf-8")
         for mode in ["light", "dark"]:
             colors = dict(re.findall(r'let (\w+) = Color\(.*?' + mode + r': "#(\w{6})"', source))
             self.check_surfaces(colors, "readingCaption", ["canvas", "surface", "surfaceTop", "surfaceBottom", "inset"], mode)
 
     def test_android_reading_captions(self):
-        source = (ANDROID / "ui/PaletteTokens.kt").read_text()
+        source = (ANDROID / "ui/PaletteTokens.kt").read_text(encoding="utf-8")
         for mode in ["Light", "Dark"]:
             body = source.split("val " + mode + "Tokens = PaletteTokens(", 1)[1].split("\n)", 1)[0]
             colors = dict(re.findall(r'(\w+) = Color\(0xFF(\w{6})\)', body))

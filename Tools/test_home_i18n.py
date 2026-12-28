@@ -122,7 +122,7 @@ ANDROID_HELPER_NON_UI_LITERALS = {
     "recoveryVitals", "yourCards", "menstrualCycle", "journal", "addedCards",
     "today.sectionOrder", "today.hiddenSections",
     # TodayScoring parse/default formats.
-    "9999-12-31", "d MMM", "24h", "12h", "6h", "3h", "1h",
+    "9999-12-31", "d MMM", "d MMM yyyy", "24h", "12h", "6h", "3h", "1h",
     "<1m", "${secs / 60}m", "${secs / 3600}h", "${secs / 86_400}d",
     # TodayProvenance source ids and metric dictionary keys.
     "-noop", "recovery", "strain", "sleep_performance", "oura-import", "oura-api",
@@ -368,6 +368,10 @@ class HomeLocalizationTest(unittest.TestCase):
             lang: ROOT / f"android/app/src/main/res/{directory}"
             for lang, directory in audit.ANDROID_LOCALE_DIRS.items()
         })
+        # Android resolves the single product name from the base resources in every locale.
+        brand = ET.parse(paths["en"] / "strings.xml").getroot().find("string[@name='app_name']")
+        self.assertIsNotNone(brand)
+        self.assertEqual(("noopU", "false"), (brand.text, brand.get("translatable")))
         missing: list[str] = []
         for lang, directory in paths.items():
             # Android merges every values XML file, including feature-specific resources.
@@ -378,6 +382,9 @@ class HomeLocalizationTest(unittest.TestCase):
                 for node in ET.parse(path).getroot()
                 if node.tag in {"string", "plurals"}
             }
+            if lang != "en":
+                self.assertNotIn("app_name", names, f"{lang} overrides the product name")
+                names.add("app_name")
             missing.extend(f"{lang}: {name}" for name in sorted(used - names))
         self.assertEqual([], missing, "Missing Android Home resources:\n" + "\n".join(missing))
 
