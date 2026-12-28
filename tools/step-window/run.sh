@@ -9,7 +9,7 @@ if [[ "${1:-}" == --boundaries ]]; then
     sources=("$(dirname "$0")/boundaries.swift")
     shift
 elif [[ "${1:-}" == --coverage && $# == 1 ]]; then
-    sources=("$work/Pair.swift" "$(dirname "$0")/coverage.swift" StrandiOSShared/{WidgetSnapshot,HrTrace,StressTrace}.swift)
+    sources=("$work/Pair.swift" "$(dirname "$0")/coverage.swift" StrandiOSShared/{WidgetSnapshot,DisplayDayClock,HrTrace,StressTrace}.swift)
     shift
     python3.12 -I - "$work/Pair.swift" <<'PYPAIR'
 from pathlib import Path
@@ -23,6 +23,10 @@ Path(sys.argv[1]).write_text("import Foundation\nimport StrandAnalytics\nimport 
 PYPAIR
 else
     sources=("$work/Current.swift" "$(dirname "$0")/main.swift")
+    if [[ $# == 1 && ( "$1" == --replacement || "$1" == --cycle-time || "$1" == --split-recovery ) ]]; then
+        sources=("$work/Current.swift" "$(dirname "$0")/${1#--}.swift" Strand/Data/DayCycleIntelligenceIntegration.swift)
+        shift
+    fi
     python3.12 -I - "$work/Current.swift" <<'PY'
 from pathlib import Path
 import re, sys
@@ -35,12 +39,11 @@ workout = (app / "Screens/WorkoutDetailView.swift").read_text()
 if "await intelligence.analyzeRecent()" not in cal or "for offset in 0..<maxDays {" not in engine:
     raise SystemExit("Check calibration and rescore call sites")
 start = cal.index("enum StepCalibration {")
-end = cal.index("    /// Freeze the active strap", start)
+end = cal.index("    static var book:", start)
 days, = re.findall(r"func analyzeRecent\(maxDays: Int = (\d+),", engine)
-scales = cal[cal.index("    struct Scales:"):cal.index("    static var book:")]
 if "let scaled = scales.count(ticks: [owner: ticks])" not in workout:
     raise SystemExit("Review the workout call site")
-Path(sys.argv[1]).write_text("import Foundation\nimport StrandAnalytics\n" + cal[start:end] + scales + "}\n" +
+Path(sys.argv[1]).write_text("import Foundation\nimport StrandAnalytics\nimport WhoopProtocol\n" + cal[start:end] + "}\n" +
     f"let window = {days}\nfunc workoutCount(ticks: Int, profile: UserProfile) -> Int " +
     "{\n    StepCalibration.Scales(manual: profile.stepTicksPerStep).count(ticks: [\"fixture\": ticks])\n}\n")
 PY

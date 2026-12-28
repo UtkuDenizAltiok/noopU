@@ -1,8 +1,15 @@
-# Steps: how NOOP counts them, and the decided next work
+# How noopU counts steps
 
-Utku, 27–28 Nov 2026: step counting must be as precise as possible; he does not always carry the iPhone (it can
-lie on a table while he walks with the strap). Analysed on 28 Nov (chat 11, read-only); he asked for the work to be
-done in the session after his two weeks of wear, with verification. **This page is the plan; follow it in order.**
+**iPhone 449, Mac 205 and Android 564.** The [current review](../audits/measurement-review-2026-12-28.md)
+covers replacement straps, manual and learned scales, a missing walk segment and late
+samples across midnight. A new tick can count when time advances even if the app has
+already stored it. Round the combined scaled result once. Keep older totals when their
+sources, original scales or complete history are unknown. The phone may calibrate the
+strap’s estimate. A phone left on a table must never zero out a walk.
+
+The original November investigation, decisions and the later evidence follow. For
+current work use [State](../STATE.md). Do not replay a finished migration or experiment
+on the owner’s data.
 
 ## How it works today (13.0.0)
 
@@ -44,7 +51,7 @@ to reproduce the fit, the current setting to match and exactly one source to rep
 eight complete windows. Without that evidence leave the old setting alone. Two physical straps that
 use one stored identifier remain indistinguishable by this check.
 
-## Edge cases checked (28 Nov, updated 25 Dec)
+## Edge cases checked through 28 December
 
 | Case | What happens | Verdict |
 |---|---|---|
@@ -55,10 +62,10 @@ use one stored identifier remain indistinguishable by this check.
 | Driving or cycling with the phone in a pocket | phones can count false steps, but the strap counts ticks only while it judges walking → usually < 100 → skipped | robust |
 | Arm not swinging (pushing a cart or stroller, carrying bags, treadmill rails) | the wrist under-counts; such windows enter the median like any walk | the wrist's limit: the divisor fits the wearer's usual mix, not each walk |
 | Walking vs running | one divisor for both | acceptable; check on real windows (item 4) |
-| A new strap | The phone compares the active device only. The profile keeps one divisor and an automatic run needs enough paired walks. | A previous fit can remain after a switch. Check before attributing a change to gait. |
+| A replacement strap | Automatic fits belong to each stored source. A replacement uses the manual fallback until it qualifies. | Two bands sharing the same stored identity still need evidence. |
 | No phone walking for a week | no run; the divisor stays | fails safe |
 
-## Gaps found, and the decided order of work
+## Original investigation and decisions
 
 1. **Motion & Fitness on iPhone** (14 Dec iPhone update, based on the November draft). The row explains
    when to tap Calibrate now, how to restore permission and when a step counter is unavailable. A failed
@@ -74,7 +81,9 @@ use one stored identifier remain indistinguishable by this check.
    The [follow-up](../audits/measurement-continuity-2026-12-25.md) keeps the walking thresholds.
    A main sleep lasting at least three hours that reaches local midnight can open a step cycle even
    with an early bedtime. Daytime sleep can qualify with a matching learned sleep schedule.
-   Explicit naps stay excluded.
+   Explicit naps stay excluded. A [split night after a clock change](../audits/measurement-review-2026-12-28.md#a-split-night-after-a-clock-change)
+   can produce a different boundary on replay. Compare the sleep intervals and
+   offset before attributing a change in the day total to calibration.
 3. **Older days can keep the earlier factor** (14 Dec, code trace). A change of 0.02 in the divisor is an
    absolute change and can mean different percentages. The [26-day experiment](../audits/morning-evidence-2026-12-25.md#why-a-step-recalibration-cannot-safely-rewrite-every-old-day)
    reproduced the difference on 25 Dec. The isolated preview fixed three synthetic daily totals with a

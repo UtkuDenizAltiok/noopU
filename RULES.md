@@ -1,8 +1,7 @@
 # Rules
 
-The rules for changing NOOP. Break one and the change is wrong, not just different. Each was paid for with a real
-bug or decided deliberately by the owner, Utku. Engineering rules keep their numbers (other pages cite them). The
-app's own `AGENTS.md` and `docs/CONTRIBUTING.md` hold the code rules (scope, BLE safety, parity, design tokens,
+The owner’s decisions and engineering rules apply to noopU. Keep the numbering so
+existing references remain valid. The app's own `AGENTS.md` and `docs/CONTRIBUTING.md` hold the code rules (scope, BLE safety, parity, design tokens,
 migrations) and are not repeated here. Feature rules live with their feature in `features/`.
 
 ## Working with the owner
@@ -34,7 +33,7 @@ migrations) and are not repeated here. Feature rules live with their feature in 
 - **Hand over before the session is full** (16 Nov): finish the change in hand completely (verified, shipped),
   do not start another late in a long session, and leave State so the next session continues without guessing.
 - **Work only when messaged (15 Dec 2026).** The owner controls when development runs. No recurring work, reminders or unsolicited follow-ups. Within a requested session, take initiative and finish the work. Start with what the owner reports, then independently identify the most useful next improvement, research it, reproduce it, test it and record remaining uncertainty. A short message is sufficient. Ask for a file only when it can answer a specific question that existing evidence cannot resolve.
-- **GitHub is the delivery channel (15 Dec 2026).** NOOP is for everyone. Prioritize Simple mode on the owner's
+- **GitHub is the delivery channel (15 Dec 2026).** noopU is for everyone. Prioritize Simple mode on the owner's
   iPhone while preserving the public Android, Mac and iPhone releases. Keep both Android APKs, the universal
   Mac ZIP, the iPhone IPA and the Lift Log template together on the existing testing release. Verify all five
   public downloads, say what was rebuilt or retained and give the GitHub link and AltStore instructions.
@@ -42,6 +41,13 @@ migrations) and are not repeated here. Feature rules live with their feature in 
   public file, commit, release note and artifact. Use demo data for simulator checks.
 
 ## Settled decisions
+
+- **The public name is noopU (December 2026).** Keep the spelling and case. This is
+  the same edition as the independent NOOP 13 project below. Keep the project history,
+  original credits, license, installed app and widget identities, settings and data paths.
+  The version remains 13.0.0 and the existing `NOOP-` filenames keep saved links useful.
+  Use the current repository name for GitHub links. Keep historical names in historical
+  records and established technical identifiers.
 
 - **NOOP 13 is its own project (Utku, 27 Nov 2026).** His words: the original repository "is not active anymore...
   I don't want to be connected to the main one. I want to have this as an own project, but don't remove anything."

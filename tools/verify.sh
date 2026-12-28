@@ -2,7 +2,7 @@
 # The full verification loop for the checked-out branch, cheapest first. Each step's log is kept.
 #   bash dist/tools/verify.sh            everything
 #   bash dist/tools/verify.sh --quick    skip the Xcode app targets (macOS tests, iOS build)
-# Android is not local: gh workflow run "Android CI" --repo UtkuDenizAltiok/noop --ref <branch>
+# Android is not local: gh workflow run "Android CI" --repo UtkuDenizAltiok/noopU --ref <branch>
 set -uo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 REPO=${NOOP_REPO:-$(cd "$TOOLS/../.." && pwd)}

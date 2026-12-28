@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checkpoints and recovery for the NOOP handbook. No external memory or agent hooks.
+# Checkpoints and recovery for the noopU handbook. No external memory or agent hooks.
 #   bash dist/tools/checkpoint.sh status [--net]    journal, Git, jobs; --net adds GitHub evidence
 #   bash dist/tools/checkpoint.sh save "note"       save the handbook LOCALLY; does not upload
 #   bash dist/tools/checkpoint.sh event "text"      record local evidence in ignored private/events.log
@@ -9,7 +9,7 @@ set -uo pipefail
 HB=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(cd "$HB/.." && pwd)
 PRIV="$HB/private"; EVENTS="$PRIV/events.log"
-FORK=UtkuDenizAltiok/noop UPSTREAM=ryanbr/noop
+FORK=UtkuDenizAltiok/noopU UPSTREAM=ryanbr/noop
 
 event() {  # one line in the local event log, trimmed to its newest 1,000 lines past 2,000
   mkdir -p "$PRIV" 2>/dev/null || return 0
@@ -106,7 +106,7 @@ status() {
 }
 
 brief() {  # what a new or compacted session must read first
-  echo "NOOP — recovery brief. From dist/, the durable record: trust it over any summary"
+  echo "noopU — recovery brief. From dist/, the durable record: trust it over any summary"
   echo "or recollection of this conversation. An unticked step below may or may not have happened: find its evidence"
   echo "(git, CI, the releases page, gh pr list) before redoing it; never repeat a push, build, PR or comment without it."
   echo "Procedure: dist/SESSIONS.md \"After an interruption\". Full check: bash dist/tools/checkpoint.sh status --net"

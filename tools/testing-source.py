@@ -1,22 +1,40 @@
-"""Generate NOOP 13's rolling AltStore entry from the verified testing IPA in the app checkout."""
+"""Generate noopU's rolling AltStore entry from the verified testing IPA in the app checkout."""
 import argparse
 from datetime import date
 import json
 from pathlib import Path
 import plistlib
+import struct
 import zipfile
 
 
-REPO = "UtkuDenizAltiok/noop"
+REPO = "UtkuDenizAltiok/noopU"
 SITE = "https://github.com/" + REPO
 RAW = "https://raw.githubusercontent.com/" + REPO + "/main/"
-ICON = RAW + "Strand/Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512.png"
+ICON = RAW + "StrandiOS/Resources/Assets.xcassets/AppIcon.appiconset/icon_1024.png"
+
+
+def gallery():
+    shots = []
+    for name in ("today", "sleep", "charge", "health", "trends", "stress"):
+        path = Path(f"docs/assets/noopu/{name}.png")
+        with path.open("rb") as image:
+            header = image.read(24)
+        if header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+            raise ValueError(f"Invalid screenshot {path}")
+        width, height = struct.unpack(">II", header[-8:])
+        if width < 700 or height <= width:
+            raise ValueError(f"Use full portrait captures for {path}")
+        shots.append(dict(imageURL=RAW + path.as_posix(), width=width, height=height))
+    return shots
 
 
 def generate(ipa, published):
     with zipfile.ZipFile(ipa) as z:
-        info = plistlib.loads(z.read("Payload/NOOP.app/Info.plist"))
-        widget = plistlib.loads(z.read("Payload/NOOP.app/PlugIns/NOOPWidgets.appex/Info.plist"))
+        info = plistlib.loads(z.read("Payload/noopU.app/Info.plist"))
+        widget = plistlib.loads(z.read("Payload/noopU.app/PlugIns/NOOPWidgets.appex/Info.plist"))
+    if any(item.get("CFBundleDisplayName") != "noopU" for item in (info, widget)):
+        raise ValueError("Wrong app or widget display name")
     bundle, build = info["CFBundleIdentifier"], info["CFBundleVersion"]
     if bundle != "com.noopapp.noop" or widget["CFBundleIdentifier"] != bundle + ".widgets":
         raise ValueError("Check app and widget identity before publishing")
@@ -24,24 +42,27 @@ def generate(ipa, published):
         raise ValueError("Mismatched widget and app builds")
     version = info["CFBundleShortVersionString"]
     url = f"{SITE}/releases/download/testing-latest/NOOP-ios-unsigned-v{version}.ipa"
-    description = f"NOOP {version} ({build}). See the public testing release for changes and known issues."
+    description = f"noopU {version} ({build}). Updated step and heart readings, clearer dates, and a new name. Open the app once after updating."
     entry = dict(version=version, buildVersion=build, date=published.isoformat(),
                  localizedDescription=description, downloadURL=url, size=ipa.stat().st_size,
                  minOSVersion=info["MinimumOSVersion"])
     privacy = {k: v for source in (info, widget) for k, v in source.items() if k.endswith("UsageDescription")}
     permissions = dict(entitlements=["com.apple.developer.healthkit", "com.apple.developer.healthkit.access",
                                      "com.apple.security.application-groups"], privacy=privacy)
-    app = dict(name="NOOP 13", bundleIdentifier=bundle, developerName="Utku Deniz Altiok",
+    screenshots = gallery()
+    app = dict(name="noopU", bundleIdentifier=bundle, developerName="Utku Deniz Altiok",
                subtitle="An independent WHOOP companion",
-               localizedDescription="NOOP 13 reads your strap over Bluetooth and computes Charge, Effort and Rest on your phone. "
+               localizedDescription="noopU reads your strap over Bluetooth and computes Charge, Effort and Rest on your phone. "
+               "Check each night’s inputs, compare weeks, and keep a Lift Log. Screens use synthetic data. "
                "Independent continuation of NOOP by NoopApp. Unaffiliated with WHOOP. " + SITE,
-               iconURL=ICON, tintColor="44E2B0", category="healthcare-fitness", screenshotURLs=[],
+               iconURL=ICON, tintColor="44E2B0", category="healthcare-fitness", screenshots=screenshots,
+               screenshotURLs=[item["imageURL"] for item in screenshots],
                versions=[entry], appPermissions=permissions, version=version, buildVersion=build,
                versionDate=entry["date"], versionDescription=description, downloadURL=url,
                size=entry["size"], minOSVersion=entry["minOSVersion"])
-    return dict(name="NOOP 13", identifier="com.noopapp.noop.utkudenizaltiok.testing",
-                sourceURL=RAW + "altstore-source.json", subtitle="Public testing builds of NOOP 13",
-                description="NOOP for iPhone, developed independently from NOOP 12.0.0. "
+    return dict(name="noopU", identifier="com.noopapp.noop.utkudenizaltiok.testing",
+                sourceURL=RAW + "altstore-source.json", subtitle="Your strap. Your history. On your iPhone.",
+                description="noopU for iPhone, developed independently from NOOP 12.0.0. "
                 "Visit the project for Android and Mac downloads.",
                 iconURL=ICON, website=SITE, tintColor="44E2B0", apps=[app], news=[])
 

@@ -1,5 +1,22 @@
 # History
 
+- **28 Dec — noopU, measured readings and a verified in-place update.**
+  [The review](audits/measurement-review-2026-12-28.md) covers late step and heart samples,
+  morning Stress, dated Charge inputs, daily and weekly Rest, workout updates, the local
+  day boundary, widgets, charts and safer diagnostic sharing. The
+  [LOOPØ follow-up](audits/beat-timing-2026-12-28.md) includes controlled beat shifts and
+  15 qualifying MMASH sessions. All 1,350 generated records survived a simulator update.
+  Renamed the existing repository and refreshed the icons, gallery, guides, About panel,
+  social preview and download labels. Preserved installed identifiers, filenames and credits.
+  Local verification, [Android](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52214349355)
+  and [all 11 Swift jobs](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52214349334)
+  passed. Retried unassigned jobs only. [GitHub published](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52214351197)
+  iPhone 449, Mac 205 and both Android 564 packages from `9d2c91a23`. The workbook stayed
+  unchanged. Verified all five files under both repository names, the 25,790,032-byte IPA,
+  both feeds, nine pages and nine images at `67f54976e`. Added a local path check and an
+  isolated fallback. No fallback was published. Removed 7,715,108 KiB of compiler and
+  staging output. Live sensor behavior, energy use and personal signing remain untested.
+
 - **27 Dec — dated Readiness, the reason for today's suggestion and sync status.**
   [The review](audits/dated-readiness-2026-12-27.md) covers the earlier-day regression, actual
   comparison lengths, Simple mode, Loop0 and the priority of current transfer problems. Swift
@@ -273,7 +290,7 @@
   help pages). Two rules recorded (the architect builds itself; unscientific things are fixed with evidence).
   No app code changed; the phone build stays `218aec72`.
 - **14 Nov — chat 4 closed, project tidied for the next chat:** the high heart rate warning passed all five checks
-  on Utku's WHOOP 5.0 (strap logs of 12 and 14 Nov; [§12](features/high-hr-warning.md#12-hardware-evidence-utkus-whoop-50-12-and-14-nov)),
+  on Utku's WHOOP 5.0 (strap logs of 12 and 14 Nov; [§12](features/high-hr-warning.md#12-hardware-evidence-the-owners-whoop-50-12-and-14-nov)),
   with two small follow-ups W1/W2. Utku set the next direction: Simple mode must become the most user-friendly
   NOOP, not a shorter one (rule in [Rules](RULES.md#settled-decisions)), designed in the next chat on Fable 5.2.
   Cleanup: about 98 GB of rebuildable build folders removed (handbook caches 61 GB → 1 GB, Xcode DerivedData,

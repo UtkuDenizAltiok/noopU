@@ -1,8 +1,9 @@
 # Workflow
 
-How work on NOOP 13 is done. The app's `AGENTS.md` and `docs/CONTRIBUTING.md` still apply; this page adds what
-this project and its owner need. Commands run from `~/Developer/noop/app` (the app checkout); the handbook's tools
-are reached there as `dist/tools/` (a link to `../handbook`), and each tool explains itself in its first lines.
+Use the engineering rules in the app’s `AGENTS.md` and `docs/CONTRIBUTING.md`. Run commands
+from `~/Developer/noop/app`. Its `dist/` link points to the handbook checkout at `../handbook`.
+The public name is **noopU**. Local paths, schemes, preference keys and app identities
+retain their established names.
 
 ## 1. Privacy: what stays on the owner's Mac
 
@@ -40,12 +41,12 @@ app targets. For another worktree: `NOOP_REPO=<path> bash dist/tools/verify.sh`.
   private preferences and test collectors. Never grant, revoke or reset a person's system permissions
   for a test. Treat an unexpected prompt as a defect. The Mac check requires a successful runner,
   a passing full suite and the completion marker.
-- **Android is tested on GitHub.** Run `gh workflow run "Android CI" --repo UtkuDenizAltiok/noop --ref <branch>`
+- **Android is tested on GitHub.** Run `gh workflow run "Android CI" --repo UtkuDenizAltiok/noopU --ref <branch>`
   for changes under `android/`. Require a green result on the actual Kotlin changes. The workflow summary
   reports JVM test counts and analysis method sizes. The testing build separately assembles and checks
   both APKs. Do not install an Android SDK, run an emulator or add remote simulations.
 - **A fork can still block runs after the API says enabled.** If dispatch returns 422, compare the
-  repository Actions settings and workflow state with the signed-in [Actions page](https://github.com/UtkuDenizAltiok/noop/actions).
+  repository Actions settings and workflow state with the signed-in [Actions page](https://github.com/UtkuDenizAltiok/noopU/actions).
   On 25 Dec the fork acknowledgement on that page was the missing step. Review the workflows before
   re-enabling them. Verify by dispatching Android CI and checking its conclusion. Leave unrelated
   disabled workflows and token permissions alone.
@@ -80,6 +81,10 @@ heart rate, silences, wrist on/off, banner steps and app runs; `python3 dist/too
 steps` lists app runs, double-taps and Lift Log steps. One log covers about the last day (2 MB cap, #2386). A log
 proves what NOOP did and when, never what iOS drew.
 
+For the 449 public measurement controls, run `bash dist/tools/measurement-review/run.sh`.
+The suite uses synthetic inputs, the real optimized reader and independent calendar and
+numeric checks. See the [methods and limits](audits/measurement-review-2026-12-28.md).
+
 ## 3. Parity: Swift and Kotlin byte-identical
 
 Android is an independent reimplementation; analytics and stored data must be byte-identical (app `AGENTS.md`).
@@ -94,30 +99,40 @@ Android is an independent reimplementation; analytics and stored data must be by
 
 ## 4. Public builds for Android, macOS and iPhone
 
-`main` is the product and the build branch. The workflow "Testing build (fork)" builds iOS, macOS and Android from
-the ref it is given and refreshes the shared public testing release at
-`https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest` (bundle `com.noopapp.noop`, "NOOP Staging").
+Use `main` for the shared [testing release](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest).
+The manual workflow is still named “Testing build (fork)”. Its release job accepts `main` only.
+The app on the phone is **noopU** with bundle identifier `com.noopapp.noop`. Builds predating
+the rename may miss an update. Use the [direct installation instructions](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/INSTALL.md)
+with the existing signing account and keep the app installed.
 
-1. `verify.sh` all steps passed on the commit; Android CI for Kotlin changes; a local Release iPhone build:
-   `xcodebuild -project Strand.xcodeproj -scheme NOOPiOS -configuration Release -destination 'generic/platform=iOS'
-   -derivedDataPath ~/Library/Caches/noop-handbook/build/release CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
-   CODE_SIGN_IDENTITY="" build`. Review the changes in `docs/releases/testing.md` before publishing.
+1. Run all of `verify.sh` and require Android CI for Kotlin changes. Review
+   `docs/releases/testing.md`. For the iPhone Release package run
+   `python3.12 -I dist/tools/isolated-iphone.py` from the app checkout. It builds
+   the committed `HEAD` in a temporary source and build directory. It does not see
+   uncommitted edits. Compare its printed revision with the intended code. The
+   last line is the IPA path. Keep the build log in the handbook cache. An ordinary
+   development build can embed the Mac account's home path even with valid signatures.
 2. Refresh the rolling AltStore entry from the actual prepared package before final verification.
    Run `python3.12 -I dist/tools/testing-source.py "$ipa" YYYY-MM-DD` with the publication date.
-   Check the version, release links and instructions in README and the iPhone guide. Fast-forward
+   Check the version, release links and instructions in README and the iPhone guide.
+   Run `python3.12 Tools/test_presentation.py` against the refreshed feed. Fast-forward
    `main` to the verified commit and push it (never force-push `main`).
-3. Run `gh workflow run "Testing build (fork)" --repo UtkuDenizAltiok/noop --ref main` once.
+3. Run `gh workflow run "Testing build (fork)" --repo UtkuDenizAltiok/noopU --ref main` once.
    The current downloads stay available through compilation. The publish job waits for all three jobs,
    checks the four staged packages plus the template with `Tools/testing-release.py`, updates changed
    downloads in place and verifies the server digests before touching the tag and release notes.
    The first line is machine-readable for update checks. Keep its three platform counters and order.
+   Both update readers take the text before the word `Downloads`. In `docs/releases/testing.md`
+   give the first paragraph a short, plain summary without links. Keep the details after a
+   blank line. The release generator puts the artwork after the download links. Check with
+   `(cd Tools && python3.12 -m unittest test_testing_release)`.
    A file replacement is a separate operation for each download. Preserve a verified copy of the
    previous set through the final public check. A failed upload needs inspection of all five files.
    A change of filenames needs a deliberate release migration. Artifacts expire after one day.
    A queued Mac job may be cancelled before it ever gets a runner. Check the job annotations and
    whether any steps ran. For a confirmed capacity failure, wait for the other jobs to finish and
    [retry the affected jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
-   with `gh run rerun <run-id> --failed --repo UtkuDenizAltiok/noop`. Recheck every dependency and
+   with `gh run rerun <run-id> --failed --repo UtkuDenizAltiok/noopU`. Recheck every dependency and
    the final set of artifacts. Reconcile any partial uploads before retrying a publication failure.
 4. `bash dist/tools/release-check.sh <main sha> "<a new English string>"`: the release targets that commit, five
    files, the `.ipa` downloads (HTTP 200), and the string's German translation is inside it.
@@ -125,8 +140,12 @@ the ref it is given and refreshes the shared public testing release at
    `python3.12 -I dist/tools/testing-source.py "$ipa" YYYY-MM-DD --check`. If packaging changed its size,
    reconcile only the size fields from the actual GitHub artifact, check the feed and commit.
    Run the privacy check, push the metadata change, fast-forward the tag and update the release
-   target to match. Keep the executable source commit in the notes. Verify the public feed and
-   repeat the five-file and release checks on the final commit before announcing the release.
+   target to match. Keep the executable source commit in the notes. If the reader guides
+   need a correction after packaging, use the original source commit as the
+   third argument of `Tools/testing-release.py` and pass `--guide-revision` with the full
+   corrected guide commit. Verify the first line, source, changed guide links, five downloads,
+   filenames and digests before editing the notes. Verify the public feed and repeat the
+   five-file and release checks on the final commit before announcing the release.
 5. Tell the owner plainly that the build is ready and whether it is **just update** (install over the app with
    AltStore; keeps everything) or **wipe and reinstall** (only for an edited shipped migration or a stored value
    changing meaning; a new migration never needs it). The 27 Nov 13.0.0 install was a deliberate fresh start.
@@ -138,14 +157,25 @@ If it has run out (tapping says the app is "not available"), reinstall AltStore 
 strap's history fills the gap. Never delete NOOP or AltStore to fix it, and never use another Apple ID (that installs
 a second, empty NOOP beside the first).
 
+### Refreshing the gallery
+
+After the simulator build, use `NOOP_GALLERY=1 NOOP_RELEASE_SHOTS=1 bash dist/tools/demo-walk.sh iPhone-17e light`
+and then the same command ending in `dark`. Use the English synthetic history, the same
+local date in both runs and a status-bar clock consistent with the greeting. The helper
+checks page labels locally. Inspect the full-size `native/` images for animated numbers,
+overlays, dates and agreement between pages. Recheck the worked examples in README and
+`docs/READINGS.md`. Rebuild the two preview images with `bash Tools/render-gallery.sh`.
+Keep screenshots of personal data out of all public materials.
+
 ### When GitHub Actions cannot start
 
 Back up all five downloads and record the original tag, notes, asset IDs and SHA-256 digests before touching
 the rolling release. Check that nobody else is publishing. Build the changed Apple targets locally from the
 verified source, following `.github/workflows/fork-testing-build.yml`.
 
-- Prepare the iPhone Release app as above, remove the embedded Watch folder from a **copy**, run
-  `Tools/prepare-ios-sideload-app.sh` and package `Payload/NOOP.app` as `NOOP-ios-unsigned-v<version>.ipa`.
+- Use the isolated iPhone build above. It omits Watch from a **copy**, runs
+  `Tools/prepare-ios-sideload-app.sh` and packages `Payload/noopU.app` with the widget.
+  Verify the IPA against the feed, permissions and test source *before* any uploads.
 - Build the Mac Release scheme Strand for generic macOS with `ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO`.
   Verify both architectures, ad hoc sign the app and use `ditto -c -k --keepParent` for the ZIP.
 - Keep existing Android APKs only after comparing their build inputs with the original build commit, including
@@ -167,11 +197,31 @@ python3.12 -I dist/tools/public-release.py "$packages" --local-only
 python3.12 -I dist/tools/public-release.py "$packages"
 ```
 
-The second command checks main, the tag, release target and visibility, file list, sizes, digests and public
-downloads. Both check package identities, Apple signatures, the iPhone widget and feed, the Mac build number and architectures,
-APK manifests and presence of a signing block, and the spreadsheet. Android CI remains necessary for Android
-tests. The older `iphone-release-check.py` is an additional iPhone check only. Give the
-[shared GitHub release](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest) to the owner.
+The second command checks main, the tag, release target and visibility, file list,
+sizes, digests and public downloads. It regenerates the title and complete notes from
+the packages. If a pinned build precedes the release target, review the difference.
+`public-release.py` accepts only the feed, reader guides, changelog summary and
+release generator with its tests. An app change needs a matching build. Test the
+source and target checks with `python3.12 -I dist/tools/test_release_target.py`.
+Both commands check package identities, Apple signatures, the iPhone widget and
+feed, Mac build number and architectures,
+APK manifests and presence of a signing block, and the spreadsheet. Both scan archive
+contents for this machine’s home path. Run those checks on the producing Mac before
+uploading a local build. The scan complements review of files, screenshots and
+personal details. Its scope excludes paths to unrelated accounts. Exercise it with
+`python3.12 -I dist/tools/test_builder_paths.py`. Android CI remains necessary for Android
+tests. As an additional iPhone check, run
+`python3.12 -I dist/tools/iphone-release-check.py "$source" "$ipa" "$build" "$key"`
+from the final main checkout. Use the executable source in the notes, verified file,
+phone build and a key with a distinct German translation. Give the
+[shared GitHub release](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) to the owner.
+
+For the renamed project run `python3.12 -I dist/tools/renewal-links.py "$packages"`
+after the five-file check. This compares both public feeds, the old download links,
+nine reader and release pages, the hero, preview, app icon and six screenshots.
+Check new external instructions in a browser or with the publisher as well. A redirect
+can return a working page for a different platform. Test the comparison without
+network access with `python3.12 -I dist/tools/test_renewal_links.py`.
 
 The branches `testing-stack` and `testing-build` and the tag `fork/ships-template` belong to the old pipeline (up to
 27 Nov 2026) and are kept as history; `tools/retired/ship-build.sh` is that pipeline's script.
@@ -211,7 +261,7 @@ The branches `testing-stack` and `testing-build` and the tag `fork/ships-templat
 ## 7. Measuring usage
 
 Rule 1: no usage claim without a number, before and after.
-- **CPU in the simulator:** `bash dist/tools/usage.sh "<label>" 60 20` (NOOP and the render server over the same
+- **CPU in the simulator:** `bash dist/tools/usage.sh "<label>" 60 20` (noopU and the render server over the same
   window, plus the footprint). Measure Release over demo data, alternating old and new builds; a still screen is the
   control. A pure computation can be timed directly in a small release-mode benchmark over realistic synthetic input
   (as for the Stress readouts, 27 Nov).
@@ -219,7 +269,14 @@ Rule 1: no usage claim without a number, before and after.
   log before and after a change is the real measurement. Count radio work (syncs, commands, reconnects) and pushes
   from the log.
 - **Instruments** (`xcrun xctrace record --template 'Time Profiler' --attach <pid>`) when a number needs a cause;
-  `dist/tools/rescore-profile/` aggregates a profile.
+  `dist/tools/rescore-profile/` aggregates a profile. For an instrumented simulator
+  build, use `bash dist/tools/rescore-profile/build.sh`. It takes a temporary copy of
+  committed source and enables `NOOP_PROFILE_RESCORE` for the simulator in that copy
+  only. Never apply the instrumentation patch in a shipping checkout. The optional
+  runner uses a new temporary simulator and needs an offline SQLite copy supplied in
+  `BACKUP_DB` and the printed build name. Keep the database and trace private. Test
+  its safeguards with `python3.12 -I dist/tools/rescore-profile/test_run.py`. Routine
+  verification needs only the synthetic measurement suite.
 
 ## 8. Caches
 

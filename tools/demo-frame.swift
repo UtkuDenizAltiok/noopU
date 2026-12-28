@@ -1,6 +1,7 @@
 // An animation, an empty body or a visible status bar alone cannot establish that the screen is ready.
 // A second optional capture checks stability. A person still needs to inspect the result.
 import AppKit
+import Vision
 
 func readFrame(_ path: String) -> NSBitmapImageRep {
     guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
@@ -33,4 +34,27 @@ for y in stride(from: image.pixelsHigh / 6, to: image.pixelsHigh * 5 / 6, by: 6)
     }
 }
 // Allow tiny rendering differences while rejecting a rolling number or a screen fading in.
-exit(lightest - darkest > 0.1 && changed * 1000 <= sampled ? 0 : 1)
+guard lightest - darkest > 0.1 && changed * 1000 <= sampled else { exit(1) }
+
+// A busy simulator can stay on the previous page across two identical screenshots.
+// Check a distinctive label in each English demo locally before accepting a release frame.
+if ProcessInfo.processInfo.environment["NOOP_RELEASE_SHOTS"] == "1" {
+    let screen = URL(fileURLWithPath: arguments[1]).deletingPathExtension().lastPathComponent
+    let labels = [
+        "today": ["good morning", "your day"], "health": ["health monitor", "readings in range"],
+        "charge": ["compared with you", "how ready your body is today"],
+        "sleep": ["stage breakdown", "fell asleep"],
+        "stress": ["behind the number", "calm days"], "trends": ["this week", "over time"]
+    ]
+    guard let expected = labels[screen], let source = image.cgImage else { exit(2) }
+    let request = VNRecognizeTextRequest()
+    request.recognitionLanguages = ["en-US"]
+    request.usesLanguageCorrection = false
+    do { try VNImageRequestHandler(cgImage: source).perform([request]) } catch { exit(2) }
+    let words = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string.lowercased() }
+        .joined(separator: " ")
+    guard expected.contains(where: { words.contains($0) }) else {
+        print("Still waiting for the simulated \(screen) page")
+        exit(1)
+    }
+}

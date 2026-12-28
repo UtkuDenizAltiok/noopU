@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Run from app/ after building the current simulator app. Only a new, disposable phone is used.
+set -euo pipefail
+cache="$HOME/Library/Caches/noop-handbook"
+current="$cache/verify/derived/ios/Build/Products/Debug-iphonesimulator/noopU.app"
+bundle=com.noopapp.noop
+test -f "$current/Info.plist"
+test "$(plutil -extract CFBundleIdentifier raw "$current/Info.plist")" = "$bundle"
+test "$(plutil -extract DTPlatformName raw "$current/Info.plist")" = iphonesimulator
+test "$(plutil -extract CFBundleDisplayName raw "$current/Info.plist")" = noopU
+prior=$(git rev-parse --verify '8b9b938c1^{commit}')
+out=$(mktemp -d "$cache/demo-upgrade.XXXXXXXX")
+echo "Upgrade logs in $out"
+temp=$(mktemp -d "$out/temporary.XXXXXXXX")
+sim=""
+clean() {
+  if [[ "$sim" =~ ^[A-Fa-f0-9-]{36}$ ]]; then
+    xcrun simctl shutdown "$sim" >/dev/null 2>&1 || true
+    xcrun simctl delete "$sim"
+  fi
+  rm -rf "$temp"
+}
+trap clean EXIT
+# The reference build comes exclusively from tracked source at the last NOOP release.
+mkdir "$temp/old"
+git archive "$prior" | tar -x -C "$temp/old"
+(
+  cd "$temp/old"
+  xcodegen generate
+  xcodebuild -project Strand.xcodeproj -scheme NOOPiOS -configuration Debug \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "$temp/derived" \
+    -jobs 4 ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+) > "$out/previous.log" 2>&1
+old="$temp/derived/Build/Products/Debug-iphonesimulator/NOOP.app"
+test "$(plutil -extract CFBundleIdentifier raw "$old/Info.plist")" = "$bundle"
+test "$(plutil -extract CFBundleVersion raw "$old/Info.plist")" = 448
+sim=$(xcrun simctl create "noopU upgrade $(basename "$out")" com.apple.CoreSimulator.SimDeviceType.iPhone-17e)
+[[ "$sim" =~ ^[A-Fa-f0-9-]{36}$ ]]
+xcrun simctl bootstatus "$sim" -b > "$out/boot.log"
+xcrun simctl install "$sim" "$old"
+launch() {
+  xcrun simctl launch --terminate-running-process "$sim" "$bundle" --demo-seed \
+    -noop.simpleMode YES -noop.simpleWelcomeSeen YES -checkIn.enabled NO
+}
+snapshot() {
+  local dir
+  dir=$(xcrun simctl get_app_container "$sim" "$bundle" data)
+  [[ "$dir" == *"/$sim/data/Containers/Data/Application/"* ]]
+  python3.12 -I - "$dir" <<'PY'
+from pathlib import Path
+import hashlib, sqlite3, sys
+file = Path(sys.argv[1]) / "Library/Application Support/OpenWhoop/whoop.sqlite"
+with sqlite3.connect(file.as_uri()+"?mode=ro",uri=True) as db:
+    assert db.execute("PRAGMA quick_check").fetchone()==("ok",)
+    found = 0
+    for name in ("dailyMetric", "metricSeries", "sleepSession", "workout", "journal", "appleDaily"):
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone():
+            continue
+        rows = sorted(repr(t) for t in db.execute(f"SELECT * FROM {name}"))
+        if name == "dailyMetric":
+            assert len(rows) >= 120
+        if rows:
+            print(name, len(rows), hashlib.sha256("\n".join(rows).encode()).hexdigest())
+            found += 1
+    assert found >= 3
+PY
+}
+launch
+sleep 45
+xcrun simctl terminate "$sim" "$bundle"
+snapshot > "$out/before"
+xcrun simctl install "$sim" "$current"
+snapshot > "$out/installed"
+cmp "$out/before" "$out/installed"
+app=$(xcrun simctl get_app_container "$sim" "$bundle" app)
+test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = noopU
+test -d "$app/PlugIns/NOOPWidgets.appex"
+launch
+sleep 16
+xcrun simctl io "$sim" screenshot "$out/upgraded.png" >/dev/null 2>&1
+xcrun simctl terminate "$sim" "$bundle"
+snapshot > "$out/reopened"
+cmp "$out/before" "$out/reopened"
+cut -d' ' -f1,2 "$out/reopened"
+echo "Same synthetic data before installation, after installation and after launch"

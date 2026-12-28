@@ -2,7 +2,7 @@
 # Verify a rolling release and a distinct German translation in its public IPA.
 # Usage: bash dist/tools/release-check.sh <expected-sha> "<english key>"
 set -euo pipefail
-fork=UtkuDenizAltiok/noop
+fork=UtkuDenizAltiok/noopU
 sha=$(git rev-parse --verify "$1^{commit}")
 key=${2:?Missing English translation key}
 tmp=$(mktemp -d)
@@ -40,7 +40,7 @@ with path.open("rb") as stream:
 if path.stat().st_size != asset["size"] or "sha256:" + digest != asset["digest"]:
     sys.exit("Downloaded IPA differs from the release")
 with zipfile.ZipFile(path) as package:
-    de = plistlib.loads(package.read("Payload/NOOP.app/de.lproj/Localizable.strings"))
+    de = plistlib.loads(package.read("Payload/noopU.app/de.lproj/Localizable.strings"))
     if not de.get(key, "").strip() or de[key] == key:
         sys.exit("Missing German translation for the chosen key")
 print("Five files on", release["target_commitish"], "and public download checked", name, digest[:16])

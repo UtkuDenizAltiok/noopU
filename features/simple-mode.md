@@ -1,4 +1,25 @@
-# Simple mode and the human-friendly NOOP project
+# Simple mode in noopU
+
+## Current reading rules at iPhone 449
+
+Tap a score to see its date, inputs and source. A locally calculated Charge can explain
+point changes only if the app can reproduce the score. An imported result keeps its
+own readings. On the weekly card, a single recorded night must match the chart. A
+training comparison needs both scores on each completed day. More Effort can have
+several meanings. Leave its direction neutral.
+
+Health keeps unsupported oxygen estimates out of its range verdict. Morning Stress
+needs a saved reading or enough variation to compare at least one heart measurement.
+The separate daytime history stays visible when that comparison is unavailable. The
+Sleep duration average uses exactly the displayed nights. Recent workout periods use
+local dates ending today. The [reading guide](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/READINGS.md)
+shows the actual screens with synthetic examples.
+
+See the [measurement review](../audits/measurement-review-2026-12-28.md) and
+[Backlog](../BACKLOG.md) for the status of the numbered findings. Earlier references
+to possible upstream changes below document the original review. Development and
+publication now take place in noopU alone.
+
 
 **Status (27 Nov 2026):** Design v6 is built and shipped in NOOP 13.0.0 (steps 1–7, then chats 10–11: sleep onset,
 wake rescoring, naps, the sleep regularity index, workout minutes from heart rate). What is still open lives in
@@ -406,7 +427,7 @@ formula is private. v6 gets the same behaviour, a goal that moves with debt and 
 adds nothing for a hard day because no published figure says how much.
 
 Carried over, unchanged: F11, F12 (measure first), F16, F17, F18, and the warning's W1/W2
-([its §12](high-hr-warning.md#12-hardware-evidence-utkus-whoop-50-12-and-14-nov)).
+([its §12](high-hr-warning.md#12-hardware-evidence-the-owners-whoop-50-12-and-14-nov)).
 
 ### The build plan, one step at a time
 
@@ -452,7 +473,7 @@ Rules live in `SimpleDayPlan` (score words, early estimate, catch-up, usual wake
 `SleepModel.debtLedger(days:sleeps:allSessions:habitualMidsleepSec:)` and `debtLedgerLookbackDays` (one debt for
 Today and Sleep), `ChargeDriverDirectionBar`, `SimpleStrapStatus`. Tests: `SimpleTodayV6Tests` (12), each seen to
 fail with its rule broken. The warning's W1 is `4e7fd6f5` on `feat/high-hr-warning`
-([its §12](high-hr-warning.md#12-hardware-evidence-utkus-whoop-50-12-and-14-nov)).
+([its §12](high-hr-warning.md#12-hardware-evidence-the-owners-whoop-50-12-and-14-nov)).
 
 ### Step 2 as built (16 Nov, `feat/simple-mode` `8b59779a`)
 
@@ -820,18 +841,14 @@ both modes; Settings keeps "Lift Log session" (Live notifications) and the lifti
 in Units) open in Simple mode. Only cosmetic difference: Simple Workouts hides every row's source badge, so a lifting
 row no longer says "Lifting" there (one line to bring back if he wants it). The guard test exists since 12 Nov (`SimpleModeTests`).
 
-**Where things are:** branches, folders, the testing stack and the phone build are listed once, in
-[State](../STATE.md). Simple mode lives on `feat/simple-mode` (folder `~/Developer/noop-simple`); the heart rate
-warning on `feat/high-hr-warning` (folder `~/Developer/noop-hrwarn`), which contains `feat/simple-mode`.
+**Current checkout.** Simple mode, the high heart rate warning and the developer loop
+all ship from `main` in the [current repository](https://github.com/UtkuDenizAltiok/noopU).
+See [State](../STATE.md) for the branch and release. See the
+[workflow](../WORKFLOW.md#2-verification) for current build and test commands.
+Use the project’s own `origin/main` as the comparison base.
 
-**How to work (what the chats learned):**
-- Build: `xcodegen generate`, then `git checkout -- StrandiOS/Resources/Info.plist` (until #2898 merges);
-  `xcodebuild -scheme NOOPiOS -destination 'platform=iOS Simulator,name=iPhone 18 Pro' CODE_SIGNING_ALLOWED=NO build`;
-  full tests: `-scheme Strand -destination 'platform=macOS' test` (2377 on the branch and 2430 on the stack
-  after step 3).
-- Python tools need `/opt/homebrew/bin/python3.12` and a canonical `TMPDIR` (`export TMPDIR=$(realpath "$TMPDIR")`).
-  Gates before any commit: `Tools/i18n_audit.py --ci upstream/main`, `Tools/doc_comment_lint.py`,
-  `python3.12 -m unittest discover -p "test_*.py"` in `Tools/` (includes `tests.test_parity_governance_acceptance`).
+**Implementation notes from the original review**
+
 - Translations: every new English string needs all nine locales (de/es/fr/pt-PT hard gate; it/pl/ru/zh ratchet; an
   English echo fails). Insert one-line JSON entries after `"strings": {` with a small script (count `%@`/`%lld`;
   use positional `%1$@` where word order changes, e.g. zh); merge catalogue conflicts by key with
@@ -844,18 +861,12 @@ warning on `feat/high-hr-warning` (folder `~/Developer/noop-hrwarn`), which cont
   (uninstall first to reseed); relaunch to see data. Launch args set prefs for one run: `-noop.simpleMode NO`,
   `-windDown.enabled YES -windDown.wakeMinutes 420`. The screenshot can lag one action: wait, shoot again.
   Coordinates are points (screenshot px ÷ 3). The demo carries WHOOP-imported sleep needs (7h 16m).
-- Phone build: add commits to the stack as a fast-forward (cherry-pick onto `origin/testing-stack` in a scratch
-  worktree, verify iPhone Release build + StrandTests + gates, push), then `testing-build` by the merge-commit route
-  ([Workflow §6](../WORKFLOW.md#6-builds-for-utkus-phone)), dispatch "Testing build (fork)", verify release target,
-  five assets, IPA HTTP 200 and a new string in the IPA's `de.lproj`. The macOS leg takes ~25–30 min. A superseded
-  running build may be cancelled (`gh run cancel`) and replaced by one combined build.
-- Android is tested on the fork only: `gh workflow run "Android CI" --ref <branch>` (push does not trigger it).
-- Safety-check limits on this Mac: force-push and `git commit --amend` of a pushed commit are refused (build a clean
-  branch with `git merge --squash` instead); `gh pr create`, close/reopen and the Auto-fix switch need Utku's yes in
-  chat (permission rules `Bash(gh pr create:*)` etc.); `sleep N; cmd` chains are refused (use an `until` loop or a
-  background job). In zsh write `"${VAR}:refs/…"`.
-- Foundation's `String(format:locale:)` rounds ties half-to-even (finding 16): round half away from zero first for
-  any one-decimal figure shared with Android. Verify citations before writing them.
+- Follow [the current publication workflow](../WORKFLOW.md#4-public-builds-for-android-macos-and-iphone).
+  `testing-stack` and `testing-build` are historical. Use the main branch for the shared
+  release. Keep the installed iPhone bundle and widget group.
+- Use the shared one-decimal helpers when formatting comparable readings. The
+  [verification examples](../audits/measurement-review-2026-12-28.md) include signed
+  deltas and the representable values on both sides of a tie.
 - **Since the architect chat builds (v6, 16 Nov):**
   - Strings: write a small spec and run `dist/tools/xcstrings-add.py` (adds one-line entries, rewords one in
     place, drops one; it checks all nine locales, the placeholders and English echoes, and never reformats the
@@ -1000,7 +1011,7 @@ work only!"). Nothing reaches the phone before it is verified as a worker's chan
 run at a time on this Mac.
 
 **Phase A — done 12–14 Nov:** "Show everything on this screen" (F15, `a639d47a` `258e0bf2`), the high heart rate
-warning (`f80aadc6`, [checked on the strap](high-hr-warning.md#12-hardware-evidence-utkus-whoop-50-12-and-14-nov)),
+warning (`f80aadc6`, [checked on the strap](high-hr-warning.md#12-hardware-evidence-the-owners-whoop-50-12-and-14-nov)),
 both reviewed, on stack `25aa5f38` and phone build `218aec72`. The brief and specification are in the
 [diary](simple-mode-diary.md#round-7-12-nov-2026-show-everything-on-this-screen-report-a-problem-lift-log-guard).
 

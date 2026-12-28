@@ -12,7 +12,7 @@ set -uo pipefail
 label=${1:?usage: usage.sh <label> [seconds] [settle]}; secs=${2:-60}; settle=${3:-0}
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 
-app_pid() { pgrep -f "CoreSimulator/Devices/.*/NOOP Staging.app/NOOP Staging" | head -1; }
+app_pid() { pgrep -f "CoreSimulator/Devices/.*/noopU.app/noopU" | head -1; }
 render_pid() { pgrep -f "CoreSimulator/Volumes/.*/backboardd" | head -1; }
 cpu_s() {  # ps time is [[dd-]hh:]mm:ss.ss → seconds
   ps -o time= -p "$1" 2>/dev/null | awk '{ n = split($1, p, ":"); s = 0; for (i = 1; i <= n; i++) s = s * 60 + p[i]; print s }'

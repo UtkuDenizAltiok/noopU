@@ -1,16 +1,17 @@
-# NOOP handbook: entry for anyone working on NOOP
+# Working on noopU
 
-This is the project handbook of **NOOP 13**, an offline, on-device companion app for WHOOP 4.0 and 5.0/MG
-straps (iOS, macOS, Android). It is written for whoever continues the work: a person or any AI agent (Claude,
-ChatGPT/Codex, Gemini or another). Nothing here depends on one tool.
+This handbook covers **noopU**, the independent continuation of NOOP 13 for iPhone,
+Mac and Android. It reads WHOOP 4.0 and 5.0/MG straps over Bluetooth and keeps its
+core history on the device. [The current project](https://github.com/UtkuDenizAltiok/noopU)
+is maintained by Utku Deniz Altiok.
 
-**What NOOP 13 is.** Utku Deniz Altiok's own continuation of NOOP 12.0.0 ([ryanbr/noop](https://github.com/ryanbr/noop),
-PolyForm Noncommercial 1.0.0), maintained independently since 27 Nov 2026 at
-[UtkuDenizAltiok/noop](https://github.com/UtkuDenizAltiok/noop). Every original credit and the license stay.
-The original repository is no longer followed: no syncing, no new pull requests there.
+Development separated on 27 November 2026 from [NOOP 12.0.0](https://github.com/ryanbr/noop).
+Preserve the NoopApp copyright, original credits, PolyForm Noncommercial 1.0.0 license
+and historical records. Keep the installed app identifiers and the existing download
+filenames. Do not sync with the original repository or send work there.
 
 **Read in this order:**
-1. The app's [`AGENTS.md`](https://github.com/UtkuDenizAltiok/noop/blob/main/AGENTS.md) (on `main`): scope,
+1. The app's [`AGENTS.md`](https://github.com/UtkuDenizAltiok/noopU/blob/main/AGENTS.md) (on `main`): scope,
    architecture, the cross-platform parity contract, build and test commands, hard engineering rules.
 2. [State](STATE.md): what is true now, and the one next safe action.
 3. [Rules](RULES.md): the owner's standing decisions and the engineering rules (numbered; other pages cite them).

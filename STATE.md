@@ -1,21 +1,35 @@
 # State
 
-Updated **27 Dec 2026**. Current facts and unfinished work only; finished work is in [History](HISTORY.md).
+Updated **28 Dec 2026**. Current facts and unfinished work only; finished work is in [History](HISTORY.md).
 
 ## Now
 
-**Verified 27 Dec.** The [shared release](https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest)
-contains iPhone 448 with its widget, universal Mac 204, Android 563 in both variants and the unchanged
-Lift Log template. The [GitHub build](https://github.com/UtkuDenizAltiok/noop/actions/runs/52163054255)
-rebuilt all four apps from `8b1007ba8`. All five public downloads, main, tag, release target and
-AltStore feed were verified at `8b9b938c1`. Only two feed sizes changed after packaging. The verified
-set is in the project cache under `quality-448/hosted`. Both temporary phones and the reproducible
-build products were removed. There is no pending publication.
+[**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
+is live. The [shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52214351197)
+published iPhone **449** with its widget, universal Mac **205**, both Android
+**564** packages and the unchanged Lift Log template. No release work is pending.
+Use the [in-place update](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/INSTALL.md#iphone)
+for this project's NOOP 13. Keep the existing app, account, extension and data.
 
-[Readiness, Simple Today and sync status](audits/dated-readiness-2026-12-27.md) includes the Loop0
-comparison and two independent checks of calendar handling. Preserve the difference between a missing
-day and a measured zero. A completion time does not establish continuous history. Keep the current
-radio timing. There was no live band test.
+- The [executable source](https://github.com/UtkuDenizAltiok/noopU/commit/9d2c91a234275b7e773a4f35382563eacde8d9e8)
+  is `9d2c91a23`. Main, the rolling tag and the release target agree at
+  [`67f54976e`](https://github.com/UtkuDenizAltiok/noopU/commit/67f54976ee0d9dfe33bb30ee66f6f77a4fab679b).
+  Only the feed, reader guides, update preview and publication tools followed the build.
+  All checks passed. The [download record](audits/measurement-review-2026-12-28.md#published-files)
+  includes both sets of links and the five file hashes.
+- [noopU](https://github.com/UtkuDenizAltiok/noopU) is the renamed repository.
+  The previous links still work. Both worktrees use the new address. The About panel,
+  topics, screenshots and social image are live. Public Issues and Discussions remain
+  closed. Private vulnerability reporting is enabled.
+- The [measurement review](audits/measurement-review-2026-12-28.md) covers late
+  movement and heart history, dates, score attribution, workout updates, charts,
+  privacy and a simulated 448-to-449 upgrade. The [beat timing follow-up](audits/beat-timing-2026-12-28.md)
+  covers LOOPØ 0.12.1, public ECG annotations and MMASH. Keep the HRV filter and
+  radio timing. There was no physical phone, strap or battery-life test.
+- The GitHub packages are the release. Local development IPAs can embed personal
+  build paths. Use the [isolated workflow](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone)
+  for any fallback. The local comparison that failed this check stayed private.
+  Generated build products were cleared. Rebuild before the next simulator walk.
 
 **Product priority, reaffirmed 14 Dec.** [Simple mode](features/simple-mode.md) should answer the
 wearer's question in plain words first. Today gives one clear suggestion for the day, explains why and
@@ -30,7 +44,8 @@ developer ZIP after a few nights. Keep personal files and their findings private
 [public release procedure](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone) for everyone.
 
 Install over the existing iPhone app in AltStore with the same Apple ID. Keep the widget.
-Open NOOP once after installing. Windows runs developer tests only.
+Open noopU once after installing. From NOOP 13 use the direct download for the first
+update. Older versions can miss the new name. Windows runs developer tests only.
 
 See [the earlier review](audits/overnight-evidence-2026-12-27.md) for overnight readings,
 workout timing, startup, widgets and the original readiness reproduction.
@@ -87,57 +102,50 @@ a single empty transfer.
      Check strap changes and original factor provenance before any write. Preserve incomplete and imported
      days. Keep daily steps strap-only. Leave walking thresholds unchanged.
    - [Cycle boundaries](audits/measurement-continuity-2026-12-25.md) still differ from Sleep on
-     wholly daytime blocks with no learned schedule. Protect explicit naps. Test overnight schedule
-     changes and changes of time zone before weakening that distinction.
-2. **F11, one-decimal parity** (cosmetic): 97 Swift and 80 Kotlin sites print one-decimal figures; at a value just
-   under a half (0.15 is stored as 0.1499…) Swift's `%.1f` and Java's `String.format` can print different last
-   digits. No score or stored value is affected; the iPhone shows the Swift side. Pair the shared figures, one
-   rounding helper per platform with an oracle, Android first where only its text differs. The site list is
-   regenerated with `grep -rn '%.1f'` over the app targets and `android/app/src/main`.
-3. **Full-view follow-up.** Repeat F1, F13, F2 and F5 on Android and check the remaining surfaces against
-   the Apple [dated-reading changes](audits/morning-evidence-2026-12-25.md). F3 (Health's different
-   contributor baseline), F6 (Stress chip truncation), F16 (wrist-alert settings), F18 (Live Sessions
-   background ticking) and F21 (sleep trend average) remain to be checked. See
-   [Simple mode](features/simple-mode.md) for the v5 findings.
+     wholly daytime blocks with no learned schedule. A [split night replay](audits/measurement-review-2026-12-28.md#a-split-night-after-a-clock-change)
+     shows that a change of UTC offset can alter a stored step-day boundary. Keep explicit naps
+     separate. Compare original-zone evidence with offset changes in one zone, travel and edits
+     before changing the timing rules or writing historical data.
+2. **Remaining display coverage.** The [December review](BACKLOG.md#december-review-of-the-numbered-findings)
+   covers F1, F2, F3, F5, F6, F11, F13, F16, F21 and F23–F26. Check any remaining
+   isolated formatters against the tested helpers at the boundary where a raw value
+   enters the screen. Keep file and diagnostic representations stable.
+3. **F18 needs hardware evidence.** Check arrival times, a steady heart rate, one
+   gap and the actual buzzes together before changing coaching timing. Synthetic
+   cues establish what should happen for those arrivals only.
 4. **The Android twin of Simple mode** and `noop.simpleMode` in the `.noopbak` whitelist on both platforms
    (Simple mode is iOS-only today). Large; plan it in steps like v6.
-5. **The handbook's old history (owner's choice).** The pages on GitHub are clean since 27 Nov, but the `handbook`
-   branch's older commits still hold the personal details that were removed. The owner said yes, but the agent's
-   safety check refuses rewriting public history. The local branch `handbook-clean` holds the same files as one
-   clean commit (the full old history is in the private `backups/`). The owner can replace the branch himself in
-   Terminal: `cd ~/Developer/noop/handbook && git push --force-with-lease=handbook:$(git rev-parse origin/handbook)
-   origin handbook-clean:handbook && git reset --soft handbook-clean` (recreate `handbook-clean` from the current
-   tree first if the handbook changed since: `git branch -f handbook-clean $(git commit-tree HEAD^{tree} -m "…")`).
-   GitHub keeps unreachable old commits for a while; only GitHub support can purge them, on his request.
+5. **Historical handbook retention is a separate owner decision.** Earlier commits
+   predate the current privacy rules. The earlier clean-history proposal has not been
+   applied. Keep local archival copies private. A repository rename does not rewrite
+   old commits. Never publish the local backup or use an old snapshot over this tree.
 6. **Needs evidence first:** S13 (a nocturnal norm for resting heart rate and RMSSD by age, Backlog); W2 (the
    heart rate warning's on/off at the limit, only if it annoys in real use); Vitality's regularity input.
 
 ## Where everything is
 
-- **Repository:** [UtkuDenizAltiok/noop](https://github.com/UtkuDenizAltiok/noop). `main` = the product (13.0.0);
+- **Repository:** [UtkuDenizAltiok/noopU](https://github.com/UtkuDenizAltiok/noopU). `main` = the product (13.0.0);
   `handbook` = this handbook. History branches (kept): the 17 branches of the old pull requests to the original
   repository, `feat/simple-mode`, `feat/developer-loop`, `feat/high-hr-warning`, `feat/v6-step7-and-feedback`,
   `testing-stack`, `testing-build` and the tag `fork/ships-template` (the pipeline before 27 Nov). The original
-  repository is not a remote any more; GitHub still labels the repository "forked from ryanbr/noop", which is
-  harmless (only GitHub support can remove the label, on the owner's request).
-- **The release the owner installs from:** `https://github.com/UtkuDenizAltiok/noop/releases/tag/testing-latest`
-  (bundle `com.noopapp.noop`, "NOOP Staging"; five files: iPhone `.ipa`, Mac `.zip`, two Android `.apk`, the Lift
-  Log program template).
+  repository is absent from the remotes. GitHub still shows the original fork
+  relationship. Keep the original credits and historical records.
+- **Owner download** at [testing-latest](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest).
+  Keep `com.noopapp.noop` and its widget identity. The phone display name is noopU
+  starting at 449. Keep the five stable download filenames.
 - **Calibration update** builds on the November draft `e2552574`. The local branch `codex/step-calibration` is merged into `main` at the same commit.
 - **On the owner's Mac:** `~/Developer/noop/` holds `app/` (main), `handbook/` (this branch; linked as
   `app/dist`), `noop-private-utku/` (his private files, never published; its `README.md` lists them; reached as
-  `handbook/private`), `datasets/` (Sleep-Accel, BIDMC, selected AAUWSS 1.1 files and BIDSleep 1.0.1 labels). Build products and logs: `~/Library/Caches/noop-handbook/`.
+  `handbook/private`), `datasets/` (Sleep-Accel, BIDMC, selected AAUWSS 1.1 files, BIDSleep 1.0.1 labels, MMASH and public PhysioNet ECG annotations). Build products and logs: `~/Library/Caches/noop-handbook/`.
   The simulator is "iPhone 18 Pro". Toolchain: Xcode 27.2, XcodeGen, gh, Python 3.12.
 
 ## Next safe action
 
-From `app/` run `bash dist/tools/checkpoint.sh status --net`. Give any offered phone issue or
-developer export priority. Otherwise extend the [isolated step replay](tools/step-window/main.swift)
-to cover a device replacement with a manual scale followed by a learned scale and a late history fill.
-Reproduce the [existing control](audits/morning-evidence-2026-12-25.md#why-a-step-recalibration-cannot-safely-rewrite-every-old-day)
-with `bash dist/tools/night-lab/run.sh --demo --count 6`, then
-`bash dist/tools/step-window/run.sh` and `bash dist/tools/step-window/run.sh --preview --require-consistent`.
-The 448 replay still has three discrepancies on complete synthetic days, zero in the isolated
-known-scale control. The same retained ticks can require different corrections. Establish each
-day's original source, window, scale and completeness before considering a repair. Preserve history
-when any of those facts is missing. No automatic rescaling or phone step substitution.
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. Start with any
+new report from the owner. Without one, run
+`bash dist/tools/measurement-review/run.sh` and extend the
+[split-night replay](audits/measurement-review-2026-12-28.md#a-split-night-after-a-clock-change)
+to compare clock changes in a single named time zone with travel and a corrected
+sleep onset. Test an explicit nap and a change of wake date. Keep historical writes
+off until both platforms can identify the original interval without guessing.
+Use public or synthetic records. No follow-up or data request is scheduled.

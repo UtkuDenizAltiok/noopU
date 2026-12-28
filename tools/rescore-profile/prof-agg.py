@@ -27,7 +27,7 @@ for row in root.iter('row'):
     if not names: continue
     total += ms
     selfc[names[0]] += ms; bins[names[0][1]] += ms
-    for n in set(n for n in names if n[1] in ('NOOP', 'NOOP Staging', 'WhoopStore', 'StrandAnalytics', 'GRDB', 'libsqlite3.dylib')):
+    for n in set(n for n in names if n[1] in ('noopU', 'noopU.debug.dylib', 'NOOP', 'NOOP Staging', 'WhoopStore', 'StrandAnalytics', 'GRDB', 'libsqlite3.dylib')):
         incl[n] += ms
 print(f"samples in window: {total:.0f} ms")
 print("\n== self time by binary"); [print(f"{v:8.0f} ms  {k}") for k, v in bins.most_common(12)]

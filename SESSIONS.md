@@ -1,18 +1,20 @@
 # Sessions
 
-How a working session on NOOP starts, runs and ends, for any agent (Claude, ChatGPT/Codex, Gemini, another) or a
-person. A session recovers everything from this handbook, the repository and GitHub: never from an earlier
-conversation. The owner copies one of the prompts below into a new session.
+A new session can recover the project from the handbook, both working trees and
+GitHub. Start with the current release and verify what is already finished before
+repeating work. A previous chat is optional.
 
 ## Prompts (copy one)
 
-**Continue NOOP** (the usual one):
+**Continue noopU**
 
 ```text
-You are working on NOOP 13 in ~/Developer/noop (the app is in app/, the project handbook in handbook/). Read app/AGENTS.md, then handbook/AGENTS.md, handbook/STATE.md and handbook/RULES.md, and follow handbook/SESSIONS.md's start procedure. Then continue with the open work in STATE.md, in its order, one change at a time, each verified as handbook/WORKFLOW.md says, and publish each verified change on the shared GitHub release for Android, Mac and iPhone. Think as a fitness coach, exercise physiologist, doctor and software developer: nothing deleted, everything scientific and verified with evidence, nothing invented. My private files in ~/Developer/noop/noop-private-utku/ may be read and used to improve NOOP, but never published. When I report something from my phone, fix that first. Keep the handbook true and uploaded, hand over before your context is full, and explain everything to me in plain everyday words; I am not a programmer.
+You are working on noopU in ~/Developer/noop (the app is in app/, the project handbook in handbook/). Read app/AGENTS.md, then handbook/AGENTS.md, handbook/STATE.md and handbook/RULES.md, and follow handbook/SESSIONS.md's start procedure. Then continue with the open work in STATE.md, in its order, one change at a time, each verified as handbook/WORKFLOW.md says, and publish each verified change on the shared GitHub release for Android, Mac and iPhone. Think as a fitness coach, exercise physiologist, doctor and software developer: nothing deleted, everything scientific and verified with evidence, nothing invented. My private files in ~/Developer/noop/noop-private-utku/ may be read and used to improve NOOP, but never published. When I report something from my phone, fix that first. Keep the handbook true and uploaded, hand over before your context is full, and explain everything to me in plain everyday words; I am not a programmer.
 ```
 
-**After the two weeks of wear** (from about 11 Dec 2026, when the owner has new files):
+**Historical wear-period prompt**
+
+The first wear period has ended. Use the current State above this older plan. Open a new export only when offered.
 
 ```text
 You are working on NOOP 13 in ~/Developer/noop. Read app/AGENTS.md, then handbook/AGENTS.md, handbook/STATE.md and handbook/RULES.md, and follow handbook/SESSIONS.md's start procedure. I have worn my WHOOP 5.0 with NOOP for two weeks. My developer file (noop-lab-….zip) and my notes are in ~/Developer/noop/noop-private-utku/inbox/: read every file there first, my notes of 5 Dec too. Then do STATE.md's open work in its order: step counting as handbook/features/steps.md decides (daily steps stay strap-only; use my calibration windows from the developer file), then the 5 Dec findings (a night shown before its data had arrived; sleep and nap questions without exact minutes, as RULES.md decides). Read my files as handbook/features/lab.md says, check data health first, run the night lab, then answer the open data questions in handbook/BACKLOG.md ("With his file") and improve NOOP's measurements for my WHOOP 5.0 with evidence. Publish each verified change on the shared GitHub release for Android, Mac and iPhone. Think as a fitness coach, exercise physiologist, doctor and software developer: nothing deleted, everything scientific and verified with evidence, nothing invented. Keep my data private: use it, never publish it. Keep the handbook true and uploaded, hand over before your context is full, and explain everything to me in plain everyday words; I am not a programmer.
@@ -21,7 +23,7 @@ You are working on NOOP 13 in ~/Developer/noop. Read app/AGENTS.md, then handboo
 **Finish and hand over:**
 
 ```text
-Finish this NOOP session for a new session that has no memory of this one. Follow handbook/SESSIONS.md's end procedure: finish the change in hand and its checks, ship what is finished, save evidence, make handbook/STATE.md true with one exact next safe action, run the privacy check, upload the handbook, and tell me plainly what is saved, what remains and whether a new session is safe.
+Finish this noopU session for a new session that has no memory of this one. Follow handbook/SESSIONS.md's end procedure: finish the change in hand and its checks, ship what is finished, save evidence, make handbook/STATE.md true with one exact next safe action, run the privacy check, upload the handbook, and tell me plainly what is saved, what remains and whether a new session is safe.
 ```
 
 ## Start procedure
@@ -37,6 +39,26 @@ Finish this NOOP session for a new session that has no memory of this one. Follo
    [developer loop](features/lab.md) first. A database by itself lacks the Simple screen conclusions.
 5. Then work. Journal long or public actions before doing them with `bash dist/tools/checkpoint.sh event "…"`;
    save milestones with `checkpoint.sh save "…"`.
+
+## After an interruption
+
+1. Run `bash dist/tools/checkpoint.sh brief` for the local summary and
+   `bash dist/tools/checkpoint.sh status --net` for current GitHub evidence. These
+   can include private paths. Keep raw output off GitHub.
+2. Compare working files, staged changes, saved commits and the remote with
+   `git status --short --branch`, `git diff --stat`, `git diff --cached --stat` and
+   `git log -5 --oneline --decorate`. Repeat with `git -C dist` for the handbook.
+   Preserve work that survived. Inspect any running verification before starting
+   another build. Confirm the result in the verification log.
+3. For a release in progress, check the [runs](https://github.com/UtkuDenizAltiok/noopU/actions)
+   for the exact main commit. Check the five files, tag, release target, published
+   notes and AltStore listing. The two feed sizes can be finalized after packaging.
+   The executable source in the notes can precede the release target by changes to the
+   feed, instructions or publishing tools. Follow the [publication checks](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone).
+   Resume the earliest unfinished step. Never dispatch twice to discover what happened.
+4. Correct [State](STATE.md) and save a checkpoint before the next long step. Look for
+   logs under `~/Library/Caches/noop-handbook/`. Keep personal exports and recovery
+   copies private.
 
 ## End procedure
 
@@ -57,7 +79,7 @@ Full Xcode with its first launch done and an iOS Simulator runtime; Homebrew `xc
 
 ```bash
 mkdir -p ~/Developer/noop && cd ~/Developer/noop
-git clone https://github.com/UtkuDenizAltiok/noop.git app
+git clone https://github.com/UtkuDenizAltiok/noopU.git app
 git -C app worktree add ../handbook handbook
 ln -s ../handbook app/dist
 mkdir -p noop-private-utku/inbox && ln -s ../noop-private-utku handbook/private

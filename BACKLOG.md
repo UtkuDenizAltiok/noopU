@@ -1,9 +1,29 @@
-# Backlog — making NOOP the best app for WHOOP straps
+# noopU backlog
 
-Ordered by value to Utku (a WHOOP 5.0 on an iPhone) and to every user. **A list is a poor predictor** (`RULES.md` 12):
-real days and strap logs found every bug that mattered, so each item is checked against the code and upstream before
-work starts, and the measurement comes first. Each item becomes ONE small PR. Lower usage means the same work done
-cheaper, never less work (`RULES.md`, 28 Sep).
+Give an issue the owner reports priority. Reproduce it on the current source, measure
+before and after, and check [State](STATE.md) before starting older work. Keep the
+historical findings as evidence. Work on this project independently.
+
+## December review of the numbered findings
+
+- **F1, F2, F13.** [Dated readiness](audits/dated-readiness-2026-12-27.md)
+  and the current carry tests cover an absent night, a previous score and its date.
+  A fresh or corrected series can arrive without changing the number of dated rows.
+  Retest source changes and early wakes when touching a related screen.
+- **F3, F5, F6, F16.** Charge attribution now requires a local replay. The light Rest
+  ring, small captions and Stress chips were checked on simulated screens. The wrist
+  alert description identifies separately controlled alarms, warnings and coaching.
+  Watch for long translations and larger accessibility sizes on actual devices.
+- **F11.** The main reading paths use shared rounding helpers. The [independent
+  checks](audits/measurement-review-2026-12-28.md) cover signed values, units and ties.
+  Audit a remaining format at its input before changing it. Several sites format an
+  already rounded value. Keep diagnostic, machine and export formats stable.
+- **F21, F23–F26.** The duration average, training comparison, missing previous week,
+  workout dates and Effort wording are covered. Weekly Rest consumes the same resolved
+  series as the chart, including imported scores and corrected dates.
+- **F18 stays open.** Software replay can distinguish delayed cues. A change to live
+  haptics needs actual arrival timestamps, a steady section and a gap on a worn strap.
+  Do not alter cadence solely from synthetic replay.
 
 ## Simple mode and the developer loop
 
@@ -65,7 +85,9 @@ The known-truth tests:
 
 The datasets:
 - sleep-accel, on disk;
-- MMASH, open, 23 MB: chest-strap beats and actigraphy sleep, 22 healthy men;
+- The [MMASH timing study](audits/beat-timing-2026-12-28.md#whole-sessions-from-a-chest-strap)
+  used the open 1.0.0 ZIP. Fifteen of 22 files provided a usable sleep interval and HRV
+  baseline. No additional device or personal data was required.
 - DREAMT, free, but a PhysioNet account and the data use agreement are needed: wrist PPG beats beside ECG,
   breathing belts, SpO₂ and PSG stages, 100 sleep-clinic patients.
 
@@ -121,7 +143,11 @@ read 30 Nov). The lab now carries the published definitions as `last5SWS`.
      with WHOOP's export CSV only. It needs an oximeter-file input: a small addition, made once the device's
      file format is known.
 5. **Beat cleaning:** the Malik 20 % rule stands in for Lipponen–Tarvainen 2019 (`HRVAnalyzer.swift`'s own note).
-   Compare the two only on chest-strap nights; synthetic artefacts cannot rank them.
+   The [beat timing study](audits/beat-timing-2026-12-28.md) reproduced sensitivity to small
+   displacements even when the cleaner kept every interval. A high share of variation from three
+   differences missed repeated errors. Keep both observations in the lab. An independent,
+   time-aligned reference for a wearable signal is needed to compare cleaners. Synthetic
+   displacement and unpaired chest-strap nights cannot rank them. No new hardware request.
 
 ## Priority — 9 Oct 2026
 
@@ -221,14 +247,8 @@ D. **A night's start moved 20 h later** (29–30 Sep log): a pass late in the ev
 
 ## Next candidates
 
-- **Full view, wrong or doubled claims found 6 Nov (upstream, both platforms where the code exists):** (1) the
-  readiness `.insufficient` summary says "Still learning your baseline" whenever today's row is missing, i.e.
-  every morning before the night syncs, for anyone with history; (2) the carried-score caption says "Last
-  night" for a score up to two days old; (3) Health's "Recovery contributors" repeat the Charge drivers with a
-  different (simple-average) baseline and a "14 days" footnote that contradicts the 4-night seed. Simple mode
-  already avoids all three. Tracked as F1–F3 in [Simple mode → Design v5](features/simple-mode.md).
-- **One-decimal figures formatted through Foundation's locale formatter** can differ from Android at a tie and
-  print "-+0.0" (finding 16). Skin temperature fixed; audit the others with a twin oracle before claiming.
+See the [December review](#december-review-of-the-numbered-findings) for the current
+state of the original full-view and one-decimal findings.
 
 **REA feasibility and voluntary community help (latest scope, 10 Oct).**
 [Assessment and published questions](audits/rea-whoop-2026-10-09/README.md) cover syncing, sleep/workouts,

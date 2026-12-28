@@ -1,15 +1,16 @@
-"""Verify the iPhone-only update on the shared GitHub release. Read-only, from the app checkout."""
+"""Check the iPhone package against its build source and the published main revision. Read-only."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import plistlib
+import runpy
 import subprocess
 import tempfile
 import zipfile
 
 
-REPO = "UtkuDenizAltiok/noop"
+REPO = "UtkuDenizAltiok/noopU"
 TAG = "testing-latest"
 
 
@@ -24,10 +25,15 @@ def api(resource):
 
 def check(source, package, build, key):
     commit = subprocess.check_output(["git", "rev-parse", "--verify", f"{source}^{{commit}}"], text=True).strip()
-    require(api("commits/main")["sha"] == commit, "GitHub main differs from expected source")
+    shared = runpy.run_path(str(Path(__file__).with_name("public-release.py")))
+    target = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    require(api("commits/main")["sha"] == target and api(f"git/ref/tags/{TAG}")["object"]["sha"] == target,
+            "Verify the current main checkout and rolling tag")
     release = api(f"releases/tags/{TAG}")
+    require(release["target_commitish"] == target and release["prerelease"], "Incorrect testing release target")
+    require(shared["build_source"](release["body"], target) == commit, "Wrong iPhone source")
     assets = [a for a in release["assets"] if a["state"] == "uploaded"]
-    require(not release["draft"] and len(assets) == 5, "Expected a public release with five uploads")
+    require(not release["draft"] and len(assets) == len(release["assets"]) == 5, "Expected a public release with five uploads")
     phone = [a for a in assets if a["name"].endswith(".ipa")]
     require(len(phone) == 1, "Expected one iPhone package")
     digest = hashlib.sha256(package.read_bytes()).hexdigest()
@@ -42,8 +48,9 @@ def check(source, package, build, key):
                         "--proto", "=https", "--max-time", "180", "--output", download, url], check=True)
         require(hashlib.sha256(download.read_bytes()).hexdigest() == digest, "Public download differs")
         with zipfile.ZipFile(download) as ipa:
-            root = "Payload/NOOP.app/"
+            root = "Payload/noopU.app/"
             require(ipa.testzip() is None, "Damaged IPA")
+            shared["check_builder_paths"](ipa)
             require(not any(n.startswith(root + "Watch/") for n in ipa.namelist()), "Watch app still embedded")
             for folder, suffix in (("", ""), ("PlugIns/NOOPWidgets.appex/", ".widgets")):
                 info = plistlib.loads(ipa.read(root + folder + "Info.plist"))
