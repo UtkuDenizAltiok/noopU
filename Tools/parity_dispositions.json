@@ -53,15 +53,6 @@
       "twin_path": "Strand/Data/DayCycleIntelligenceIntegration.swift"
     },
     {
-      "type": "out_of_scope_twin",
-      "kind": "add-unpaired-function",
-      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/WhoopRepository.kt::hrUnionFingerprint/3#1",
-      "identity_sha256": "c6879bd0c72d81c059254b85d6826258e1cf3cd97bf81e26bf013559678f415b",
-      "platform": "kotlin",
-      "rationale": "Swift Repository.hrFingerprintUnion computes the same repository witness role, but the implementations encode the facts differently and have no byte-identity contract.",
-      "twin_path": "Strand/Data/Repository.swift"
-    },
-    {
       "type": "platform_specific",
       "kind": "add-unpaired-property",
       "identity": "kotlin\u0000android/app/src/main/java/com/noop/analytics/AnalyticsModels.kt::cacheKey@property#1",
@@ -204,15 +195,6 @@
       "identity_sha256": "c81cc7100101d3ac1d81e244330c66815450899d6194627ad8f0cbfeb48dee5f",
       "platform": "swift",
       "rationale": "Consumed only by the Apple OuraLiveSource screen-off live-HR suspend (Experimental \"All-day heart rate & HRV\"), to stand the daytime-HR hold down for the learned night instead of for every screen-off. Android's OuraLiveSource.kt has no screen-off suspend (#1546), so there is nothing for a Kotlin twin to gate; per review, Android stays without it until that suspend exists, at which point this becomes a twin."
-    },
-    {
-      "type": "out_of_scope_twin",
-      "kind": "add-unpaired-function",
-      "identity": "kotlin\u0000android/app/src/main/java/com/noop/analytics/IntelligenceEngine.kt::analyzeRecent/27#1",
-      "identity_sha256": "3280203fe24402b51232335222f1d77bae103a6528be46084bf03b20f28f0213",
-      "platform": "kotlin",
-      "rationale": "The added preserveUnscoredHistory argument matches the role of analyzeRecent in the excluded Swift app layer. This records the new Kotlin orchestration signature, not a byte-identity claim.",
-      "twin_path": "Strand/Data/IntelligenceEngine.swift"
     },
     {
       "type": "out_of_scope_twin",
@@ -496,6 +478,24 @@
       "identity_sha256": "7a1ca9daea06b757701e7c28852da964cb89493099fb891d15f614a788a64fb0",
       "platform": "kotlin",
       "rationale": "Cancels the old Room subscription with flatMapLatest and carries the device ID through Kotlin Flow errors and duplicate suppression. Apple uses main-actor repository refreshes without a Flow subscription."
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/WhoopRepository.kt::resolvedRows/4#1",
+      "identity_sha256": "900b3a11aa6f6b7425ba59f0bfb0f90a1dd7f8d0afb8aea693339f1319dc9820",
+      "platform": "kotlin",
+      "rationale": "Repository.resolvedRows in the Swift app combines stored metric rows and the next-day buffered daily fallback. The Kotlin method now also accepts the rows already emitted by Room so it can resolve the same window without a second query.",
+      "twin_path": "Strand/Data/Repository.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/WhoopRepository.kt::resolvedRestFlow/3#1",
+      "identity_sha256": "c838f98b285c2102d8f8adf02f155f6f79227e7a180675c5d668e4e76ec91cbf",
+      "platform": "kotlin",
+      "rationale": "The Swift app reads the same ordered Rest history with Repository.exploreSeries and displayRestHistory. WeeklyDigestSource.resolvedRest reloads it on repository refresh. The Android adapter observes Room updates to sleep_performance through the same date and score checks.",
+      "twin_path": "Strand/Data/Repository.swift"
     }
   ]
 }
