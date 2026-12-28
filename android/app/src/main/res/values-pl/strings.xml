@@ -2950,4 +2950,5 @@
     <string name="morning_stress_empty">Porównanie poranne wymaga zmienności wcześniejszych odczytów tętna spoczynkowego lub HRV. Zsynchronizuj po kolejnej nocy.</string>
     <string name="morning_stress_method">Oszacowanie wykorzystuje tętno spoczynkowe lub zmienność rytmu serca (HRV), albo oba parametry. Każdy z nich jest porównywany z maksymalnie 30 wcześniejszymi zapisami dziennymi. Wykres używa tego samego odniesienia i zachowuje zapisane wyniki.</string>
     <string name="morning_stress_recent">a ostatnie odczyty</string>
+    <string name="l10n_app_changelog_calculating_heart_rate_variability_takes_less_f2dfcdac">Obliczanie zmienności rytmu serca wymaga mniej zasobów. Zasady filtrowania pozostają bez zmian.</string>
 </resources>

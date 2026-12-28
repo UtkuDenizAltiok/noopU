@@ -1,5 +1,9 @@
-**NOOP 13 is now noopU.** Steps catch up when older data arrives, weekly Rest matches the chart, and morning Stress waits for enough information. Older builds can miss this update. Keep your app installed and use the same Apple ID or Android variant.
+**noopU now calculates heart rate variability more efficiently.** On iPhone and Mac you can compare morning scores with your answers and share a small summary without your backup. Keep the existing app installed when you update.
 
+- The same heartbeat filter runs on Apple and Android. This update keeps its thresholds and the gaps between readings.
+- Apple morning check-ins use the latest completed night alongside imported sleep. When a sync is still running, the answer is kept separately from scores.
+- Under Morning check-in in the Test Centre, you can share comparison totals without dates, individual readings or answers. The full developer file is still a separate option.
+- On iPhone, overlapping periods no longer count as separate evidence in step calibration.
 - Steps and Effort refresh when earlier movement or heart data arrives. Live workouts update the running score as each reading arrives.
 - Tap Charge to see that night’s readings. Only a matching score calculated by noopU gets a point breakdown.
 - Health and Sleep skip future readings. Unverified oxygen estimates stay out of range checks. Personal Stress updates after a history import.

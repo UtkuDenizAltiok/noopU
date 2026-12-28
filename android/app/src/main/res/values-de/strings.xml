@@ -2948,4 +2948,5 @@
     <string name="morning_stress_empty">Für den Morgenvergleich müssen frühere Ruhepuls- oder HRV-Werte etwas schwanken. Synchronisiere nach einer weiteren Nacht.</string>
     <string name="morning_stress_method">Die Schätzung nutzt Ruhepuls, Herzfrequenzvariabilität (HRV) oder beides. Jeder Wert wird mit bis zu 30 früheren Tageseinträgen verglichen. Im Diagramm nutzen die Schätzungen denselben Vergleich. Gespeicherte Werte bleiben erhalten.</string>
     <string name="morning_stress_recent">vs. letzte Werte</string>
+    <string name="l10n_app_changelog_calculating_heart_rate_variability_takes_less_f2dfcdac">Die Berechnung der Herzfrequenzvariabilität benötigt weniger Rechenleistung. Die Filterregeln bleiben gleich.</string>
 </resources>

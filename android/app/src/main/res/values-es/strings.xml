@@ -2934,4 +2934,5 @@
     <string name="morning_stress_empty">Para comparar por la mañana hacen falta variaciones en el pulso en reposo o la VFC de noches anteriores. Sincroniza tras otra noche.</string>
     <string name="morning_stress_method">La estimación usa el pulso en reposo, la variabilidad de la frecuencia cardíaca (VFC) o ambos. Cada uno se compara con hasta 30 registros diarios anteriores. El gráfico mantiene esa referencia para sus estimaciones y conserva las puntuaciones guardadas.</string>
     <string name="morning_stress_recent">vs. valores recientes</string>
+    <string name="l10n_app_changelog_calculating_heart_rate_variability_takes_less_f2dfcdac">El cálculo de la variabilidad de la frecuencia cardíaca requiere menos procesamiento. Las reglas de filtrado no cambian.</string>
 </resources>

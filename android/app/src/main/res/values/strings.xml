@@ -2964,4 +2964,5 @@
     <string name="morning_stress_empty">A morning comparison needs some variation in earlier resting heart rate or HRV readings. Sync after another night.</string>
     <string name="morning_stress_method">The estimate uses resting heart rate or heart-rate variability (HRV), or both. Each needs a comparison with up to 30 earlier daily records. The chart uses this same reference for its estimates and keeps saved scores as recorded.</string>
     <string name="morning_stress_recent">vs recent readings</string>
+    <string name="l10n_app_changelog_calculating_heart_rate_variability_takes_less_f2dfcdac">Calculating heart rate variability takes less work. The filtering rules are unchanged.</string>
 </resources>

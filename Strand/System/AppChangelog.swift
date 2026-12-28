@@ -24,6 +24,7 @@ enum AppChangelog {
             title: String(localized: "Meet noopU"),
             date: String(localized: "December 2026"),
             items: [
+                String(localized: "Calculating heart rate variability takes less work. The filtering rules are unchanged."),
                 String(localized: "NOOP 13 is now noopU. Update over the existing app to keep your history, settings and Lift Log."),
                 String(localized: "Tap Charge to see that night’s readings. Point changes appear only when noopU can reproduce a score it calculated."),
                 String(localized: "Steps and Effort can now update when earlier movement or heart readings arrive late."),

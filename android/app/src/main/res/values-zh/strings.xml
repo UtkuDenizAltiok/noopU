@@ -2904,4 +2904,5 @@
     <string name="morning_stress_empty">早晨对比需要之前的静息心率或心率变异性读数有一定变化。再佩戴一晚后同步。</string>
     <string name="morning_stress_method">估算采用静息心率、心率变异性 (HRV) 或两者。每项读数最多与之前的 30 条每日记录比较。图表使用同一参考值进行估算，并保留已保存的分数。</string>
     <string name="morning_stress_recent">与近期读数相比</string>
+    <string name="l10n_app_changelog_calculating_heart_rate_variability_takes_less_f2dfcdac">计算心率变异性所需的运算量更少，过滤规则保持不变。</string>
 </resources>

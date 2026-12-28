@@ -42,6 +42,7 @@ object AppChangelog {
             title = uiString(R.string.l10n_app_changelog_meet_noopu_e2f23c6a),
             date = uiString(R.string.l10n_app_changelog_december_2026_df4f424a),
             items = listOf(
+                uiString(R.string.l10n_app_changelog_calculating_heart_rate_variability_takes_less_f2dfcdac),
                 uiString(R.string.l10n_app_changelog_noop_13_is_now_noopu_update_c682e3a7),
                 uiString(R.string.l10n_app_changelog_tap_charge_to_see_that_night_682ac45f),
                 uiString(R.string.l10n_app_changelog_steps_and_effort_can_now_update_bc81a2e0),

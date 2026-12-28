@@ -2902,4 +2902,5 @@
     <string name="morning_stress_empty">Il confronto del mattino richiede variazioni nei valori precedenti della frequenza a riposo o della HRV. Sincronizza dopo un’altra notte.</string>
     <string name="morning_stress_method">La stima usa la frequenza a riposo, la variabilità della frequenza cardiaca (HRV) o entrambe. Ogni valore viene confrontato con un massimo di 30 giorni registrati in precedenza. Il grafico usa lo stesso riferimento e conserva i punteggi salvati.</string>
     <string name="morning_stress_recent">vs dati recenti</string>
+    <string name="l10n_app_changelog_calculating_heart_rate_variability_takes_less_f2dfcdac">Il calcolo della variabilità della frequenza cardiaca richiede meno risorse. Le regole di filtraggio restano invariate.</string>
 </resources>

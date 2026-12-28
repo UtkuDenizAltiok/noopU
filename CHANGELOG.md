@@ -4,8 +4,11 @@
 
 ## 13.0.0 · Meet noopU
 
-**December 2026 · iPhone 449 · macOS 205 · Android 564**
+**December 2026 · iPhone 450 · macOS 206 · Android 565**
 
+- Calculating heart rate variability takes less work. The filtering rules are unchanged.
+- On iPhone and Mac, see how often scores and morning answers are available together. Share just the totals and comparison errors from the Test Centre.
+- Morning check-ins use the latest finished night even if you imported older sleep. A sync in progress leaves the scores blank. iPhone step calibration skips overlapping samples.
 - NOOP 13 is now noopU. Update over the existing app to keep your history, settings and Lift Log.
 - Tap Charge to see that night’s readings. Point changes appear only when noopU can reproduce a score it calculated.
 - Steps and Effort can now update when earlier movement or heart readings arrive late.
