@@ -60,11 +60,11 @@
       "versions": [
         {
           "version": "13.0.0",
-          "buildVersion": "453",
+          "buildVersion": "454",
           "date": "2026-12-29",
-          "localizedDescription": "noopU 13.0.0 (453). The full private report includes available app performance history, phone conditions and instructions for your AI reviewer. Open the app once after updating.",
+          "localizedDescription": "noopU 13.0.0 (454). The full private report lists the data in the backup, explains timestamps and links to its source code. Open the app once after updating.",
           "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 25968350,
+          "size": 25600621,
           "minOSVersion": "17.0"
         }
       ],
@@ -85,11 +85,11 @@
         }
       },
       "version": "13.0.0",
-      "buildVersion": "453",
+      "buildVersion": "454",
       "versionDate": "2026-12-29",
-      "versionDescription": "noopU 13.0.0 (453). The full private report includes available app performance history, phone conditions and instructions for your AI reviewer. Open the app once after updating.",
+      "versionDescription": "noopU 13.0.0 (454). The full private report lists the data in the backup, explains timestamps and links to its source code. Open the app once after updating.",
       "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 25968350,
+      "size": 25600621,
       "minOSVersion": "17.0"
     }
   ],
