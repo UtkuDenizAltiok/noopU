@@ -4294,6 +4294,59 @@ private fun dashboardCardTint(card: DashboardCard): Color = when (card) {
  *   Stress = stress/3 · Fitness age = 0.5 (fixed) · Vitality = vitality/100 · HRV = avgHrv/120 ·
  *   Resting HR = restingHr/100 · Respiratory = respRate/24 · Steps = steps/10000 · Sleep = totalSleepMin/480 ·
  *   Coupled = 0.6 (fixed) · Blood oxygen / Skin temp / Calories / Hydration = null (empty, not half-full).
+ * The three overnight vitals (HRV / Resting HR / Respiratory) read PER-FIELD today-first with the
+ * recovery-INDEPENDENT [vitalsDay] carry, matching the row VALUE, so the ring fill and the number agree
+ * (and a recovery-nulled night keeps its OWN preserved vitals). Sleep keeps the recovery-gated
+ * `carriedDay ?: day` carry.
+ */
+private fun dashboardCardFraction(
+    card: DashboardCard,
+    stepsAverage30: Double?,
+    day: DailyMetric?,
+    carriedDay: DailyMetric?,
+    vitalsDay: DailyMetric?,
+    respDay: DailyMetric?,
+    stress: Double?,
+    fitnessAge: Double?,
+    vo2max: Double?,
+    vitality: Double?,
+    importedStepsForDay: Int?,
+    estimatedStepsForDay: Int?,
+): Double? {
+    fun over(v: Double?, ceiling: Double): Double? = v?.let { (it / ceiling).coerceIn(0.0, 1.0) }
+    val vd = carriedDay ?: day
+    return when (card) {
+        DashboardCard.STRESS -> over(stress, 3.0)
+        DashboardCard.FITNESS_AGE -> if (fitnessAge != null) 0.5 else null
+        DashboardCard.VO2MAX -> if (vo2max != null) 0.5 else null
+        DashboardCard.VITALITY -> over(vitality, 100.0)
+        DashboardCard.HRV -> over(day?.avgHrv ?: vitalsDay?.avgHrv, 120.0)
+        DashboardCard.RESTING_HR -> over((day?.restingHr ?: vitalsDay?.restingHr)?.toDouble(), 100.0)
+        // PER-FIELD carry: today → the STALENESS-BOUNDED prior night (`respDay` = lastRespRow). The
+        // unbounded `vitalsDay?.respRateBpm` is dropped on purpose — it picks the newest row with ANY
+        // vital regardless of age and printed one CSV import's 15.6 as today's rate for a fortnight
+        // (#1331). Byte-twin of the Swift `lastRespDay` card.
+        DashboardCard.RESPIRATORY -> over(day?.respRateBpm ?: respDay?.respRateBpm, 24.0)
+        DashboardCard.STEPS -> {
+            val steps = (day?.steps ?: importedStepsForDay ?: estimatedStepsForDay)?.toDouble()
+            over(steps, 10000.0)
+        }
+        DashboardCard.SLEEP -> over(vd?.totalSleepMin, 480.0)
+        DashboardCard.STEPS_AVERAGE_30 -> over(stepsAverage30, 10000.0)
+        DashboardCard.COUPLED -> 0.6
+        DashboardCard.COACH -> 0.5
+        // Not wired to a real read yet — an EMPTY ring (not half-full) so it doesn't imply a reading.
+        DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP, DashboardCard.CALORIES,
+        DashboardCard.HYDRATION -> null
+    }
+}
+
+/**
+ * Resolve a dashboard card's CURRENT display value from the values Today already loads, with its unit
+ * suffix appended. Returns a dash when the value isn't available yet, never a fabricated number. Reuses
+ * the SAME reads the rest of Today uses (displayMetric vitals, the pinned Stress / Fitness age / Vitality,
+ * steps, calories, sleep duration). Mirrors iOS dashboardValue.
+ *
  * Each overnight vital uses today's reading first and its own field-specific history as a fallback.
  * SpO₂ / Skin Temp / Sleep keep the recovery-gated `carriedDay ?: day` carry. Steps / Calories stay on
  * today's own row (they accrue through the day, never a carry). Stress / Fitness age / Vitality come from
