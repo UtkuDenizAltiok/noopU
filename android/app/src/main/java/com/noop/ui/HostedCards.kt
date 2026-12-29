@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.StackedBarChart
 import androidx.compose.material.icons.filled.Timeline
@@ -77,7 +77,7 @@ enum class HostedCard(
      *  card hosted from a tab other than Sleep, so [localizedOrigin] gains a branch for it. Read-only,
      *  like the hosted Stages card: the Stress tab keeps the interactive timeline with its scrubbing and
      *  tooltips, and the Today host mirrors only the display. */
-    STRESS_TODAY("stress.today", "Stress through the day", "Stress", Icons.Filled.ShowChart),
+    STRESS_TODAY("stress.today", "Stress through the day", "Stress", Icons.AutoMirrored.Filled.ShowChart),
     /** Trends tab · "HRV" — the trailing-month HRV trend (#today-hosted-cards). The first of the
      *  Trends-origin cards, all three of which render the SAME `MetricTrendCard` the Trends tab draws,
      *  parameterised by which `DailyMetric` field they read. */

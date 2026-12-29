@@ -530,7 +530,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     // startup, then stable.
     var barHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val barHeight = with(density) { barHeightPx.toDp() }
     // #1839: auto-hide. ONE NestedScrollConnection on the shell means every screen gets the behaviour with
     // no per-screen wiring — scrollable children dispatch their deltas up to it. onPreScroll only flips a
     // Boolean, and only on a movement past the threshold, so a fingertip tremor cannot flicker the bar.

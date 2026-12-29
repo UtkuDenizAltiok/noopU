@@ -1,5 +1,6 @@
 **Clearer VoiceOver labels and more reliable imports on iPhone and Mac.** Install over your existing app. The private report is available in the Test Centre.
 
+- On Android, the scanning and stress chart icons follow right-to-left layouts. Coach replies use the current vibration service when available.
 - VoiceOver reads translated labels on Today and hydration. A failed daily total during workout import now surfaces an error.
 - Apple builds update the database and archive libraries. Existing scoring and Bluetooth timing stay the same.
 - Exporting Dancing workouts to Apple Health uses Cardio Dance. Older Dance entries still import.

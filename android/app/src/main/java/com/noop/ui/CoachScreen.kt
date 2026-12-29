@@ -298,16 +298,14 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
     var wasSending by remember { mutableStateOf(false) }
     LaunchedEffect(sending) {
         if (wasSending && !sending && messages.isNotEmpty()) {
-            val vibrator = context.getSystemService(android.content.Context.VIBRATOR_SERVICE)
-                as android.os.Vibrator
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                vibrator.vibrate(
-                    android.os.VibrationEffect.createOneShot(50, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
-                )
+            val vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                context.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
             } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(50)
+                context.getSystemService(android.os.Vibrator::class.java)
             }
+            vibrator?.vibrate(
+                android.os.VibrationEffect.createOneShot(50, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+            )
         }
         wasSending = sending
     }

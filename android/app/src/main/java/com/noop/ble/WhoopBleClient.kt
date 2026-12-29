@@ -5493,7 +5493,7 @@ class WhoopBleClient(
         // only on that frame, so the old flat cap kept seconds 1 to 12 and discarded the one frame that
         // carried the answer; and the variability field reads 0xffff for several seconds after it, so
         // stopping on the frame would pin the unset value as the reading's own.
-        var grace: Int? = null
+        val grace: Int?
         val keep = synchronized(ecgProbeLock) {
             ecgProbePacketsSeen += 1
             grace = Whoop5EcgProbe.terminalGraceSeconds(packet.isTerminal, ecgProbeTerminalExtended)
@@ -10840,7 +10840,6 @@ class WhoopBleClient(
             val source = when (family) {
                 DeviceFamily.WHOOP5 -> com.noop.protocol.RrSourceChannel.WHOOP5_STANDARD
                 DeviceFamily.WHOOP4 -> com.noop.protocol.RrSourceChannel.WHOOP4_STANDARD
-                else -> null
             }
             for (r in rr) if (r in 250..3000) stdRr.add(RrRow(ts, r, source))
             stdContact.add(StandardHrMapping.contactEvent(ts, contact))

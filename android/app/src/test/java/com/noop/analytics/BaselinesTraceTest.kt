@@ -25,7 +25,7 @@ class BaselinesTraceTest {
         for (v in nights) {
             traced = BaselinesTrace.updateTrace(traced, v, hrv, "hrv").state
             real = Baselines.update(real, v, hrv)
-            assertEquals("baseline diverged after $v", real!!.baseline, traced!!.baseline, 0.0)
+            assertEquals("baseline diverged after $v", real.baseline, traced.baseline, 0.0)
             assertEquals("spread diverged after $v", real.spread, traced.spread, 0.0)
             assertEquals("nValid diverged after $v", real.nValid, traced.nValid)
             assertEquals("status diverged after $v", real.status, traced.status)

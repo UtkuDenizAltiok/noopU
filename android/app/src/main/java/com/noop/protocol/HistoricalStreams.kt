@@ -1086,7 +1086,7 @@ fun extractHistoricalStreams(
                         // v26 branch drops one. `strapSeconds` is read as the unix slot every 5/MG
                         // historical layout uses; the gate is what checks that reading per record.
                         val ecgTs = rec?.let { correctedWall(it.strapSeconds) }
-                        if (rec != null && inner != null && ecgTs != null) {
+                        if (rec != null && ecgTs != null) {
                             ecgWaveform.add(
                                 EcgWaveformRow(
                                     ts = ecgTs,

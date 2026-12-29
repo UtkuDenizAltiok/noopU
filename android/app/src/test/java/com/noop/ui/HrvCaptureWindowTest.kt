@@ -17,6 +17,7 @@ import org.junit.Test
  * and the beat-time-vs-wall-clock gate. Mirrors the Swift HRVSnapshotView / HRVAnalyzer twins
  * case-for-case.
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class HrvCaptureWindowTest {
 
     // ── Deadline math: a late tick jumps, never stretches ────────────────────

@@ -7,7 +7,7 @@ import org.junit.Test
 
 class StressRawReadScopeTest {
     private fun source(): String {
-        var dir: File? = File(System.getProperty("user.dir"))
+        var dir: File? = File(requireNotNull(System.getProperty("user.dir")))
         repeat(5) {
             val current = dir ?: return@repeat
             val candidate = File(current, "app/src/main/java/com/noop/ui/StressScreen.kt")

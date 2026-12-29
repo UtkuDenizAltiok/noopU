@@ -4,8 +4,9 @@
 
 ## 13.0.0 · Meet noopU
 
-**December 2026 · iPhone 452 · macOS 209 · Android 565**
+**December 2026 · iPhone 452 · macOS 209 · Android 566**
 
+- On Android, the scanning and stress chart icons follow right-to-left layouts. Coach replies use the current vibration service when available.
 - VoiceOver reads translated labels for Today and hydration. Workout file imports report a failed daily total instead of showing success. Apple Health receives Dancing workouts as Cardio Dance and still reads older Dance entries.
 - Apple builds use updated database and ZIP libraries. Generated signals check beat timing and recovery on both platforms. The scoring rules and Bluetooth timing are unchanged.
 
