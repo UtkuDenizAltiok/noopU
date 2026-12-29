@@ -7,7 +7,6 @@
   <a href="docs/INSTALL.md">Install or update</a> ·
   <a href="docs/HARDWARE.md">Check your strap</a> ·
   <a href="docs/READINGS.md">Understand your scores</a> ·
-  <a href="https://github.com/UtkuDenizAltiok/noopU/blob/handbook/examples/README.md">Sample report</a> ·
   <a href="SUPPORT.md">Get help</a>
 </p>
 

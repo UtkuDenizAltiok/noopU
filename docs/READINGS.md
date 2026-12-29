@@ -121,7 +121,7 @@ After a check-in in this build, **Share check-in summary** opens the share or sa
 
 ### Full private report
 
-[Explore the public sample report](https://github.com/UtkuDenizAltiok/noopU/blob/handbook/examples/README.md) without uploading a file. It uses two generated exports to show which mornings are new, how missing scores are handled and how the app checks its comparisons. See the [review method and tools](https://github.com/UtkuDenizAltiok/noopU/blob/handbook/features/lab.md#full-private-review-on-the-mac) or the [engineering audit](https://github.com/UtkuDenizAltiok/noopU/blob/handbook/audits/full-review-2026-12-29.md).
+This ZIP gives a reviewer or an AI assistant the evidence to reproduce problems and test improvements. The [AI review guide](https://github.com/UtkuDenizAltiok/noopU/blob/handbook/features/ai-review.md) explains how to use the original readings, diary, saved scores and transfer diagnostics together. The reviewer runs the checks. You do not need to prepare a summary.
 
 For a detailed review, let the strap finish syncing, then choose **Create full report** at the top of the Test Centre. You can do this even before your first check-in. Use the share panel to AirDrop the ZIP to your own Mac, or save it somewhere private. Nothing is sent automatically.
 
