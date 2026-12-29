@@ -3,44 +3,22 @@ package com.noop.analytics.agreement
 import com.noop.analytics.HrvAnalyzer
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 import java.util.Random
 import kotlin.math.abs
 
 /**
- * M3 (R-R optimization): optical-artifact robustness of gap-aware RMSSD, quantified on REAL gold R-R.
- *
- * Takes clean GOLD beat-to-beat windows (AAUWSS PSG 200 Hz ECG, GalaxyPPG Polar H10 belt) whose true
- * RMSSD is known, injects optical-style artifacts (out-of-range / ectopic beats the cleaner removes,
- * splicing their neighbours -- the exact structure wrist PPG produces), and measures how close each
- * estimator lands to the gold truth:
- *   plain    = rmssdRaw(cleanRR(degraded))          splices across every removed beat -> inflates
- *   gap-aware= analyzeRaw(degraded).rmssd           skips the splice -> tracks gold
- *
- * Asserts, across all gold windows and a sweep of artifact densities, that gap-aware's mean absolute
- * error vs gold is materially lower than plain's -- the cross-subject generalization of the ~-35% MAE
- * seen on the user's own captured R-R (RealDataRundownTest). Uses only the CLEAN gold sources (ECG +
- * Polar) as truth; the noisy E4 wrist fixture is skipped. Local-only fixtures; skips when absent.
+ * Replace interior beats with deterministic out-of-range spikes and compare
+ * the errors of naive splicing and gap-aware differences on regular rhythms.
+ * Generated windows and optional clean chest recordings are scored separately.
  */
 class HrvOpticalRobustnessTest {
 
-    private val dir: String = System.getProperty("noop.hrvGoldFixtures")
-        ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/datasets/agreement-fixtures"
-
-    /** Gold sources whose R-R is clean enough to be a truth reference (chest ECG / chest belt). */
-    private fun isGoldTruth(source: String) = source.contains("ECG", true) || source.contains("Polar", true)
-
-    private fun goldWindows(): List<Pair<List<Double>, Double>> {
-        val files = File(dir).listFiles { f -> f.extension == "json" }?.sortedBy { it.name }.orEmpty()
+    private fun goldWindows(inputs: List<JSONObject>): List<Pair<List<Double>, Double>> {
         val out = ArrayList<Pair<List<Double>, Double>>()
-        for (f in files) {
-            val text = f.readText().trimStart()
-            if (!text.startsWith("{")) continue          // skip array fixtures (recovery_cases / hrv_freq_cases)
-            val obj = JSONObject(text)
-            if (!obj.has("windows")) continue
-            if (!isGoldTruth(obj.optString("source", f.name))) continue
+        for (obj in inputs) {
+            val source = obj.optString("source")
+            if (source != "synthetic" && !source.contains("ECG", true) && !source.contains("Polar", true)) continue
             val ws = obj.getJSONArray("windows")
             for (i in 0 until ws.length()) {
                 val w = ws.getJSONObject(i)
@@ -66,19 +44,15 @@ class HrvOpticalRobustnessTest {
     private fun plain(raw: List<Double>): Double? = HrvAnalyzer.cleanRR(raw).let { if (it.size >= 2) HrvAnalyzer.rmssdRaw(it) else null }
     private fun gap(raw: List<Double>): Double? = HrvAnalyzer.analyzeRaw(raw).rmssd
 
-    /** Regular, low-RMSSD rhythms -- the regime where an optical splice creates a spuriously large diff so
-     *  gap-aware pays off, and the regime nightly sleep HRV lives in (the user's -35% was on sleep R-R).
-     *  On irregular high-RMSSD windows (wake/artifact) the rhythm is already variable, splices are not
-     *  spurious, and gap-aware's skipping only removes data -- so its benefit is deliberately NOT claimed
-     *  there. This boundary is the honest finding, verified by the stratification printed below. */
+    // Limit the claim to regular rhythms. Irregular windows are diagnostic only.
     private fun isRegularWindow(goldRmssd: Double) = goldRmssd in 8.0..30.0
 
     @Test
-    fun gapAwareCutsMaeVsGoldOnRegularRhythmsUnderOpticalArtifacts() {
-        val gold = goldWindows()
-        assumeTrue("gold HRV fixtures absent (local-only), skipping: $dir", gold.isNotEmpty())
+    fun gapAwareCutsMaeOnRegularRhythmsUnderOpticalArtifacts() = AgreementControls.windows { inputs ->
+        val gold = goldWindows(inputs)
         val resting = gold.filter { isRegularWindow(it.second) }
-        println("[M3] gold windows=${gold.size}; regular (8-30ms RMSSD)=${resting.size}")
+        assertTrue("no regular comparison windows", resting.isNotEmpty())
+        println("[M3] reference windows=${gold.size}; regular (8-30ms RMSSD)=${resting.size}")
 
         // Stratify the FULL set by true RMSSD to show WHERE gap-aware helps (honest boundary), at 10%.
         val bins = listOf(0.0 to 30.0, 30.0 to 60.0, 60.0 to 100.0, 100.0 to 1e9)
@@ -106,6 +80,7 @@ class HrvOpticalRobustnessTest {
                 val p = plain(raw) ?: continue; val g = gap(raw) ?: continue
                 pm += abs(p - goldR); gm += abs(g - goldR); n++
             }
+            assertTrue("no usable pairs for density $d", n > 0)
             pm /= n; gm /= n
             println("[M3] regular density=${"%.0f".format(d * 100)}%: plainMAE=${"%.2f".format(pm)}  " +
                 "gapMAE=${"%.2f".format(gm)}  improvement=${"%.0f".format((pm - gm) / pm * 100)}%  (n=$n)")

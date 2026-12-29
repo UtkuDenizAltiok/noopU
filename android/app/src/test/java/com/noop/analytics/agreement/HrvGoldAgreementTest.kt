@@ -1,54 +1,30 @@
 package com.noop.analytics.agreement
 
 import com.noop.analytics.HrvAnalyzer
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 import kotlin.math.abs
 
 /**
- * M2 (R-R optimization): HRV math vs GOLD beat-to-beat R-R.
- *
- * Feeds clean NN series derived from public GOLD datasets (GalaxyPPG Polar H10 chest belt, AAUWSS
- * Empatica E4 wrist IBI, AAUWSS PSG 200 Hz ECG) into noop's [HrvAnalyzer] and asserts RMSSD / SDNN /
- * pNN50 match an INDEPENDENT numpy textbook reference computed on the identical NN series to 1e-6. This
- * proves noop's HRV math is a correct Task Force (1996) implementation, independent of any WHOOP label.
- *
- * The NN in each fixture is already range-cleaned, so feeding it through the pure primitives
- * (rmssdRaw / sdnnRaw / pnn50GapAware with all-contiguous flags) isolates the FORMULA — no cleaning,
- * no gap logic — which is exactly what a math-correctness check needs.
- *
- * Fixtures are generated locally from the public datasets and are NOT committed (public research data,
- * kept out of the tree). The test SKIPS when the fixture dir is absent so CI stays green; override with
- * -Dnoop.hrvGoldFixtures=<dir>.
+ * Compare identical NN series with independent sample statistics to 1e-6.
+ * Always exercise generated series. With NOOP_HRV_FIXTURES, also score external
+ * reference windows such as ECG or chest-belt recordings in a separate pass.
  */
 class HrvGoldAgreementTest {
-
-    private val dir: String = System.getProperty("noop.hrvGoldFixtures")
-        ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/datasets/agreement-fixtures"
 
     private val tol = 1e-6
 
     @Test
-    fun rmssdSdnnPnn50MatchTextbookReferenceOnGoldRr() {
-        val fixtures = File(dir).listFiles { f -> f.extension == "json" }?.sortedBy { it.name }.orEmpty()
-        assumeTrue("gold HRV fixtures absent (local-only), skipping: $dir", fixtures.isNotEmpty())
-
+    fun rmssdSdnnPnn50MatchTextbookReference() = AgreementControls.windows { inputs ->
         var windows = 0
         var maxRmssdErr = 0.0
         var maxSdnnErr = 0.0
         var maxPnnErr = 0.0
         val perSource = StringBuilder()
 
-        for (f in fixtures) {
-            val text = f.readText().trimStart()
-            if (!text.startsWith("{")) continue          // skip array fixtures (recovery_cases / hrv_freq_cases have their own tests)
-            val obj = JSONObject(text)
-            if (!obj.has("windows")) continue
-            val src = obj.optString("source", f.nameWithoutExtension)
+        for (obj in inputs) {
+            val src = obj.optString("source", "external")
             val ws = obj.getJSONArray("windows")
             var srcWin = 0
             for (i in 0 until ws.length()) {
@@ -81,7 +57,7 @@ class HrvGoldAgreementTest {
         }
 
         assertTrue("no gold windows scored (fixtures present but empty)", windows > 0)
-        println("[M2] gold-RR HRV agreement: $windows windows [${perSource.toString().trim()}] " +
+        println("[M2] HRV agreement: $windows windows [${perSource.toString().trim()}] " +
             "maxErr rmssd=$maxRmssdErr sdnn=$maxSdnnErr pnn50=$maxPnnErr")
     }
 }

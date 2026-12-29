@@ -254,7 +254,7 @@ class Whoop5RawOpticalTest {
         val path = System.getenv("WHOOP_R20_CORPUS")
         Assume.assumeTrue(
             "set WHOOP_R20_CORPUS to a deep-buffer JSONL to run the full-corpus check",
-            path != null && File(path).exists(),
+            path != null,
         )
 
         val driveSet = setOf(1150, 1400, 1750, 2200, 2750, 3350)
@@ -263,7 +263,9 @@ class Whoop5RawOpticalTest {
         var mismatched = 0
         val failures = mutableListOf<String>()
 
-        File(path!!).forEachLine { line ->
+        val corpus = File(requireNotNull(path))
+        require(corpus.isFile) { "Invalid optical corpus file" }
+        corpus.forEachLine { line ->
             if (line.isBlank()) return@forEachLine
             val obj = JSONObject(line)
             if (obj.optInt("size", -1) != Whoop5RawOptical.BUFFER_LENGTH) return@forEachLine
@@ -306,7 +308,7 @@ class Whoop5RawOpticalTest {
         }
 
         println("R20 corpus: $decodedCount/$total decoded, $mismatched invariant mismatches")
-        assertTrue("no 2,140-byte records found in $path", total > 0)
+        assertTrue("no 2,140-byte records in corpus", total > 0)
         assertEquals("every record must decode. first failures: $failures", total, decodedCount)
         assertEquals("published invariants must hold on every record: $failures", 0, mismatched)
     }

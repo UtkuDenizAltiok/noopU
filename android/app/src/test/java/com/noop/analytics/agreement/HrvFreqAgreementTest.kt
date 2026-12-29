@@ -3,33 +3,20 @@ package com.noop.analytics.agreement
 import com.noop.analytics.HrvFreqDomain
 import org.json.JSONArray
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 import kotlin.math.abs
 
 /**
- * Frequency-domain HRV agreement — the CONVENTION-ROBUST LF/HF ratio. Feeds gold NN windows through
- * [HrvFreqDomain.freqDomainRaw] and compares the LF/HF ratio to an independent scipy Lomb-Scargle
- * reference (hrv_freq_cases.json). Absolute LF/HF band POWERS are NOT compared: scipy's periodogram
- * normalisation differs from noop's hand-rolled Lomb-Scargle (ms^2), so absolute powers are not on the
- * same scale — but the LF/HF RATIO cancels the normalisation, so it is the meaningful cross-check.
- *
- * This confirms noop's LF/HF is in the right ballpark (Task-Force bands, correct spectral shape), within
- * a tolerance that reflects the residual windowing/detrend differences between the two implementations.
- * Local fixture; skips when absent.
+ * Compare the LF/HF ratio with SciPy Lomb–Scargle on the same irregular time grid.
+ * Absolute power normalization differs across implementations. The ratio cancels it.
  */
 class HrvFreqAgreementTest {
 
-    private val path: String = (System.getProperty("noop.hrvGoldFixtures")
-        ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/datasets/agreement-fixtures") + "/hrv_freq_cases.json"
-
     @Test
-    fun lfHfRatioAgreesWithScipyReference() {
-        val f = File(path)
-        assumeTrue("freq fixture absent (local-only), skipping: $path", f.exists())
-        val arr = JSONArray(f.readText())
+    fun lfHfRatioAgreesWithScipyReference() =
+        AgreementControls.cases("windows", "hrv_freq_cases.json", ::compare)
 
+    private fun compare(arr: JSONArray) {
         var compared = 0
         var sumRel = 0.0
         var maxRel = 0.0
@@ -46,7 +33,11 @@ class HrvFreqAgreementTest {
             val rel = abs(lfhf - ref) / ref
             sumRel += rel; maxRel = maxOf(maxRel, rel); compared++
         }
-        assumeTrue("no LF/HF-comparable windows (spans too short for LF)", compared > 0)
+        assertTrue("no LF/HF-comparable windows", compared > 0)
+        if (AgreementControls.isGeneratedWindows(arr)) {
+            assertTrue("missing generated LF/HF results", compared == arr.length())
+            assertTrue("generated LF/HF differs from SciPy by more than 1%", maxRel <= 0.01)
+        }
         val meanRel = sumRel / compared
         println("[freq] LF/HF ratio vs scipy: $compared windows, mean rel err=${"%.3f".format(meanRel)}, max=${"%.3f".format(maxRel)}")
         // Two independent Lomb-Scargle implementations agree on the ratio to within a modest tolerance

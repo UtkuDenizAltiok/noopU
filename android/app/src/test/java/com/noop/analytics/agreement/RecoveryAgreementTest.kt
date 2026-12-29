@@ -5,9 +5,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Recovery-formula correctness / regression pin. Feeds diverse driver-input cases through
@@ -17,12 +15,9 @@ import java.io.File
  * (driver weights, logistic K/Z0, sleep centre/scale, skin-temp scale, the 1.253 spread factor) against
  * silent regressions, plus the null semantics (cold-start, dropped-term renormalisation).
  *
- * Local fixture generated from the exact formula; test SKIPS when absent (override -Dnoop.hrvGoldFixtures).
+ * Always checks generated cases. Optional additional cases use NOOP_HRV_FIXTURES.
  */
 class RecoveryAgreementTest {
-
-    private val path: String = (System.getProperty("noop.hrvGoldFixtures")
-        ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/datasets/agreement-fixtures") + "/recovery_cases.json"
 
     private fun baseline(o: JSONObject, meanKey: String, spreadKey: String): RecoveryScorer.DriverBaseline? =
         if (o.isNull(meanKey)) null
@@ -31,11 +26,10 @@ class RecoveryAgreementTest {
     private fun optD(o: JSONObject, k: String): Double? = if (o.isNull(k)) null else o.getDouble(k)
 
     @Test
-    fun recoveryMatchesReferenceFormulaAcrossCases() {
-        val f = File(path)
-        assumeTrue("recovery fixture absent (local-only), skipping: $path", f.exists())
-        val arr = org.json.JSONArray(f.readText())
+    fun recoveryMatchesReferenceFormulaAcrossCases() =
+        AgreementControls.cases("recovery", "recovery_cases.json", ::compare)
 
+    private fun compare(arr: org.json.JSONArray) {
         var scored = 0
         var maxErr = 0.0
         for (i in 0 until arr.length()) {

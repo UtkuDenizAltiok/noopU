@@ -18,17 +18,24 @@ Committed, CI-safe (synthetic, no fixtures):
 
 `HrvArtifactDensityTest` sweeps injected artifact density and asserts the gap-aware RMSSD and pNN50 stay monotonic and bounded as more beats are dropped — a property test pinning the gap-aware invariant with no external data.
 
-Fixture-backed, local-only (read `-Dnoop.hrvGoldFixtures` / `-Dnoop.rrFixture`; skip in CI):
+### Repeatable comparisons
 
-`HrvGoldAgreementTest` feeds range-cleaned NN windows from the public gold datasets (AAUWSS PSG-ECG, GalaxyPPG Polar-H10) through the pure primitives and asserts RMSSD/SDNN/pNN50 match a textbook reference to 1e-6, isolating the formula from the cleaning. It consumes only windows-shaped fixtures carrying a computed gold `refRmssd`, so it ignores the array-shaped and model-reference fixtures that share the directory.
+[Four Android checks](../android/app/src/test/java/com/noop/analytics/agreement)
+and [the Swift tests](../Packages/StrandAnalytics/Tests/StrandAnalyticsTests/AgreementControlsTests.swift)
+read the same [generated controls](../android/app/src/test/resources/agreement_controls.json).
+Run `uv run Tools/agreement_controls.py` to reproduce them without any recordings.
 
-`HrvOpticalRobustnessTest` compares plain versus gap-aware RMSSD against the gold R-R under injected optical artifacts and asserts gap-aware cuts the mean absolute error on the regular-rhythm windows — the real point of the shipped fix.
+- Fourteen generated windows cover sample SDNN, RMSSD, strict pNN50 and the LF/HF ratio against NumPy and SciPy.
+- Twelve regular windows also cover 5%, 10% and 20% injected spikes. Both implementations must reduce average absolute error by respecting gaps.
+- Fifty cases cover all subsets of four optional recovery inputs and two situations where a score must be withheld.
+  This tests the app's formula. It cannot establish agreement with a wearable.
 
-`HrvFreqAgreementTest` pins the frequency-domain LF/HF path against an independent reference.
-
-`RecoveryAgreementTest` feeds diverse driver-input cases through `RecoveryScorer.recovery` and asserts each matches an independent numpy replication of the exact z-score + logistic composite, pinning all recovery constants against silent regression.
-
-`RealDataRundownTest` runs the real `HrvAnalyzer` over a fixture exported from a noop backup DB paired to a WHOOP CSV export. The fixture holds personal biometrics, so it is not committed; it reads an absolute path (`-Dnoop.rrFixture=...`) and skips when absent.
+To add external comparisons privately, use `NOOP_HRV_FIXTURES` or the `noop.hrvGoldFixtures` JVM property.
+Window files use `source` and `windows` with computed references. Additional arrays can be supplied as
+`hrv_freq_cases.json` and `recovery_cases.json`. The generated and external runs are evaluated separately.
+`RealDataRundownTest` needs an explicit paired backup and WHOOP reference via `NOOP_RR_FIXTURE` or the
+`noop.rrFixture` JVM property. The optional optical corpus check uses `WHOOP_R20_CORPUS`.
+Keep the inputs, reports and logs private.
 
 ## Findings from the real data
 

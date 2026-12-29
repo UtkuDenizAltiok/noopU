@@ -12,10 +12,8 @@ import kotlin.math.abs
  * Real-data R-R rundown. Replays a user's own captured R-R (from a noop backup) through the three
  * algorithm versions and reports agreement with WHOOP's OWN reported nightly HRV.
  *
- * Base data is a LOCAL fixture exported from the noop backup DB paired to the WHOOP CSV export. It holds
- * personal health biometrics, so it is NOT committed: the test reads it from an absolute path (override
- * with -Dnoop.rrFixture=...) and SKIPS when absent, so it never runs in CI. Real WHOOP labels only exist
- * for the user's own device.
+ * Optional private input pairs backup intervals with an exported WHOOP reference.
+ * Supply NOOP_RR_FIXTURE or the noop.rrFixture JVM property outside CI.
  *
  * Versions (reproduced from the tree's own public functions):
  *   ryanbr / +2PR : mean over 5-min buckets of rmssdRaw(cleanRR(bucket))
@@ -24,9 +22,6 @@ import kotlin.math.abs
  * preserves were already dropped at storage, so that delta is only visible in the synthetic rundown.
  */
 class RealDataRundownTest {
-
-    private val fixturePath: String =
-        System.getProperty("noop.rrFixture") ?: "C:/Users/DavidGillot/Projects/whoop/whoop data/rr-real-fixture.json"
 
     private fun nightlyHrv(rr: List<Pair<Long, Int>>, gapAware: Boolean): Double? {
         if (rr.isEmpty()) return null
@@ -49,8 +44,10 @@ class RealDataRundownTest {
 
     @Test
     fun realRundown() {
-        val f = File(fixturePath)
-        assumeTrue("real R-R fixture absent (local-only), skipping: $fixturePath", f.exists())
+        val path = System.getProperty("noop.rrFixture") ?: System.getenv("NOOP_RR_FIXTURE")
+        assumeTrue("Requires paired beat intervals and WHOOP nightly readings", path != null)
+        val f = File(requireNotNull(path))
+        require(f.isFile) { "Invalid paired reference file" }
 
         val nights = JSONObject(f.readText()).getJSONArray("nights")
         val out = StringBuilder("# R-R real-data rundown (user backup vs WHOOP reported HRV)\n\n")
@@ -74,12 +71,12 @@ class RealDataRundownTest {
                     "${"%.1f".format(vOpt)} | ${"%.1f".format(eB)} | ${"%.1f".format(eO)} |\n"
             )
         }
+        assertTrue("No comparable nights in paired reference", n > 0)
         val maeBase = errBase / n; val maeOpt = errOpt / n
         out.append("\n## MAE vs WHOOP reported HRV (ms), $n nights\n\n")
         out.append("| version | MAE |\n|---|---|\n")
         out.append("| ryanbr / +2PR (whole-night, no gap handling) | ${"%.2f".format(maeBase)} |\n")
         out.append("| rr-opt (gap-aware) | ${"%.2f".format(maeOpt)} |\n")
-        out.append("\nAll versions read high vs WHOOP: whole-night pooling vs WHOOP's slow-wave-sleep window (rec #3, deep window, is the remaining lever).\n")
 
         File("build").mkdirs()
         File("build/rr-real-rundown.md").writeText(out.toString())
