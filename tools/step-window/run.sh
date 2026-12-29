@@ -48,7 +48,7 @@ Path(sys.argv[1]).write_text("import Foundation\nimport StrandAnalytics\nimport 
     "{\n    StepCalibration.Scales(manual: profile.stepTicksPerStep).count(ticks: [\"fixture\": ticks])\n}\n")
 PY
 fi
-swiftc -parse-as-library -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/CSQLite" \
+swiftc -parse-as-library -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/GRDBSQLite" \
     "${sources[@]}" "$r"/{WhoopProtocol,StrandAnalytics,WhoopStore,OuraProtocol,GRDB}.o \
     -lsqlite3 -o "$work/check"
 TZ=UTC "$work/check" "$@"

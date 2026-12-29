@@ -80,6 +80,6 @@ if __name__ == '__main__':
                ('WhoopProtocol', 'StrandAnalytics', 'WhoopStore', 'OuraProtocol', 'GRDB')]
     with tempfile.TemporaryDirectory(dir=cache) as work:
         binary = Path(work) / 'compare'
-        subprocess.run(['swiftc', '-O', '-I', release, '-I', cache / 'checkouts/GRDB.swift/Sources/CSQLite',
+        subprocess.run(['swiftc', '-O', '-I', release, '-I', cache / 'checkouts/GRDB.swift/Sources/GRDBSQLite',
                         Path(__file__).with_name('calendar.swift'), *objects, '-lsqlite3', '-o', binary], check=True)
         verify(binary)

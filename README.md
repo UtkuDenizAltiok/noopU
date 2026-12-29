@@ -2,7 +2,7 @@
 
 # noopU handbook
 
-[Project](https://github.com/UtkuDenizAltiok/noopU) · [Website](https://utkudenizaltiok.github.io/noopU/) · [Example report](https://utkudenizaltiok.github.io/noopU/report/) · [Downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Reading guide](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/READINGS.md)
+[Project](https://github.com/UtkuDenizAltiok/noopU) · [Example report](examples/README.md) · [Downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Reading guide](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/READINGS.md)
 
 This public branch records how to maintain noopU, the independent continuation of
 NOOP 13. Start with [AGENTS.md](AGENTS.md) and [State](STATE.md). Historical entries
@@ -34,8 +34,8 @@ keep the names and build numbers they used at the time.
 
 ## Artwork and release examples
 
-The [GitHub Pages site](https://utkudenizaltiok.github.io/noopU/) publishes the
-downloads, a generated report and an audit. See the [site procedure](tools/public-site/README.md).
+Use the [example report](examples/README.md) and the [release audit](audits/full-review-2026-12-29.md)
+directly on GitHub. The [sample procedure](WORKFLOW.md#public-example-on-github) uses generated inputs only.
 
 The app’s [icon renderer](https://github.com/UtkuDenizAltiok/noopU/blob/main/Tools/render-brand.swift)
 defines the mint and navy icons. The [preview layout](https://github.com/UtkuDenizAltiok/noopU/blob/main/marketing/preview.html)

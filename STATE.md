@@ -4,9 +4,8 @@ Updated **29 Dec 2026**. Current facts and unfinished work only; finished work i
 
 ## Now
 
-The [website](https://utkudenizaltiok.github.io/noopU/), [public sample](https://utkudenizaltiok.github.io/noopU/report/)
-and [audit](https://utkudenizaltiok.github.io/noopU/audit/) use only generated
-records, project images and public engineering evidence.
+Use the [public sample](examples/README.md) and the [audit](audits/full-review-2026-12-29.md)
+on GitHub. The sample uses only generated records.
 
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
 is live. [One shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52486170218)
@@ -33,10 +32,7 @@ verified build outputs. Update over the existing installation.
   passed. No retries were needed for this release. The simulated upgrades retained
   1,360 rows in six tables. The Mac morning checks and generated archive transfer
   passed. No physical strap, battery, real-phone or personal signing test.
-- The public website is the repository homepage. [Pages](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52489935442)
-  published the standalone [site branch](https://github.com/UtkuDenizAltiok/noopU/tree/gh-pages)
-  from `fb87651d9`. Use the [generation and publication procedure](tools/public-site/README.md).
-  All nine web resources were compared with the generated files over public HTTPS.
+- The owner wants GitHub only. Use the [example procedure](WORKFLOW.md#public-example-on-github).
 - [noopU](https://github.com/UtkuDenizAltiok/noopU) is the renamed repository.
   The previous links still work. Both worktrees use the new address. The About panel,
   topics, screenshots and social image are live. Public Issues and Discussions remain
@@ -167,7 +163,7 @@ a single empty transfer.
 
 ## Next safe action
 
-From `app/` run `bash dist/tools/checkpoint.sh status --net`. Verify the live site,
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. Verify the example,
 release and current head before taking new actions. For a confirmed handoff, follow
 [the full review](features/lab.md#full-private-review-on-the-mac). Use the explicit
 file or `python3.12 -I dist/tools/lab.py --latest --details`. Add `--previous`

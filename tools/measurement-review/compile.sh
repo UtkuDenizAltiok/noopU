@@ -6,6 +6,6 @@ r="$cache/release"
 source="$(dirname "$0")/$1.swift"
 out="$2"
 shift 2
-swiftc -parse-as-library -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/CSQLite" \
+swiftc -parse-as-library -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/GRDBSQLite" \
     "$source" "$@" "$r"/{WhoopProtocol,StrandAnalytics,WhoopStore,OuraProtocol,GRDB}.o \
     -lsqlite3 -o "$out"

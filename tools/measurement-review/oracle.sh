@@ -11,7 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
   sed -n '/^private func windowOrderDigest()/,/^}/p' "$src"
   echo 'print(windowOrderDigest())'
 } > "$tmp/main.swift"
-swiftc -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/CSQLite" \
+swiftc -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/GRDBSQLite" \
   "$tmp/main.swift" "$r"/{WhoopProtocol,StrandAnalytics,WhoopStore,OuraProtocol,GRDB}.o \
   -lsqlite3 -o "$tmp/orders"
 digest=$("$tmp/orders")

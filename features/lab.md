@@ -81,11 +81,18 @@ Shared capture times provide a continuity check, never proof of identity. The to
 rejects mismatched demonstration files and histories with no overlapping capture.
 It uses the later of the two earlier cutoff dates, keeps corrections and late
 entries separate, and excludes the unfinished day from new full-day coverage.
-It reports new eligible comparisons only when file checks and both sets of
-app totals agree. The method still needs an independent evaluation plan.
+It reports new eligible comparisons and revisions only when both exports have
+stable transfer conditions, verified file lists and matching diary totals.
+The method still needs an independent evaluation plan.
+
+**Stored values by source** compares daily values from each exact storage key
+with the displayed values. Keep the `storedSources` entries separate, including
+on a switch between two straps. The numbers label sources only within one
+report. Two matching values do not establish which source won. Missing displayed
+values stay missing. The raw record remains available for diagnosing gaps.
 Historical edits can change the previous 28 days of evidence.
 
-A generated example is available without a strap. Use
+A [generated example](../examples/README.md) is available without a strap. Use
 `python3.12 -I dist/tools/test_full_review.py --preview /path/to/a/new/folder`.
 The HTML and JSON are marked as samples. Run `python3.12 -I dist/tools/test_full_review.py`
 for the archive, source selection, comparison and privacy tests.

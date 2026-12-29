@@ -50,6 +50,27 @@ def route(path):
             guard CommandLine.arguments.contains("--sample-archive") else { return }
             try? await Task.sleep(nanoseconds: 7_000_000_000)
             let destination = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            // Check the real archive writer in this disposable simulator only.
+            let fm = FileManager.default
+            let probe = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            defer { try? fm.removeItem(at: probe) }
+            let archive = RawHistoryArchive(directory: probe)
+            var verdict = "write failed"
+            let frame: [UInt8] = [0xAA, 0x01, 0, 0, 47, 25, 0x01]
+            if case .written(count: 1) = archive.archive([frame], trim: 1, family: .whoop4) {
+                do {
+                    let attrs = try [probe, archive.fileURL].map {
+                        try fm.attributesOfItem(atPath: $0.path)[.protectionKey] as? FileProtectionType
+                    }
+                    if attrs.allSatisfy({ $0 == nil }) {
+                        verdict = "attributes unavailable"
+                    } else {
+                        verdict = attrs.allSatisfy({ $0 == .completeUntilFirstUserAuthentication })
+                            ? "file and directory match" : "unexpected protection"
+                    }
+                } catch { verdict = "attribute read failed" }
+            }
+            try? verdict.write(to: destination.appendingPathComponent("protection.txt"), atomically: true, encoding: .utf8)
             let status = await DeveloperExport.make(model: model, live: live)
             switch status {
             case .ready(let file):
@@ -98,13 +119,13 @@ def seed(sim, version):
                 timing="right",
             )
             if version == "current":
-                note.update(build=451, utcOffsetMinutes=0)
+                note.update(build=452, utcOffsetMinutes=0)
                 if age == 3:
                     note.update(captureIssues=["syncPending", "computing"])
                     for key in ("charge", "rest", "stress"):
                         del note[key]
             else:
-                note.update(build=450)
+                note.update(build=451)
             for i, question in enumerate(["rested", "slept well", "relaxed"]):
                 context = None if i else "NOOP check-in v1 " + json.dumps(note)
                 db.execute(
@@ -125,7 +146,7 @@ def verify(folder):
     with zipfile.ZipFile(archive) as z:
         snapshot = json.loads(z.read("lab.json"))
         if (
-            snapshot["app"]["build"] != "451"
+            snapshot["app"]["build"] != "452"
             or snapshot["detailVersion"] != 2
             or snapshot["checkInReadFailed"]
             or snapshot["nonFiniteValuesOmitted"] != 0

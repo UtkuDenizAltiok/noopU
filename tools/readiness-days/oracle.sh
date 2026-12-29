@@ -11,7 +11,7 @@ trap 'rm -f "$dir/main.swift" "$dir/readiness"; rmdir "$dir"' EXIT
   sed -n '/^private func readinessFixtureDigest()/,/^}/p' "$src"
   echo 'print(readinessFixtureDigest())'
 } > "$dir/main.swift"
-swiftc -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/CSQLite" \
+swiftc -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/GRDBSQLite" \
   "$dir/main.swift" "$r"/{WhoopProtocol,StrandAnalytics,WhoopStore,OuraProtocol,GRDB}.o \
   -lsqlite3 -o "$dir/readiness"
 digest=$("$dir/readiness")

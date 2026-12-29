@@ -38,7 +38,7 @@ app targets. For another worktree: `NOOP_REPO=<path> bash dist/tools/verify.sh`.
 - **Finish the local checks before publishing.** For changes to either Apple check-in
   screen, run `bash dist/tools/measurement-review/run.sh` and
   `bash dist/tools/measurement-review/mac-diary.sh`. Verify both routes before the
-  first release. For the 451 fixture, run `bash dist/tools/demo-upgrade.sh --review`
+  first release. For the 452 fixture, run `bash dist/tools/demo-upgrade.sh --review`
   after the simulator build. Compare the old and new row digests. Confirm that the
   simulator ZIP parses, the inventory matches, and the diary totals agree. The local
   preview route is injected into an unshipped copy. For future versions update the
@@ -173,14 +173,17 @@ If it has run out (tapping says the app is "not available"), reinstall AltStore 
 strap's history fills the gap. Never delete NOOP or AltStore to fix it, and never use another Apple ID (that installs
 a second, empty NOOP beside the first).
 
-### Public project site
+### Public example on GitHub
 
-The [website](https://utkudenizaltiok.github.io/noopU/) runs from the separate
-`gh-pages` branch. The [site procedure](tools/public-site/README.md) generates
-the sample from invented records and a strict list of public files. Check those
-links on every release, including the site’s link to the public build and the
-reading guide’s link back to the sample. The public site has no upload form.
-Do not publish a personal report or use one to build the site.
+The repository, its handbook and GitHub Releases are the only public destinations.
+Keep Pages off. Keep the homepage pointed at the [downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest).
+Run `python3.12 -I dist/tools/test_full_review.py` and
+`python3.12 -I dist/tools/example-report.py --check`. The second command
+recreates the [example](examples/README.md) from two generated inputs in a
+temporary folder. Use `--write` to refresh the two example files and confirm the
+Markdown walkthrough against the resulting figures. Check all three published
+files and links from the reading guide and project introduction.
+Never pass real reports, backups, logs or screenshots to this procedure.
 
 ### Refreshing the gallery
 

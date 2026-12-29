@@ -308,7 +308,45 @@ def compare_mornings(
     )
 
 
-def inventory(db, tables, nights):
+def stored_sources(db, tables, source, daily, end, ready):
+    """Compare each exact storage key separately. Numeric equality cannot identify a winner."""
+    columns = set(tables.get("dailyMetric", ((),))[0])
+    if not {"day", "deviceId"} <= columns:
+        return {}
+    mapping = [(k, c) for k, c in DAILY.items() if c in columns and c is not None]
+    if not mapping:
+        return {}
+    select = ",".join(f'"{col}"' for _, col in mapping)
+    sources = {}
+    blocked = set()
+    for device, day, *values in db.execute(
+        f'SELECT deviceId, day, {select} FROM dailyMetric ORDER BY deviceId, day'
+    ):
+        if not (date_value := calendar(day)) or date_value > end:
+            continue
+        alias = source(device)
+        entry = sources.setdefault(alias, dict(rows={}, comparison={}))
+        row = entry["rows"].setdefault(day, {})
+        for (key, _), value in zip(mapping, values):
+            token = (alias, day, key)
+            if not number(value) or token in blocked:
+                continue
+            if key in row and row[key] != value:
+                blocked.add(token)
+                del row[key]
+            else:
+                row[key] = value
+    if ready:
+        for entry in sources.values():
+            for day, stored in entry["rows"].items():
+                for key, value in stored.items():
+                    counts = entry["comparison"].setdefault(key, dict(same=0, different=0, noDisplayValue=0))
+                    shown = daily.get(day, {}).get(key)
+                    counts["noDisplayValue" if shown is None else "same" if shown == value else "different"] += 1
+    return sources
+
+
+def inventory(db, tables, nights, daily, end, ready):
     """Keep streams separate. Timestamps are Unix seconds. Alias each source only within this review."""
 
     def has(table, columns):
@@ -401,6 +439,7 @@ def inventory(db, tables, nights):
         nights=sessions,
         workouts=workouts,
         provenance=provenance,
+        storedSources=stored_sources(db, tables, source, daily, end, ready),
         tables={key: count for key, (_, count) in tables.items()},
     )
 
@@ -532,7 +571,12 @@ def compare_exports(old, new):
 
     fresh = [x for d, x in current.items() if d > cutoff]
     builds = defaultdict(list)
-    matches = all(x["checks"]["comparison"] == "matches" and x["checks"]["indexVerified"] for x in (old, new))
+    matches = all(
+        x["checks"]["comparison"] == "matches"
+        and x["checks"]["indexVerified"]
+        and x["checks"].get("changesAvailable") is True
+        for x in (old, new)
+    )
     if matches:
         for row in fresh:
             if row["status"] == "stable" and row.get("inSummary"):
@@ -576,7 +620,7 @@ def compare_exports(old, new):
         lateMornings=sum(d <= cutoff and d not in previous for d in current),
         missingMornings=len(previous.keys() - current.keys()),
         correctedMornings=sum(observations(previous[d]) != observations(current[d]) for d in common),
-        revisedReadings=revisions,
+        revisedReadings=revisions if matches else {},
     )
 
 
@@ -622,11 +666,12 @@ def generate(
     daily, blocked, dropped = daily_data(lab, stored, series, display_end)
     ready = (
         isinstance(lab.get("dailyReview"), list)
+        and not lab.get("checkInReadFailed")
         and all(context.get(k) is False for k in ("dayChanged", "revisionChanged", "sourceChanged"))
         and not any(
             s.get(k)
             for s in (start, stop)
-            for k in ("historyPendingSync", "computing", "refreshing", "backfilling", "syncErrorPresent")
+            for k in ("historyPendingSync", "computing", "refreshing", "backfilling", "syncErrorPresent", "unarchivedRejections")
         )
     )
     diary = compare_mornings(
@@ -641,7 +686,7 @@ def generate(
             match = "invalid"
         else:
             match = "matches" if actual == diary["summary"] else "different"
-    data = inventory(db, tables, nights)
+    data = inventory(db, tables, nights, daily, display_end, ready)
     warnings = []
     if not (folder / "export-index.json").exists():
         warnings.append("This older export has no file inventory. File hashes cannot be checked.")

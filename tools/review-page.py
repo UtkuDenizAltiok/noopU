@@ -221,7 +221,7 @@ def render(r):
             )
         else:
             body.append(
-                "<p>New rating comparisons withheld because both report totals could not be verified.</p>"
+                "<p>New rating comparisons and revisions require two stable exports with verified totals. Check the transfer details.</p>"
             )
         body.append(
             details(
@@ -631,6 +631,23 @@ def render(r):
             table(
                 "Source|Channel|Rows|Suspect time|Outside 300–2000 ms",
                 ([s[k] for k in ("source", "code", "count", "suspect", "outsideRange")] for s in r["channels"]),
+            ),
+        )
+    )
+    body.append(
+        details(
+            "Stored values by source",
+            "<p>Compare each stored reading with the value displayed on the same day. "
+            "A match alone cannot identify which source the app used. "
+            "A missing value stays blank. Source numbers apply only within this report. "
+            "See storedSources in the JSON for each source’s daily values.</p>"
+            + table(
+                "Source|Reading|Matches display|Differs|No display value",
+                (
+                    [alias, LABEL[key], counts["same"], counts["different"], counts["noDisplayValue"]]
+                    for alias, entry in r["storedSources"].items()
+                    for key, counts in entry["comparison"].items()
+                ),
             ),
         )
     )

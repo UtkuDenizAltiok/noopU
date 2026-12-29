@@ -19,6 +19,9 @@ lab = runpy.run_path(str(HERE / "lab.py"))
 full = runpy.run_path(str(HERE / "full-review.py"))
 reference = runpy.run_path(str(HERE / "measurement-review/feedback.py"))
 QUESTIONS = tuple(lab["CHECKIN"])
+BUILD = 452
+# The independent calendar check intentionally uses a fixed historical version.
+REFERENCE_BUILD = 450
 BASE = datetime(2026, 1, 31, 8, tzinfo=timezone.utc)
 TOKEN = "NOT_FOR_EXPORT"
 
@@ -67,7 +70,7 @@ def fixture(root, change=None, *, interrupted=False, days_ago=0):
         unix=int(at.timestamp()),
     )
     data = dict(
-        app=dict(build="451"),
+        app=dict(build=str(BUILD)),
         schema=1,
         detailVersion=2,
         asOfDay=today,
@@ -154,7 +157,7 @@ def fixture(root, change=None, *, interrupted=False, days_ago=0):
             )
             for chan, suspect, beat in [(7, 0, 800), (6, 0, 800), (5, 1, 700), (5, 0, 2400)]:
                 db.execute("INSERT INTO rrInterval VALUES (?,?,?,?,0,?,0)", (a + 1, TOKEN, beat, chan, suspect))
-        manual, busy, build = i == 1, i == 3, 450 if i == 31 else 451
+        manual, busy, build = i == 1, i == 3, BUILD - 1 if i == 31 else BUILD
         timing = "wrong" if i == 7 else "unsure" if i == 6 else "right"
         note = dict(
             capturedAt=t,
@@ -177,7 +180,7 @@ def fixture(root, change=None, *, interrupted=False, days_ago=0):
         truth[i - days_ago] = dict(
             busy=busy,
             manual=manual,
-            build=450 if build == 451 else 449,
+            build=REFERENCE_BUILD if build == BUILD else REFERENCE_BUILD - 1,
             timing=timing,
             ratings=ratings,
             scores=[charge, rest, stress],
@@ -187,7 +190,7 @@ def fixture(root, change=None, *, interrupted=False, days_ago=0):
             snap = "NOOP check-in v1 " + json.dumps(note) if n == 0 else None
             db.execute("INSERT INTO journal VALUES (?,?,?,?, 'noop-journal',1)", (d, key, answer, snap))
             db.execute("INSERT INTO journal VALUES (?,?,?,?,?,1)", (d, key, 5, TOKEN, TOKEN))
-    data["checkInReview"] = dict(reference["reference"](truth), build=451)
+    data["checkInReview"] = dict(reference["reference"](truth), build=BUILD)
     if change:
         change(db, data)
     db.commit()
@@ -312,8 +315,8 @@ class FullReport(unittest.TestCase):
         self.assertEqual(changed["lateMornings"], 1)
         self.assertEqual(changed["revisedReadings"]["steps"]["changed"], 1)
         self.assertEqual(changed["revisedReadings"]["steps"]["added"], 1)
-        self.assertEqual(changed["byBuild"]["451"]["charge"]["tested"], 5)
-        self.assertEqual(changed["byBuild"]["451"]["rest"]["tested"], 4)
+        self.assertEqual(changed["byBuild"][str(BUILD)]["charge"]["tested"], 5)
+        self.assertEqual(changed["byBuild"][str(BUILD)]["rest"]["tested"], 4)
         with self.assertRaises(ValueError):
             compare(now, older)
         with self.assertRaises(ValueError):
@@ -330,6 +333,56 @@ class FullReport(unittest.TestCase):
         self.assertFalse(data["checks"]["changesAvailable"])
         self.assertNotIn("change", data["diary"]["rows"][-1]["measures"]["charge"])
         self.assertIn("saved", data["diary"]["rows"][-1]["measures"]["charge"])
+
+    def test_second_strap_and_partial_history_across_days(self):
+        def second(db, lab_data):
+            other = TOKEN + "2"
+            db.execute("INSERT INTO pairedDevice VALUES (?, 'WHOOP', '5.0', ?)", (other, TOKEN))
+            # An overlapping reading agrees numerically with the screen. An older
+            # partial day exists only in storage. Neither determines ownership.
+            current = lab_data["dailyReview"][0]
+            db.execute("INSERT INTO dailyMetric VALUES (?,?,?,?)", (current["day"], current["charge"], 0, other))
+            db.execute("INSERT INTO dailyMetric VALUES ('2026-01-29',33,0,?)", (other,))
+            db.execute("INSERT INTO dailyMetric VALUES ('2026-02-05',66,4,?)", (other,))
+            del lab_data["dailyReview"][2]["charge"]
+            for n in range(3):
+                ts = int((BASE - timedelta(days=n)).timestamp()) - 15_000
+                db.execute("INSERT INTO hrSample VALUES (?,?,60)", (ts, other))
+                db.execute("INSERT INTO rrInterval VALUES (?,?,800,5,0,0,0)", (ts, other))
+                db.execute("INSERT INTO scoreInputProvenance VALUES (?,?,'recovery')",
+                           (other, lab_data["dailyReview"][n]["day"]))
+
+        page = demo(self.root, change=second)
+        result = json.loads(page.with_suffix(".json").read_text())
+        self.assertNotIn(TOKEN, page.read_text() + page.with_suffix(".json").read_text())
+        self.assertIn("Stored values by source", page.read_text())
+        self.assertNotIn("charge", result["daily"]["2026-01-29"])
+        self.assertEqual(result["storedDaily"]["2026-01-31"]["charge"], result["daily"]["2026-01-31"]["charge"])
+        self.assertNotIn("effort", result["storedDaily"]["2026-01-31"])
+        self.assertNotIn("charge", result["storedDaily"]["2026-01-30"])
+        alias = next(s["source"] for s in result["streams"] if s["stream"] == "hrSample" and s["count"] == 3)
+        self.assertTrue(all(n["source"] != alias for n in result["nights"]))
+        self.assertEqual(result["nights"][0]["beatCount"], 601)
+        sources = result["storedSources"]
+        self.assertEqual(len(sources), 2)
+        self.assertEqual(sources[alias]["rows"]["2026-01-31"]["effort"], 0)
+        self.assertNotIn("2026-02-05", sources[alias]["rows"])
+        self.assertEqual(sources[alias]["comparison"]["charge"],
+                         dict(same=1, different=1, noDisplayValue=1))
+        self.assertEqual(next(s["days"] for s in result["provenance"] if s["source"] == alias), 3)
+
+    def test_pending_history_never_counts_as_verified_fresh_evidence(self):
+        def pending(db, lab_data):
+            lab_data["transfer"]["end"]["historyPendingSync"] = True
+
+        pending_data = json.loads(demo(self.root, change=pending).with_suffix(".json").read_text())
+        self.assertEqual(pending_data["checks"]["comparison"], "matches")
+        self.assertFalse(pending_data["checks"]["changesAvailable"])
+        follow = full["compare_exports"](pending_data, pending_data)
+        self.assertFalse(follow["verifiedTotals"])
+        self.assertFalse(follow["byBuild"])
+        self.assertFalse(follow["revisedReadings"])
+        self.assertTrue(all(not v["comparison"] for v in pending_data["storedSources"].values()))
 
     def test_future_and_duplicate_are_withheld(self):
         def change(db, data):
@@ -356,7 +409,7 @@ class FullReport(unittest.TestCase):
         self.assertTrue(period["verifiedTotals"])
         self.assertEqual(period["freshMornings"], 7)
         self.assertEqual(period["correctedMornings"], 0)
-        self.assertEqual(period["byBuild"]["451"]["stress"]["tested"], 5)
+        self.assertEqual(period["byBuild"][str(BUILD)]["stress"]["tested"], 5)
 
     def test_broken_ambiguous_unindexed_and_unsafe_members(self):
         parts = fixture(self.root)
@@ -425,7 +478,7 @@ class FullReport(unittest.TestCase):
                 QUESTIONS,
                 {},
                 reference["TODAY"].date(),
-                450,
+                REFERENCE_BUILD,
                 False,
                 lab["spearman"],
             )

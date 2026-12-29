@@ -42,7 +42,7 @@ def generate(ipa, published):
         raise ValueError("Mismatched widget and app builds")
     version = info["CFBundleShortVersionString"]
     url = f"{SITE}/releases/download/testing-latest/NOOP-ios-unsigned-v{version}.ipa"
-    description = f"noopU {version} ({build}). Safer backup replacement and a more detailed private report for checking scores, sleep and sync. Open the app once after updating."
+    description = f"noopU {version} ({build}). Clearer VoiceOver labels, updated backup and storage libraries, and better error reporting for workout imports. Open the app once after updating."
     entry = dict(version=version, buildVersion=build, date=published.isoformat(),
                  localizedDescription=description, downloadURL=url, size=ipa.stat().st_size,
                  minOSVersion=info["MinimumOSVersion"])

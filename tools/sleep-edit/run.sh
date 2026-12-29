@@ -6,7 +6,7 @@ r="$cache/release"
 python3.12 -I "$(dirname "$0")/extract.py" > "$cache/EngineProbe.swift"
 entry=main.swift
 if [[ ${1:-} == --scenarios ]]; then entry=scenarios.swift; shift; fi
-swiftc -parse-as-library -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/CSQLite" \
+swiftc -parse-as-library -O -I "$r" -I "$cache/checkouts/GRDB.swift/Sources/GRDBSQLite" \
     "$cache/EngineProbe.swift" "$(dirname "$0")/$entry" "$r"/{WhoopProtocol,StrandAnalytics,WhoopStore,OuraProtocol,GRDB}.o \
     -lsqlite3 -o "$cache/edit-check"
 TZ=UTC "$cache/edit-check" "$@"
