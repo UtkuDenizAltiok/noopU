@@ -402,7 +402,7 @@ the diagnostic path is always available without ever defaulting users into logca
 
 #### Morning check-in summary on Apple devices
 
-The optional [morning diary](READINGS.md#morning-check-ins) saves answers, available scores, the app build, timing feedback and optional diary estimates in the native journal. These records travel with a backup. The full developer export includes a backup, logs and a derived review in `lab.json`.
+The optional [morning diary](READINGS.md#morning-check-ins) saves answers, available scores, the app build, timing feedback and optional diary estimates in the native journal. These records travel with a backup. **Create full report** produces an unencrypted ZIP with a full backup. It may contain identifiers, imported history, journal entries, settings and saved diagnostics. It also contains daily scores, the context of interrupted answers, local time offsets, battery and transfer information where available, and a derived review in `lab.json`. The file list and SHA-256 checksums in `export-index.json` can detect corruption. They provide neither encryption nor proof of origin. Keep the whole file private. Nothing is sent automatically.
 
 The separate **Share check-in summary** action encodes only the review, then opens the system share or save panel. It supplies the build and method settings, counts and aggregate errors. The file has no raw journal entries, timestamps, account or device identifiers. Small counts can reveal personal information, especially after a single answer. The review runs locally. No upload or background reporting is scheduled.
 

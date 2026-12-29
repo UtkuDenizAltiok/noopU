@@ -172,19 +172,27 @@ enum CheckIn {
 
         // Older notes decode without this field and stay out of build-specific comparisons.
         var build: Int? = nil
+        // Only retained in the journal and full backup. Never included in Report.
+        var captureIssues: [String]? = nil
+        var utcOffsetMinutes: Int? = nil
 
         static let prefix = "NOOP check-in v1 "
 
         func checked(shown: Evidence, saved: Evidence) -> Self {
-            let unstable = updating || shown != saved
+            var reasons = captureIssues ?? []
+            if shown.device != saved.device { reasons.append("sourceChanged") }
+            if shown.revision != saved.revision { reasons.append("revisionChanged") }
+            if updating && reasons.isEmpty { reasons.append("updating") }
+            let unstable = updating || shown != saved || reasons.contains(where: { $0 != "noDay" })
             let valid: (Double?, Double) -> Double? = { value, high in
-                guard !unstable, let value, value.isFinite, (0...high).contains(value) else { return nil }
+                guard !unstable, !reasons.contains("noDay"), let value, value.isFinite, (0...high).contains(value) else { return nil }
                 return value
             }
             return Self(capturedAt: capturedAt, manual: manual, updating: unstable,
                         charge: valid(charge, 100), rest: valid(rest, 100), stress: valid(stress, 3),
                         shownStart: shownStart, shownEnd: shownEnd, timing: timing,
-                        bedEstimate: bedEstimate, upEstimate: upEstimate, build: build)
+                        bedEstimate: bedEstimate, upEstimate: upEstimate, build: build,
+                        captureIssues: reasons.isEmpty ? nil : reasons, utcOffsetMinutes: utcOffsetMinutes)
         }
 
         static func read(_ note: String?) -> Self? {
@@ -196,6 +204,18 @@ enum CheckIn {
             guard let data = try? JSONEncoder().encode(self) else { return nil }
             return Self.prefix + String(decoding: data, as: UTF8.self)
         }
+    }
+
+    /// Record simultaneous causes, including a sync interrupted by a day change.
+    static func captureIssues(day: String, atOpen: String, atSave: String, manual: Bool,
+                              morning: Bool, syncing: Bool, computing: Bool, hasRow: Bool) -> [String] {
+        var issues = [String]()
+        if day != atOpen || day != atSave { issues.append("dayChanged") }
+        if !manual && !morning { issues.append("outsideMorning") }
+        if syncing { issues.append("syncPending") }
+        if computing { issues.append("computing") }
+        if !hasRow { issues.append("noDay") }
+        return issues
     }
 
     /// Keep a time on the local clock, in quarter hours from midnight. Midnight is a valid answer.

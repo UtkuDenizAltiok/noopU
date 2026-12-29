@@ -40,7 +40,7 @@ Local collection and scoring work offline. Automatic update checks contact GitHu
 
 ## Can I share just the morning comparison?
 
-On Apple devices, open [Morning check-in](READINGS.md#morning-check-ins) in the Test Centre. After you answer in the current build, choose **Share check-in summary**. The small JSON file contains counts and total errors. The full developer ZIP includes a backup. Keep both files private.
+On Apple devices, open [Morning check-in](READINGS.md#morning-check-ins) in the Test Centre. After you answer in the current build, choose **Share check-in summary**. The small JSON file contains counts and total errors. **Create full report** includes your health history, backup, journal and logs in an unencrypted ZIP. Keep both files private.
 
 ## Is this a medical device?
 

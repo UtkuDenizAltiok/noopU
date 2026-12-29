@@ -25,9 +25,9 @@ This is **Utku Deniz Altiok’s independent continuation of NOOP 13**, based on 
 
 | Platform | Download | Installation |
 | --- | --- | --- |
-| iPhone and iPad · 17+ | [IPA · 450](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) | Sign with [AltStore or SideStore](docs/INSTALL.md#iphone). Includes widgets. Apple Watch is available in source. |
+| iPhone and iPad · 17+ | [IPA · 451](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) | Sign with [AltStore or SideStore](docs/INSTALL.md#iphone). Includes widgets. Apple Watch is available in source. |
 | Android · 8+ | [APK · 565](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-v13.0.0.apk) | Choose the regular APK for a new installation. The [Debug APK](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-debug-v13.0.0.apk) is a separate app. Both use a [public testing key](docs/INSTALL.md#android). |
-| Mac · macOS 13+ | [Universal ZIP · 207](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip) | Apple silicon and Intel. [Ad hoc signed and unnotarized](docs/INSTALL.md#mac). |
+| Mac · macOS 13+ | [Universal ZIP · 208](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip) | Apple silicon and Intel. [Ad hoc signed and unnotarized](docs/INSTALL.md#mac). |
 | Lift Log | [Excel template](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/lift-log-program-template.xlsx) | [Build a program and import it](docs/LIFT_LOG_PROGRAM_IMPORT.md). |
 
 The app downloads keep their original `NOOP-` filenames for saved links. **Use this repository’s release.** The source archives are for developers.
@@ -50,7 +50,7 @@ The app downloads keep their original `NOOP-` filenames for saved links. **Use t
 <sub>Captured in the iPhone simulator with the app’s synthetic history. The demo has no live strap. Layout and available features vary by platform.</sub>
 
 - **Today** shows Charge, Effort and Rest. Tap a ring for the detail. Simple mode on iPhone keeps the full controls one tap away.
-- **Sleep** separates time asleep, time in bed and estimated need. Review the timeline, naps and overnight readings. On Apple devices, [compare how you feel with morning scores](docs/READINGS.md#morning-check-ins) and share a summary without a backup.
+- **Sleep** separates time asleep, time in bed and estimated need. Review the timeline, naps and overnight readings. On Apple devices, [compare how you feel with morning scores](docs/READINGS.md#morning-check-ins) and choose a full private report or just the totals.
 - **Training** tracks live workouts and updates Effort as samples arrive. Switch between 0–100 and 0–21 without changing saved data. Lift Log keeps programs, sets, weights, timers and spreadsheet import.
 - **History** combines local records with supported imports. A score supplied by an export can be shown without inventing a point breakdown.
 - **Widgets** give a quick view of the selected day. A missing score stays blank. The operating system decides when the screen refreshes.

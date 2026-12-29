@@ -119,7 +119,13 @@ These results describe patterns in your answers. They cannot establish sensor ac
 
 After a check-in in this build, **Share check-in summary** opens the share or save panel for `noopU-check-in-summary.json`. It contains the build, comparison settings, counts, totals for sleep timing feedback and prediction errors. It leaves out dates, individual ratings, readings, identifiers, notes and the backup. A small total can still reveal an answer. Keep it private. Sharing is optional.
 
-**Make the developer file** is a separate action. That ZIP includes your full backup and logs. You do not need it for a morning summary.
+### Full private report
+
+For a detailed review, let the strap finish syncing, then choose **Create full report** at the top of the Test Centre. You can do this even before your first check-in. Use the share panel to AirDrop the ZIP to your own Mac, or save it somewhere private. Nothing is sent automatically.
+
+The unencrypted file contains your backup, settings, journal, workouts, sync logs and the readings available to the app. Its separate daily history records what the app resolved at export time. A score saved with a morning answer stays separate, even if a later sync changes the reading. Missing values stay missing. The report flags changes during export, interrupted check-ins and gaps in the available readings. A file list with checksums helps detect an incomplete transfer.
+
+Keep the ZIP and any reports made from it private. Use **Share check-in summary** if totals are enough.
 
 ---
 

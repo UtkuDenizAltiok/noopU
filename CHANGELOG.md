@@ -4,10 +4,12 @@
 
 ## 13.0.0 · Meet noopU
 
-**December 2026 · iPhone 450 · macOS 207 · Android 565**
+**December 2026 · iPhone 451 · macOS 208 · Android 565**
 
+- On iPhone and Mac, choose **Create full report** in the Test Centre for a private ZIP with your backup, daily readings, check-in context and sync diagnostics. The smaller summary remains available.
+- Apple backups now capture a consistent view of the database. Saving over a previous file waits for the replacement to pass its checks.
 - Calculating heart rate variability takes less work. The filtering rules are unchanged.
-- Mac 207 opens the morning questionnaire after setup. In the Test Centre, turn on Morning check-in and choose **Answer now** to open it yourself.
+- The Mac app opens the morning questionnaire after setup. In the Test Centre, turn on Morning check-in and choose **Answer now** to open it yourself.
 - On iPhone and Mac, see how often scores and morning answers are available together. Share just the totals and comparison errors from the Test Centre.
 - Morning check-ins use the latest finished night even if you imported older sleep. A sync in progress leaves the scores blank. iPhone step calibration skips overlapping samples.
 - NOOP 13 is now noopU. Update over the existing app to keep your history, settings and Lift Log.

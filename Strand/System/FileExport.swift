@@ -41,6 +41,30 @@ enum FileExport {
         "noop-\(profile)-\(platform)-v\(version)-\(timestamp(date)).zip"
     }
 
+    /// Finish work on the destination volume before replacing any existing save.
+    /// The producer owns only a new, private file in this temporary folder.
+    static func install(at destination: URL, producer: (URL) throws -> Void) throws {
+        let fm = FileManager.default
+        guard destination.isFileURL else { throw CocoaError(.fileWriteUnsupportedScheme) }
+        let folder = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                                appropriateFor: destination, create: true)
+        defer { try? fm.removeItem(at: folder) }
+        let staged = folder.appendingPathComponent("new")
+        try producer(staged)
+        guard try staged.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        if fm.fileExists(atPath: destination.path) {
+            let existing = try destination.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard existing.isRegularFile == true, existing.isSymbolicLink != true else {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            _ = try fm.replaceItemAt(destination, withItemAt: staged)
+        } else {
+            try fm.moveItem(at: staged, to: destination)
+        }
+    }
+
     /// Write `text` to a file and let the user choose where it goes.
     @MainActor
     static func exportText(_ text: String, suggestedName: String) {
@@ -76,14 +100,40 @@ enum FileExport {
         panel.nameFieldStringValue = suggestedName ?? src.lastPathComponent
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let dest = panel.url else { return }
-        let fm = FileManager.default
-        do {
-            if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-            try fm.copyItem(at: src, to: dest)
-        } catch { /* best-effort */ }
+        try? install(at: dest) { try FileManager.default.copyItem(at: src, to: $0) }
         #else
         guard FileManager.default.fileExists(atPath: src.path) else { return }
         present(activityItems: [src], cleanup: [])
+        #endif
+    }
+
+    /// Only for the disposable developer export. The caller has already validated
+    /// the archive. Clean up on cancellation as well as success.
+    @MainActor
+    static func shareDeveloperArchive(_ url: URL) async -> Bool {
+        let folder = url.deletingLastPathComponent()
+        guard folder.deletingLastPathComponent().standardizedFileURL.path == NoopScratch.root().standardizedFileURL.path,
+              folder.lastPathComponent.hasPrefix("developer-export-") else { return false }
+        #if os(macOS)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = url.lastPathComponent
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let dest = panel.url else { return true }
+        let scoped = dest.startAccessingSecurityScopedResource()
+        defer { if scoped { dest.stopAccessingSecurityScopedResource() } }
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try install(at: dest) { try FileManager.default.copyItem(at: url, to: $0) }
+            }.value
+            return true
+        } catch { return false }
+        #else
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            try? FileManager.default.removeItem(at: folder)
+            return false
+        }
+        return present(activityItems: [url], cleanup: [folder])
         #endif
     }
 
@@ -114,13 +164,18 @@ enum FileExport {
     /// Present `UIActivityViewController` and, once it closes, best-effort remove the URLs in
     /// `cleanup` so staged exports don't accumulate in `temporaryDirectory` across runs.
     @MainActor
-    private static func present(activityItems: [Any], cleanup: [URL], completion: (() -> Void)? = nil) {
+    @discardableResult
+    private static func present(activityItems: [Any], cleanup: [URL], completion: (() -> Void)? = nil) -> Bool {
+        let finish = {
+            for url in cleanup { try? FileManager.default.removeItem(at: url) }
+            completion?()
+        }
         guard let scene = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene })
                 .first(where: { $0.activationState == .foregroundActive }) ?? UIApplication.shared
                 .connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
               let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
-                ?? scene.windows.first?.rootViewController else { completion?(); return }
+                ?? scene.windows.first?.rootViewController else { finish(); return false }
         // Present from the TOP-MOST controller, not the root (#455). When the caller is itself inside a
         // SwiftUI sheet — e.g. the Trends report is shown via `.sheet` — root already has that sheet
         // presented, so `root.present(...)` is a no-op ("already presenting…") and the share sheet never
@@ -128,21 +183,12 @@ enum FileExport {
         // up. (The Share-strap-log path worked only because Settings isn't a sheet — root had nothing on it.)
         var presenter = root
         while let next = presenter.presentedViewController, !next.isBeingDismissed { presenter = next }
-        let vc = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
-        if !cleanup.isEmpty || completion != nil {
-            // Fires after the share sheet is dismissed (saved or cancelled). We clean up staged files and
-            // then run `completion`. That hook existed for the Test Centre report, which opened a prefilled
-            // GitHub issue once the sheet was gone; that step has been removed and nothing passes a
-            // completion today. Kept because it is the only point at which "the sheet has closed" is
-            // observable, which any future caller needing to follow a share will want.
-            vc.completionWithItemsHandler = { _, _, _, _ in
-                let fm = FileManager.default
-                for url in cleanup where fm.fileExists(atPath: url.path) {
-                    try? fm.removeItem(at: url)
-                }
-                completion?()
-            }
+        guard presenter.presentedViewController == nil, presenter.view.window != nil else {
+            finish()
+            return false
         }
+        let vc = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+        vc.completionWithItemsHandler = { _, _, _, _ in finish() }
         // iPad: anchor the popover to the screen centre to avoid a crash.
         if let pop = vc.popoverPresentationController {
             pop.sourceView = presenter.view
@@ -150,6 +196,7 @@ enum FileExport {
             pop.permittedArrowDirections = []
         }
         presenter.present(vc, animated: true)
+        return true
     }
     #endif
 
@@ -169,7 +216,7 @@ enum FileExport {
         guard !entries.isEmpty else { return nil }
         let url = NoopScratch.file("\(baseName).zip")
         try? FileManager.default.removeItem(at: url)
-        guard let archive = try? Archive(url: url, accessMode: .create) else { return nil }
+        guard let archive = try? Archive(url: url, accessMode: .create, pathEncoding: nil) else { return nil }
         for entry in entries {
             try? archive.addEntry(with: entry.name, type: .file, uncompressedSize: Int64(entry.data.count)) { position, size in
                 let start = Int(position)
@@ -205,8 +252,7 @@ enum FileExport {
         }
         let fm = FileManager.default
         do {
-            if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-            try fm.copyItem(at: staged, to: dest)
+            try install(at: dest) { try fm.copyItem(at: staged, to: $0) }
         } catch {
             try? fm.removeItem(at: staged)
             return nil
