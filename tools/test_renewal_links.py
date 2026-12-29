@@ -65,6 +65,16 @@ class RenewalLinks(unittest.TestCase):
         target.write_bytes(self.urls[url])
         return self.redirects.get(url, url)
 
+    def test_readme_screens_even_when_not_in_the_install_feed(self):
+        page = Path("README.md")
+        picture = Path("docs/assets/noopu/simple-today.png")
+        picture.write_bytes(b"new capture")
+        page.write_text(f'<a href="{picture}"><img src="{picture}"></a>')
+        self.urls[self.base + "README.md"] = page.read_bytes()
+        self.urls[self.base + str(picture)] = b"old capture"
+        with self.assertRaisesRegex(SystemExit, "simple-today.png"):
+            links.run(self.packages)
+
     def test_routes_and_bodies(self):
         links.run(self.packages)
         self.assertEqual(set(self.urls), {call.args[0] for call in self.fetch.call_args_list})

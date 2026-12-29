@@ -260,7 +260,13 @@ phone build and a key with a distinct German translation. Give the
 
 For the renamed project run `python3.12 -I dist/tools/renewal-links.py "$packages"`
 after the five-file check. This compares both public feeds, the old download links,
-nine reader and release pages, the hero, preview, app icon and six screenshots.
+nine reader and release pages, the cover, preview, app icon, six feed
+screenshots and linked README screenshots. For a presentation-only update,
+run `bash Tools/render-gallery.sh` with the reviewed simulator captures. Keep
+the release notes pinned to the original build source. Only the exact guide,
+artwork and rendering paths named in `public-release.py` may move with the
+rolling release without rebuilding the apps. Verify each binary against its
+original build artifact and compare the public download again.
 Check new external instructions in a browser or with the publisher as well. A redirect
 can return a working page for a different platform. Test the comparison without
 network access with `python3.12 -I dist/tools/test_renewal_links.py`.

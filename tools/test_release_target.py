@@ -41,6 +41,19 @@ class ReleaseTarget(unittest.TestCase):
             target = self.commit(path, "metadata")
             self.assertEqual(release["build_source"](self.notes, target), self.source)
 
+    def test_readme_presentation_is_independent_of_compiled_apps(self):
+        for path in ("README.md", "docs/assets/noopu/simple-today.png", "docs/assets/noopu/hero.png",
+                     "marketing/readme-cover.html", "Tools/render-gallery.sh"):
+            target = self.commit(path, "updated project presentation")
+            self.assertEqual(release["build_source"](self.notes, target), self.source)
+        for path in ("docs/assets/noopu/extra.png", "docs/assets/noopu/simple-today.swift",
+                     "Strand/Resources/Info.plist"):
+            with self.subTest(path=path):
+                target = self.commit(path, "unrelated")
+                with self.assertRaisesRegex(SystemExit, "outside release metadata"):
+                    release["build_source"](self.notes, target)
+                self.git("revert", "--no-edit", target)
+
     def test_reject_code_between_source_and_target(self):
         target = self.commit("Strand/App.swift", "changed")
         with self.assertRaisesRegex(SystemExit, "outside release metadata"):

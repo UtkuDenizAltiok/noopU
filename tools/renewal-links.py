@@ -75,7 +75,13 @@ def run(directory):
             compare(RAW + repo + "/main/" + source.name, source, temp, repo + " source")
         for page in pages:
             compare(base + page, Path(page), temp, page)
-        for url in images + [base + "docs/assets/noopu/hero.png", base + "docs/assets/noopu/social.png"]:
+        # The README walkthrough and the install feed show different examples.
+        # Verify both, including tap-through details outside the six feed images.
+        attached = re.findall(r'(?:src|href)="(docs/assets/noopu/[a-z0-9-]+\.png)"'
+                              r'|\]\((docs/assets/noopu/[a-z0-9-]+\.png)\)', Path("README.md").read_text())
+        extras = [base + (a or b) for a, b in attached]
+        extras.extend([base + "docs/assets/noopu/hero.png", base + "docs/assets/noopu/social.png"])
+        for url in dict.fromkeys(images + extras):
             check(url.startswith(base) and not urlsplit(url).query, "Unexpected gallery URL")
             local = Path(url[len(base):])
             check(local.resolve().is_relative_to(Path.cwd()) and local.suffix == ".png", "Unexpected gallery path")

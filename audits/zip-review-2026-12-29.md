@@ -116,8 +116,9 @@ verified universal reserve stayed outside the release.
 
 The [source commit](https://github.com/UtkuDenizAltiok/noopU/commit/766bf566edc33b40f0d766ea786d3a9e709f773b) is embedded in both Apple
 apps. The [final feed](https://github.com/UtkuDenizAltiok/noopU/commit/78df7a06070fbd64cc6171ad34b1e6205feea3a0) changed only the two size
-fields to 25,977,585 bytes. The rolling tag and release target match the
-feed commit. The Android build number stayed at 566. The debug APK and
+fields to 25,977,585 bytes. The rolling tag and release target subsequently advanced to the
+[guide update](https://github.com/UtkuDenizAltiok/noopU/commit/99017a212614a71ae4c3b74cd960bc59c354047b).
+All five downloads and the feed stayed byte-identical. The Android build number stayed at 566. The debug APK and
 Lift Log template matched the previous files byte for byte. The regular
 APK had a different archive digest but identical filenames and uncompressed
 entry contents, including its executable code.

@@ -1,5 +1,14 @@
 # History
 
+- **29 Dec — GitHub guide and release notes.** [Revision `99017a212`](https://github.com/UtkuDenizAltiok/noopU/commit/99017a212614a71ae4c3b74cd960bc59c354047b)
+  leads with the differences from NOOP 12. One simulated morning connects
+  Rest, Charge and the suggestion on Today. The guide shows the optional
+  check-in and explains what an AI reviewer can do with a private report.
+  Verified the GitHub rendering, six additional images, original feed and
+  all five binary or template digests. Checked layouts at 320, 393 and 922
+  pixels and replaced the wide download table. The About text and release
+  notes were updated in place. The executable source is still `766bf566e`.
+
 - **29 Dec — iPhone 454, Mac 211 and Android 566.** The
   [shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52555638991) completed after one unassigned
   Mac job. The successful run supplied all hosted binaries. Build source

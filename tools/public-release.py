@@ -149,6 +149,13 @@ def build_source(body, target):
         changes = {p for p in names.decode().split("\0") if p}
         metadata = {"altstore-source.json", "docs/INSTALL.md", "docs/HARDWARE.md", "docs/READINGS.md",
                     "docs/releases/testing.md", "Tools/testing-release.py", "Tools/test_testing_release.py"}
+        # A reader guide or picture can ship after the binaries. Keep the list exact.
+        # Never permit a general directory, app resource, package or workflow here.
+        metadata.update({"README.md", "marketing/readme-cover.html", "Tools/render-gallery.sh"})
+        metadata.update(f"docs/assets/noopu/{name}.png" for name in (
+            "hero", "simple-today", "simple-sleep", "simple-charge", "day-guide",
+            "morning-check-in", "private-report",
+        ))
         check(changes <= metadata, "Review changes outside release metadata before trusting the build source")
     return source
 

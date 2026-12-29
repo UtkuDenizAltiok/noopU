@@ -13,12 +13,17 @@ attempt. One capacity retry completed all five jobs. No further action on
 this run is needed.
 
 - [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/766bf566edc33b40f0d766ea786d3a9e709f773b) is `766bf566e`.
-  Main, the release target and `testing-latest` are
-  [78df7a060](https://github.com/UtkuDenizAltiok/noopU/commit/78df7a06070fbd64cc6171ad34b1e6205feea3a0).
-  Only the two AltStore size fields changed after compilation. The IPA is
-  25,977,585 bytes. All five hosted packages and public downloads, both
-  repository names, package signatures, source revision, widget, feed and
-  translations were checked.
+  Main, the release target and `testing-latest` now point to the
+  [GitHub guide update](https://github.com/UtkuDenizAltiok/noopU/commit/99017a212614a71ae4c3b74cd960bc59c354047b).
+  The feed size correction was `78df7a060`. The IPA remains 25,977,585 bytes.
+  Both Apple packages still identify the compiled source, `766bf566e`.
+  All five hosted downloads matched their original digests under both
+  repository names. No app update is needed for the guide changes.
+- The [GitHub page](https://github.com/UtkuDenizAltiok/noopU) explains Simple Mode on iPhone,
+  the differences from NOOP 12 and the optional iPhone and Mac feedback
+  loop. The walkthrough uses the 454 simulator. The standalone reading
+  guide and AltStore keep their existing examples. See the
+  [release checks](WORKFLOW.md#five-file-check) before changing artwork.
 - [Review from one ZIP](audits/zip-review-2026-12-29.md) covers the simulator
   upgrade, private `review-map.json` inventory and the generated replay.
   The [AI review guide](features/ai-review.md) covers evidence limits, measured
