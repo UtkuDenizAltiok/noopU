@@ -3,18 +3,26 @@ import Foundation
 import WhoopStore
 @testable import Strand
 
-/// End-to-end check of the app-side glue: parse a Mi Fitness export, write it into an
-/// in-memory WhoopStore under the `xiaomi-band` source, and read the rows back. Runs
-/// against the user's real export when `XIAOMI_REAL_DB` is set; otherwise skips.
+/// Exercise the real parser and storage path with generated data on every run.
 final class XiaomiImporterIntegrationTests: XCTestCase {
+    func testGeneratedExportRoundTripsIntoStoreTwice() async throws {
+        let url = try makeMiFitnessHistory(days: 120)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = try await WhoopStore.inMemory()
+        for _ in 0..<2 {
+            try await checkImport(url, into: store, expected: 120)
+        }
+    }
 
     func testRealExportRoundTripsIntoStore() async throws {
         guard let path = ProcessInfo.processInfo.environment["XIAOMI_REAL_DB"] else {
             throw XCTSkip("Set XIAOMI_REAL_DB to verify the full import pipeline")
         }
-        let store = try await WhoopStore.inMemory()
-        let summary = try await XiaomiImporter.importExport(
-            url: URL(fileURLWithPath: path), into: store)
+        try await checkImport(URL(fileURLWithPath: path), into: WhoopStore.inMemory())
+    }
+
+    private func checkImport(_ url: URL, into store: WhoopStore, expected: Int? = nil) async throws {
+        let summary = try await XiaomiImporter.importExport(url: url, into: store)
         XCTAssertEqual(summary.sourceKind, .xiaomiBand)
         XCTAssertGreaterThan(summary.recordCount, 0)
 
@@ -41,6 +49,10 @@ final class XiaomiImporterIntegrationTests: XCTestCase {
         XCTAssertTrue(keys.contains("steps"))
         XCTAssertTrue(keys.contains("sleep_score"))
 
-        print("xiaomi import → \(days.count) days, \(sleeps.count) sleeps, keys: \(keys.sorted().joined(separator: ","))")
+        if let expected {
+            XCTAssertEqual(days.count, expected)
+            XCTAssertEqual(sleeps.count, expected)
+            XCTAssertEqual(Set(sleeps.map(\.startTs)).count, expected)
+        }
     }
 }

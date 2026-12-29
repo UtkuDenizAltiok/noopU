@@ -21,7 +21,7 @@ settings:
     # iOS build number (CFBundleVersion). GLOBAL so the iOS app AND its widget extension inherit the
     # SAME value — they must match or iOS warns "extension version must match parent app" (#416).
     # macOS sets its own CFBundleVersion on the Strand target and is unaffected by this.
-    CURRENT_PROJECT_VERSION: "451"
+    CURRENT_PROJECT_VERSION: "452"
     SWIFT_VERSION: "5.0"
     # Emit localizable strings so Xcode auto-extracts every LocalizedStringKey into the
     # String Catalog on build (the English (US) base entries).
@@ -74,7 +74,7 @@ packages:
   # Packages/*/Package.swift exact constraints and the committed Package.resolved.
   ZIPFoundation:
     url: https://github.com/weichsel/ZIPFoundation.git
-    exactVersion: 0.9.20
+    exactVersion: 0.9.21
 targets:
   Strand:
     type: application
@@ -105,7 +105,7 @@ targets:
         CFBundleName: noopU
         CFBundleDisplayName: noopU
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
-        CFBundleVersion: "208"
+        CFBundleVersion: "209"
         LSMinimumSystemVersion: "13.0"
         LSApplicationCategoryType: public.app-category.healthcare-fitness
         NSBluetoothAlwaysUsageDescription: "noopU connects directly to your WHOOP strap over Bluetooth to read heart rate, R-R intervals, battery, and sensor data locally on your Mac. Nothing leaves your device."
@@ -162,9 +162,11 @@ targets:
   StrandTests:
     type: bundle.unit-test
     platform: macOS
-    deploymentTarget: "13.0"
+    # Xcode 27 bundles XCTest for macOS 14. Only the test host needs this floor.
+    deploymentTarget: "14.0"
     sources:
       - StrandTests
+      - Packages/StrandImport/Tests/StrandImportTests/MiFitnessFixture.swift
       # Compile the exact cross-target snapshot source into the test bundle so the AltStore App Group
       # resolver is covered without adding this iOS/widget-only type to the macOS application module.
       - StrandiOSShared/WidgetSnapshot.swift

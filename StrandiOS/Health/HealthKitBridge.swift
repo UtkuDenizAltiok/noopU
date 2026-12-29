@@ -1379,7 +1379,7 @@ final class HealthKitBridge: ObservableObject {
         case "volleyball":    return .volleyball
         case "squash":        return .squash
         case "martial arts":  return .martialArts
-        case "dancing":       return .dance
+        case "dancing":       return .cardioDance
         case "golf":          return .golf
         case "climbing":      return .climbing
         case "skiing":        return .downhillSkiing

@@ -11,8 +11,8 @@ let package = Package(
         // Supply-chain: pinned EXACT (not `from:`) so a clean resolve can't auto-pull a newer —
         // potentially compromised — upstream release. The exact versions MUST match the other
         // Packages/*/Package.swift and project.yml or SPM resolution fails. Bump deliberately.
-        .package(url: "https://github.com/weichsel/ZIPFoundation.git", exact: "0.9.20"),
-        .package(url: "https://github.com/groue/GRDB.swift.git", exact: "6.29.3"),
+        .package(url: "https://github.com/weichsel/ZIPFoundation.git", exact: "0.9.21"),
+        .package(url: "https://github.com/groue/GRDB.swift.git", exact: "7.12.1"),
     ],
     targets: [
         .target(name: "StrandImport", dependencies: [

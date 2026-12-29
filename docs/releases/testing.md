@@ -1,5 +1,8 @@
-**A fuller private report and safer backups on iPhone and Mac.** Open the Test Centre and choose **Create full report**. The ZIP includes your health history and journal. Keep it private. Install over your existing app.
+**Clearer VoiceOver labels and more reliable imports on iPhone and Mac.** Install over your existing app. The private report is available in the Test Centre.
 
+- VoiceOver reads translated labels on Today and hydration. A failed daily total during workout import now surfaces an error.
+- Apple builds update the database and archive libraries. Existing scoring and Bluetooth timing stay the same.
+- Exporting Dancing workouts to Apple Health uses Cardio Dance. Older Dance entries still import.
 - Apple button labels stay readable on mint, blue and custom fills in light and dark mode.
 - Apple backups capture committed readings together, even while history is arriving. The app checks the new archive before replacing an older save.
 - The report includes daily readings, sync progress, missing scores, battery readings when available and a list of files for checking the transfer.

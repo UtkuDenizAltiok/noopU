@@ -138,7 +138,8 @@ jobs:
     needs: meta
     # Keep Xcode 26 and the arm64 device target. Use a different host pool from the Mac job.
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    # Cold builds with both extensions can approach 40 minutes on this worker.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - name: Install XcodeGen

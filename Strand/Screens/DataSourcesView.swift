@@ -605,7 +605,7 @@ struct DataSourcesView: View {
                             exerciseCount: nil,
                             steps: daySteps
                         )
-                        try? await store.upsertDailyMetrics([metric], deviceId: ActivityFileImporter.sourceId)
+                        _ = try await store.upsertDailyMetrics([metric], deviceId: ActivityFileImporter.sourceId)
                     }
                 }
 
@@ -650,7 +650,7 @@ struct DataSourcesView: View {
         wearableImporting = true
         wearableSummary = nil
         wearableFailed = false
-        Task {
+        Task { [live] in
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {

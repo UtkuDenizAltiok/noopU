@@ -57,9 +57,9 @@ Any framework-specific code is guarded with `#if canImport(AppKit) / #elseif can
 | Package          | Platforms                | Key dependencies                          | Responsibility |
 |------------------|--------------------------|-------------------------------------------|----------------|
 | `WhoopProtocol`  | iOS 16+, macOS 13+       | none (bundles `Resources/whoop_protocol.json`) | BLE framing, CRC, command/event/packet decode — the reverse-engineering core |
-| `WhoopStore`     | iOS 16+, macOS 13+       | `WhoopProtocol`, `GRDB.swift` (≥ 6.0.0)   | SQLite persistence, migrations, decoded streams, metric caches |
+| `WhoopStore`     | iOS 16+, macOS 13+       | `WhoopProtocol`, `GRDB.swift` (7.12.1)   | SQLite persistence, migrations, decoded streams, metric caches |
 | `StrandAnalytics`| macOS 13+, iOS 16+       | `WhoopProtocol`, `WhoopStore`             | HRV / recovery / strain / sleep / correlation math |
-| `StrandImport`   | macOS 13+, iOS 16+       | `WhoopProtocol`, `WhoopStore`, `ZIPFoundation` (≥ 0.9.0) | WHOOP CSV + Apple Health (`export.xml`, streaming) importers |
+| `StrandImport`   | macOS 13+, iOS 16+       | `WhoopProtocol`, `WhoopStore`, `ZIPFoundation` (0.9.21) | WHOOP CSV + Apple Health (`export.xml`, streaming) importers |
 | `StrandDesign`   | macOS 13+, iOS 16+       | none                                      | SwiftUI design system: palette, components, charts |
 
 All third-party dependencies are resolved through **Swift Package Manager**; nothing is vendored
@@ -71,7 +71,7 @@ as a binary.
 
 | Tool      | Version used in this repo | Notes |
 |-----------|---------------------------|-------|
-| macOS     | 13 (Ventura) or newer     | Deployment target is macOS 13.0 |
+| macOS     | 13 (Ventura) or newer     | App deployment target is macOS 13.0. The XCTest bundle requires 14.0 or later. |
 | Xcode     | 26 or later | Provides `xcodebuild` and the macOS SDK |
 | XcodeGen  | 2.45+                     | Generates `Strand.xcodeproj` from `project.yml` |
 
@@ -86,35 +86,19 @@ The packages themselves only need a Swift toolchain — they build and test with
 
 ### Swift package tests on Linux
 
-Install Swift 6 or newer plus a C compiler, `curl`, and `unzip`. GRDB uses SQLite's snapshot API,
-which distribution builds commonly omit, so build a private snapshot-enabled library:
+Use Swift 6.1 or newer, a C compiler and SQLite development headers. The pinned
+[GRDB package](https://github.com/groue/GRDB.swift/blob/v7.12.1/Package.swift)
+disables SQLite snapshots on Linux. Run the platform-neutral tests from the project root.
 
 ```bash
-SQLITE_SNAPSHOT_DIR="$(mktemp -d)"
-curl -fsSLo "$SQLITE_SNAPSHOT_DIR/sqlite.zip" https://sqlite.org/2026/sqlite-amalgamation-3530400.zip
-unzip -p "$SQLITE_SNAPSHOT_DIR/sqlite.zip" sqlite-amalgamation-3530400/sqlite3.c > "$SQLITE_SNAPSHOT_DIR/sqlite3.c"
-unzip -p "$SQLITE_SNAPSHOT_DIR/sqlite.zip" sqlite-amalgamation-3530400/sqlite3.h > "$SQLITE_SNAPSHOT_DIR/sqlite3.h"
-echo "b1dd5d74ec7f29055a6684fa06fb3c2f6821c87dd38f9a458dfd2e8a1db28189  $SQLITE_SNAPSHOT_DIR/sqlite3.c" | sha256sum --check
-cc -shared -fPIC -DSQLITE_ENABLE_SNAPSHOT=1 "$SQLITE_SNAPSHOT_DIR/sqlite3.c" -o "$SQLITE_SNAPSHOT_DIR/libsqlite3.so.0"
-ln -s libsqlite3.so.0 "$SQLITE_SNAPSHOT_DIR/libsqlite3.so"
-cd Packages/StrandAnalytics
-LD_LIBRARY_PATH="$SQLITE_SNAPSHOT_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  swift test -Xcc -I"$SQLITE_SNAPSHOT_DIR" -Xlinker -L"$SQLITE_SNAPSHOT_DIR"
+swift test --package-path Packages/StrandAnalytics
+swift test --package-path Packages/WhoopStore
+swift test --package-path Packages/StrandImport
+swift test --package-path Packages/NoopLocalAccess
 ```
 
-This currently runs 1,523 platform-neutral package tests with one intentional skip. It does not run
-iOS simulator/UI tests or Darwin's Compression-backed raw outbox. The existing package CI remains
-macOS-only.
-
-The same two flags work for the other GRDB-linked packages — swap the `cd` and repeat:
-
-| Package | Linux status |
-|---|---|
-| `StrandAnalytics` | builds + tests (1,523, one skip) |
-| `WhoopStore` | builds + tests (439) |
-| `StrandImport` | builds + tests (249, one skip) |
-| `NoopLocalAccess` | builds + tests (9) |
-| `StrandDesign` | macOS only (SwiftUI) |
+SwiftUI, simulator and app checks require macOS. The package CI runs on macOS.
+Linux compatibility is unverified for these dependency versions.
 
 The Compression-backed raw outbox is Darwin-only, so the tests that drive it (`RawOutboxTests`,
 `PruneTests`, and the raw half of `ReadTests.testStorageStats`) compile out off Darwin. Everything they

@@ -104,7 +104,7 @@ final class TestCentreReport: ObservableObject {
         let platform = "macOS"
         #endif
         pending = nil
-        Task {
+        Task { [weak self] in
             await TestReportFlow.run(profile: p.profile, version: version, platform: platform,
                                      gate: p.gate) { [weak self] msg in self?.lastStatus = msg }
         }

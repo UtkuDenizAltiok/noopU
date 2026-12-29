@@ -299,7 +299,7 @@ struct WorkoutsView: View {
         // #797: when the user picks a range wider than the bounded first-paint window (typically "All"),
         // page the full history in. A pick that fits the loaded window is a no-op. Also covers the
         // auto-widen after applying a filter, even when the range control itself did not move.
-        .onChange(of: resolved) { newRange in
+        .onChangeCompat(of: resolved) { newRange in
             Task { await expandWindowIfNeeded(for: newRange) }
         }
         // Multi-select is a full-view tool: the simple layout has no Select pill and no Done button. Leave
