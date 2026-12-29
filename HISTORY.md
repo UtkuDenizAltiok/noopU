@@ -1,5 +1,15 @@
 # History
 
+- **29 Dec — Apple private device evidence.** The [first attempt](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52510447236)
+  published iPhone 453, universal Mac 210, the two Android 566 packages and
+  the template. Source `d51ea0c0a` and final feed `48b862585`.
+  [The reviewer guide](features/ai-review.md) covers the original ZIP and
+  machine-readable signal index. The second simulated upgrade retained
+  1,360 generated records and produced a verified seven-file report.
+  Inspected eleven common screens and the English and German export views.
+  See [the final audit](audits/compiler-and-skips-2026-12-29.md#device-evidence-release).
+  No real device or private data was used for these tests.
+
 - **29 Dec — iPhone 452, Mac 209 and Android 566.** The [shared release](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501288207)
   published on attempt one. The [package tests](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501210262)
   and [Android tests](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501210340) passed.

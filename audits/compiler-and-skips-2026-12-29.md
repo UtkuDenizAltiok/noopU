@@ -1,6 +1,6 @@
 # Which checks ran on noopU 13
 
-29 December 2026 · iPhone 452 · Mac 209 · Android 566
+29 December 2026 · iPhone 452–453 · Mac 209–210 · Android 566
 
 ## Where the eight skips came from
 
@@ -117,3 +117,42 @@ job, uncached Android compile, clean universal Mac and device builds had
 zero source compiler or linker warnings. Verified the old downloads before
 publication, then checked every new file against the hosted artifacts.
 The size correction touched only the two AltStore byte counts.
+
+## Device evidence release
+
+[The release](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52510447236) took 36.6 minutes on attempt one.
+The iPhone job's generator setup fell from 11 minutes 12 seconds to four
+seconds with the [verified upstream binary](https://github.com/yonaskolb/XcodeGen/releases/tag/2.49.1).
+The Mac and Intel iPhone jobs used the same version. A mismatched digest
+failed the preparation test before extraction. Runner availability and
+compiler times vary independently.
+
+- The isolated phone, universal Mac, simulator, Mac test suite and GitHub
+  release logs contained zero compiler or linker warnings. The Mac suite
+  completed 2,629 runnable tests with two documented skips. The [Android
+  tests](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52510406450) passed 6,873
+  with the two expected skips. See the earlier fresh Kotlin build for
+  compiler evidence. Android app code did not change for this release.
+- All 55 handbook tests passed, including 17 full-report cases. The new
+  reader also opened the previous version's simulator report.
+  The [Apple diagnostics](../features/ai-review.md#investigate-phone-performance)
+  depend on the OS. See [Apple’s retained metric reports](https://developer.apple.com/documentation/metrickit/mxmetricmanager/pastpayloads)
+  and [battery monitoring](https://developer.apple.com/documentation/uikit/uidevice/isbatterymonitoringenabled).
+- The second simulated upgrade, from 452 to 453, preserved the same 1,360
+  generated records. The seven-file archive matched its checksums. The
+  reader recovered 37 database tables, 120 sleep sessions, 87 workouts,
+  186 journal rows and the device evidence. The simulator supplied no
+  battery level, historical iOS performance windows or file protection
+  attributes. No claim about actual drain, locked-device behavior,
+  physical Bluetooth reliability or measurement accuracy follows from this.
+- Inspected eleven common screens on a standard simulated phone including
+  the morning offer. On the smaller screen checked English light and dark
+  and German dark appearances for the export and notice. The exact notice
+  matched ten languages in the hosted iPhone package. The guide and device
+  evidence fields are present in both Apple packages.
+- Verified all five downloads against the hosted artifacts, the iPhone
+  signing and widget checks, update feed, release target, gallery and both
+  repository names. The [build source](https://github.com/UtkuDenizAltiok/noopU/commit/d51ea0c0a74ad3346bf4bbdddb80313d6366638e) and
+  [final target](https://github.com/UtkuDenizAltiok/noopU/commit/48b86258599dfb2873c962322d75ebb234918db9) differ only in the
+  two byte counts. The release APK, debug APK, IPA, universal ZIP and
+  workbook are on [GitHub Releases](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest).

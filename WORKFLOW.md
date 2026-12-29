@@ -136,6 +136,8 @@ with the existing signing account and keep the app installed.
    Run `python3.12 Tools/test_presentation.py` against the refreshed feed. Fast-forward
    `main` to the verified commit and push it (never force-push `main`).
 3. Run `gh workflow run "Testing build (fork)" --repo UtkuDenizAltiok/noopU --ref main` once.
+   The two Apple runners use `Tools/xcodegen-release.sh` for the same verified
+   XcodeGen version. Use the official archive and matching digest together.
    The current downloads stay available through compilation. The publish job waits for all three jobs,
    checks the four staged packages plus the template with `Tools/testing-release.py`, updates changed
    downloads in place and verifies the server digests before touching the tag and release notes.

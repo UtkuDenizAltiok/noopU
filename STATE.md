@@ -8,20 +8,23 @@ The [AI review guide](features/ai-review.md) explains how to use a private
 full report for engineering improvements. No separate site or public report is needed.
 
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
-is live. [One shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501288207)
-published iPhone **452** with its widget, universal Mac **209**, both Android
-**566** packages and the Lift Log template. All five files matched the verified
-outputs. Both repository names and the public feed passed. Update over the
+is live. [The shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52510447236)
+published iPhone **453** with its widget, universal Mac **210**, both Android
+**566** packages and the Lift Log template on the first attempt. Update over the
 existing installation.
 
-- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/3a83c37d8e3a2b6db5364f66fb0c140580e403c9) is `3a83c37d8`.
-  Release target and `testing-latest` are [ed1aba95e](https://github.com/UtkuDenizAltiok/noopU/commit/ed1aba95e27a81b1e677228aa11840ec6d6d6536).
-  Only AltStore size fields changed after compilation.
-- Follow-up [Apple 453 and 210](https://github.com/UtkuDenizAltiok/noopU/commit/d51ea0c0a74ad3346bf4bbdddb80313d6366638e) adds the on-demand
-  device report and independent AI instructions. The simulator update,
-  controlled ZIP review and app verification passed. Check GitHub before
-  dispatching anything. Verify the resulting five downloads and AltStore
-  sizes before considering the release finished.
+- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/d51ea0c0a74ad3346bf4bbdddb80313d6366638e) is `d51ea0c0a`.
+  The final main, release target and `testing-latest` are
+  [48b862585](https://github.com/UtkuDenizAltiok/noopU/commit/48b86258599dfb2873c962322d75ebb234918db9).
+  Only AltStore size fields changed after compilation. The IPA is 25,968,350
+  bytes. Verified all five hosted artifacts and public downloads, both
+  repository names, the package signatures, widget, feed and translations.
+- Apple full exports include `device.json` with point-in-time process and
+  device measurements, report preparation costs, and available iOS app
+  performance and diagnostic windows. The ZIP's README covers the method.
+  The reviewer also starts with `private-review/AI-REVIEW.md` and `evidence.json`.
+  No continuous monitoring or automatic uploads. Missing phone history,
+  absent battery values and simulator readings are separate cases.
 - On iPhone or Mac, **Create full report** builds a private ZIP. Explain that
   it includes the entire backup and is unencrypted. For confirmed handoffs
   use the [full private review](features/lab.md#full-private-review-on-the-mac).
@@ -31,7 +34,10 @@ existing installation.
   records the original eight and the separate Swift package tests.
   [The earlier audit](audits/full-review-2026-12-29.md) covers delays,
   notification causes, backup integrity and contrast.
-- The owner wants GitHub only. Use [GitHub and private evidence](WORKFLOW.md#github-and-private-evidence).
+- GitHub Pages is off. The old site returns 404 and the About link goes to
+  downloads. Use [GitHub and private evidence](WORKFLOW.md#github-and-private-evidence).
+  Generated compiler products were cleared after validation. Rebuild before
+  running simulator checks.
 - [noopU](https://github.com/UtkuDenizAltiok/noopU) is the renamed repository.
   The previous links still work. Both worktrees use the new address. The About panel,
   topics, screenshots and social image are live. Public Issues and Discussions remain
