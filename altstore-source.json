@@ -64,7 +64,7 @@
           "date": "2026-12-29",
           "localizedDescription": "noopU 13.0.0 (452). Clearer VoiceOver labels, updated backup and storage libraries, and better error reporting for workout imports. Open the app once after updating.",
           "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 25583564,
+          "size": 25952334,
           "minOSVersion": "17.0"
         }
       ],
@@ -89,7 +89,7 @@
       "versionDate": "2026-12-29",
       "versionDescription": "noopU 13.0.0 (452). Clearer VoiceOver labels, updated backup and storage libraries, and better error reporting for workout imports. Open the app once after updating.",
       "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 25583564,
+      "size": 25952334,
       "minOSVersion": "17.0"
     }
   ],
