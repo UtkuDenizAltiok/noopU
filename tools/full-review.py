@@ -649,6 +649,10 @@ def generate(
     details = json.loads(meta.read_bytes()) if meta.exists() else {}
     if (folder / "export-index.json").exists() and (details.get("schema") != 1 or lab.get("schema") != 1):
         raise ValueError("Unsupported app export")
+    if "deviceEvidenceVersion" in lab and (
+        lab["deviceEvidenceVersion"] != 1 or not (folder / "device.json").is_file()
+    ):
+        raise ValueError("Missing or unsupported device evidence")
     context = lab.get("transfer", {})
     start, stop = (context.get(k, {}) for k in ("start", "end"))
     # The display can legitimately use a different day from the 04:00 morning cutoff.
@@ -663,10 +667,23 @@ def generate(
         end=fields(stop, TRANSFER),
         **fields(context, ("sourceChanged", "dayChanged", "revisionChanged")),
     )
+    # The displayed date can advance without crossing the morning cutoff.
+    for key, snapshot in (("start", start), ("end", stop)):
+        for name in ("readingDay", "logicalDay"):
+            if parsed := calendar(snapshot.get(name)):
+                transfer[key][name] = parsed.isoformat()
+
+    def changed(field):
+        a, b = (transfer[side].get(field) for side in ("start", "end"))
+        return a != b and (a is not None or b is not None)
+
+    offset_changed = changed("utcOffsetMinutes")
+    reading_changed = changed("readingDay")
     daily, blocked, dropped = daily_data(lab, stored, series, display_end)
     ready = (
         isinstance(lab.get("dailyReview"), list)
         and not lab.get("checkInReadFailed")
+        and not (offset_changed or reading_changed or changed("logicalDay"))
         and all(context.get(k) is False for k in ("dayChanged", "revisionChanged", "sourceChanged"))
         and not any(
             s.get(k)
@@ -690,6 +707,8 @@ def generate(
     warnings = []
     if not (folder / "export-index.json").exists():
         warnings.append("This older export has no file inventory. File hashes cannot be checked.")
+    if offset_changed or reading_changed:
+        warnings.append("UTC offset or displayed day changed during transfer. Use the original sample times.")
     if not ready:
         warnings.append(
             "A fixed export context could not be established. Saved versus later differences are withheld."
@@ -778,6 +797,8 @@ def generate(
             database="quick_check passed",
             comparison=match,
             changesAvailable=ready,
+            offsetChanged=offset_changed,
+            readingDayChanged=reading_changed,
             ambiguousRaw=conflicts,
             ambiguousDaily=blocked,
             withheldDates=dropped,

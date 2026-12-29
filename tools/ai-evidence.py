@@ -2,6 +2,7 @@
 from datetime import date, timedelta
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 
@@ -63,6 +64,84 @@ def signals(db, tables, streams, aliases):
     return output, checked
 
 
+def runtime(folder, build):
+    """Project typed app diagnostics only. Keep unavailable and zero distinct."""
+    path = folder / "device.json"
+    if not path.is_file():
+        return {"available": False}
+    raw = json.loads(path.read_bytes())
+    if (not isinstance(raw, dict) or raw.get("format") != "noopU.device"
+            or type(raw.get("schema")) is not int or raw["schema"] != 1
+            or raw.get("platform") not in ("iOS", "macOS") or str(raw.get("build")) != str(build)):
+        raise ValueError("Unexpected device evidence or build")
+
+    def numeric(row, names):
+        return {k: row[k] for k in names.split()
+                if type(row.get(k)) in (int, float) and 0 <= row[k] < 1e25 and math.isfinite(row[k])}
+
+    def flags(row, names):
+        return {k: row[k] for k in names.split() if type(row.get(k)) is bool}
+
+    result = dict(available=True, platform=raw["platform"],
+                  **numeric(raw, "physicalMemoryBytes processorCount nonFiniteValuesOmitted"),
+                  **flags(raw, "simulator externalPower displayMonitorActive"))
+    for key in ("start", "end"):
+        point = raw[key]
+        values = result[key] = dict(
+            **numeric(point, "unix processCpuSeconds footprintMiB activeCores batteryPercent"),
+            **flags(point, "lowPower protectedDataAvailable"),
+        )
+        if values.get("batteryPercent", 0) > 100:
+            raise ValueError("Invalid phone battery evidence")
+        for field, allowed in (("thermal", ("nominal", "fair", "serious", "critical", "unknown")),
+                               ("power", ("unplugged", "charging", "full")),
+                               ("backgroundRefresh", ("available", "denied", "restricted"))):
+            if point.get(field) in allowed:
+                values[field] = point[field]
+    times = result["preparation"] = numeric(
+        raw["preparation"], "backupMs diagnosticsMs readingsMs totalMs processCpuSeconds")
+    stages = ("backupMs", "diagnosticsMs", "readingsMs")
+    if not all(k in times for k in (*stages, "totalMs")) or not math.isclose(
+        sum(times[k] for k in stages), times["totalMs"], abs_tol=0.01
+    ):
+        raise ValueError("Inconsistent device preparation times")
+    if raw["platform"] == "macOS":
+        return result
+
+    kit = raw["metricKit"]
+    for key, fields in (("windows", "cpuSeconds gpuSeconds foregroundSeconds backgroundSeconds "
+                         "peakMemoryBytes logicalWritesBytes hangs wifiUpBytes wifiDownBytes "
+                         "cellularUpBytes cellularDownBytes appDataBytes appCacheBytes appBinaryBytes"),
+                        ("diagnostics", "crashes cpuExceptions diskWriteExceptions launchDiagnostics")):
+        target = result[key] = []
+        for obj in kit[key]:
+            row = numeric(obj, "startUnix endUnix " + fields)
+            if not (0 < row.get("startUnix", 0) <= row.get("endUnix", 0) < END):
+                raise ValueError("Invalid MetricKit window")
+            if key == "windows":
+                row.update(flags(obj, "mixedVersions"))
+                if "exits" in obj:
+                    row["exits"] = {k: v for k, v in obj["exits"].items()
+                                    if k in ("normal", "CPU limit", "memory limit", "memory pressure",
+                                             "watchdog", "background task timeout", "locked file", "crash")
+                                    and type(v) is int and v >= 0}
+                for label in ("firstDraw", "resume", "hangTime"):
+                    if label in obj:
+                        row[label] = [numeric(b, "fromMs toMs count") for b in obj[label]]
+            elif "hangSeconds" in obj:
+                row["hangSeconds"] = [v for v in obj["hangSeconds"]
+                                      if type(v) in (float, int) and 0 <= v < 1e25]
+            target.append(row)
+        target.sort(key=lambda row: (row["startUnix"], row["endUnix"]))
+    last = overlaps = 0
+    for row in result["windows"]:
+        overlaps += row["startUnix"] < last
+        last = max(last, row["endUnix"])
+    result["overlaps"] = overlaps
+    result["mixedVersionWindows"] = sum(row.get("mixedVersions") is True for row in result["windows"])
+    return result
+
+
 def files(folder, db, tables, report, aliases, review):
     series, counts = signals(db, tables, report["streams"], aliases)
     schema = {
@@ -81,11 +160,18 @@ def files(folder, db, tables, report, aliases, review):
         format="noopU.ai-evidence", version=1, demonstration=report["demonstration"],
         build=report["build"], through=report["through"], input=raw, schema=schema,
         checks=report["checks"], cautions=report["cautions"], signalsChecked=counts,
-        utcSignals=series,
+        utcSignals=series, device=runtime(folder, report["build"]),
     )
     guide = (Path(__file__).resolve().parents[1] / "features/ai-review.md").read_text()
     label = "Generated test data" if report["demonstration"] else "Private health data"
     header = (f"**{label} · Build {report['build'] or 'unknown'} · Through {report['through']}**\n\n"
               f"Indexed {sum(counts.values()):,} signal rows across {len(counts)} nonempty streams. "
               f"Read the {len(report['cautions'])} cautions and the transfer checks before drawing conclusions.\n\n")
+    device = evidence["device"]
+    if device.get("platform") == "iOS":
+        header += (f"Apple supplied {len(device['windows'])} metric windows and "
+                   f"{len(device['diagnostics'])} diagnostic windows. "
+                   f"Overlapping windows {device['overlaps']}. Mixed builds {device['mixedVersionWindows']}.\n\n")
+    elif not device["available"]:
+        header += "The export predates structured device diagnostics. Inspect available logs.\n\n"
     return (("AI-REVIEW.md", header + guide), ("evidence.json", json.dumps(evidence, allow_nan=False, indent=2)))

@@ -1,5 +1,19 @@
 # History
 
+- **29 Dec — iPhone 452, Mac 209 and Android 566.** The [shared release](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501288207)
+  published on attempt one. The [package tests](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501210262)
+  and [Android tests](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501210340) passed.
+  Verified all five downloads, signatures, translations, source references and both
+  repository names. Release source `3a83c37d8` and size correction `ed1aba95e`.
+
+- **29 Dec — diagnostics and AI review.** [The compiler and skip investigation](audits/compiler-and-skips-2026-12-29.md)
+  identified all eight skips and two additional opt-in package checks.
+  The [AI handoff](features/ai-review.md) keeps the full input and indexes
+  signal quality, UTC time gaps, table structure and per-source mismatches.
+  Incomplete or changing exports withhold fresh comparisons. Removed the
+  public example and disabled Pages. GitHub hosts the code, engineering
+  procedure and downloads. No personal export or analysis was published.
+
 - **29 Dec — release reliability, full reports and public website.**
   [The review](audits/full-review-2026-12-29.md) traces 106 historical runs,
   including seven attempts with 25 unassigned jobs in the latest group of alerts.

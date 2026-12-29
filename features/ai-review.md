@@ -19,6 +19,7 @@ ZIP with the review. The index alone cannot answer questions about individual sa
 | `evidence.json` | Database table and column inventory, row counts, time gaps and signal coverage by UTC date and source, plus hashes linking the input inventory and analysis |
 | `review.json` | Daily values, stored source rows, sleep and workouts, saved answers, paired predictions, data quality, calibration, sync and report changes |
 | `../export-index.json` | Payload lengths and SHA-256 checks. Older exports can lack this file |
+| `../device.json` | Available since iPhone 453 and Mac 210. Device conditions, preparation cost and any retained iOS app performance windows |
 | `../lab.json` | App build, displayed values, capture state at both ends, clock and logical day, available profile and battery data |
 | `../noop-backup.noopbak` | Original ZIP backup. The reader expands it into `../backup/`. Query its SQLite database read-only. Check saved settings and manifest when present |
 | `../meta.json`, `../report.txt` | Test Centre diagnostics and truncation status. Inspect additional payloads only when present and relevant |
@@ -48,7 +49,9 @@ export. Use the trusted project reader when available. Its source is in the
    processing rules. An alias applies within one review. Trace it back using the
    ordered stream queries in `full-review.py` if needed. Never join sources on a
    matching value or alias across reports. Calendar days and the morning cutoff
-   can differ from UTC. Use the actual local day and sleep timestamps.
+   can differ from UTC. Use the actual local day and sleep timestamps. If
+   `offsetChanged` or `readingDayChanged` is true, keep the original scores and
+   investigate the capture boundary before interpreting later differences.
 4. For each issue compare raw input, accepted input, stored result, value on screen
    and score saved at answer time. Check gaps, filter rejections, duplicate writes,
    stale baselines, sleep edits, source changes, delayed backfills, app restarts and
@@ -59,6 +62,28 @@ export. Use the trusted project reader when available. Its source is in the
    table, time range, counts and uncertainty in the private findings. Separate
    demonstrated causes from hypotheses and missing information. Do not change a
    score or Bluetooth timing just because a correlation looks favorable.
+
+## Investigate phone performance
+
+Use `device` in `evidence.json` and the original `device.json`. Keep the simulator flag,
+hardware model, operating system and app version with private findings. Never send
+any identifiers or report files to project services. On older builds, inspect
+available MetricKit lines in the log. Missing windows are unknown.
+
+- Separate phone and strap batteries. Phone power, charging, thermal state, current
+  memory, protected data access and refresh status are snapshots. They cannot
+  establish battery drain or the state at a previous disconnect.
+- Preparation times in milliseconds cover backup, diagnostic assembly and readings.
+  They end before MetricKit retrieval, final ZIP creation and sharing. Process CPU
+  seconds include concurrent work. Compare like builds and data volumes.
+- Inspect iOS windows individually. They can include foreground and background
+  activity, CPU and GPU time, memory peaks, network totals, disk writes, app data,
+  launch and resume times, hangs and exits. Histogram bounds are milliseconds.
+  Flag overlaps and mixed versions. Do not sum diagnostics with metric counts.
+  Unavailable data is distinct from zero.
+- Align interrupted history sessions and resume events with the available evidence.
+  Check storage and transfer volume. Treat timing overlap as a lead. Reproduce the
+  suspected cause before changing background behavior or radio timing.
 
 ## Test the improvement
 

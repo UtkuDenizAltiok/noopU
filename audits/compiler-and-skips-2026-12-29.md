@@ -28,6 +28,11 @@ also gets the 120-day generated input. WhoopProtocol's full-corpus test uses
 original recording. The tests also accept a compatible capture of another size.
 These checks cannot be validated by renaming synthetic data.
 
+[The additional replay](../tools/measurement-review/optical-replay.py) runs
+the Swift corpus test on the two original published records with independent
+envelope timestamps. Both decoded with zero mismatches. This exercises the
+file path on real public vectors and leaves the full-capture question open.
+
 The [first Android comparison run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52497653627)
 reported 6,875 tests, two skipped, no failures or errors. Android checks for
 the four required test classes on every run. [Swift consumes the same
@@ -77,9 +82,38 @@ fill a gap on the screen. A second test catches a case where matching diary
 totals allowed conclusions from a transfer still in progress. Both reports
 must be stable for fresh comparisons and revisions to be shown.
 
+A further two checks cover an offset change and a displayed day that rolls
+over before the morning cutoff. Each initially produced a comparison across
+a changing context. The corrected reader withholds that comparison, keeps
+the original answers and indexes sensor seconds by UTC source and date.
+
+In a simulated update from iPhone 451 to 452, 1,360 generated records in
+six tables matched before installation, after installation and after reopening.
+An export from a disposable copy of the app then passed the independent review.
+It contained 37 database tables, 120 nights, 87 workouts, 186 journal rows and
+no actual strap samples. The file protection probe wrote the archive. The
+simulator returned neither protection attribute. A physical iPhone is needed
+to establish the protection class and behavior when locked.
+
+The device extension keeps phone and strap power separate. Generated cases
+cover unavailable phone levels, the real zero boundary, overlap between app
+performance windows, mixed builds and unexpected free text. Summary rows
+never sum hang or crash observations across those reports.
+
 The month-scale run checked 31 generated nights with 892,800 heart readings
 and 892,800 intervals. It checked counts, coverage, gaps, adjacent intervals
 and the diagnostic result. The AI reader also checks each stream total and
 indexes occupancy and timestamp gaps per UTC date and source. The complete
 pass took about five seconds on the development Mac in one trial. It cannot
 establish phone battery life.
+
+## Published verification
+
+[Build 452](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501288207) completed in 51 minutes on the
+first attempt. The [Swift package job](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501210262)
+covered all eleven projects. The [Android run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501210340)
+confirmed the two remaining opt-in skips. The complete release log, package
+job, uncached Android compile, clean universal Mac and device builds had
+zero source compiler or linker warnings. Verified the old downloads before
+publication, then checked every new file against the hosted artifacts.
+The size correction touched only the two AltStore byte counts.

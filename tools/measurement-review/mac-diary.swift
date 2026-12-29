@@ -28,8 +28,13 @@ struct WhatsNewView: View {
     var body: some View { Text("Update").frame(width: 350, height: 220) }
 }
 extension View {
+    @ViewBuilder
     func onChangeCompat<Value: Equatable>(of value: Value, perform action: @escaping (Value) -> Void) -> some View {
-        onChange(of: value, perform: action)
+        if #available(macOS 14, *) {
+            onChange(of: value) { _, newValue in action(newValue) }
+        } else {
+            onChange(of: value, perform: action)
+        }
     }
 }
 

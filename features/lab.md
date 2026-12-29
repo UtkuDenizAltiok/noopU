@@ -62,7 +62,7 @@ app's 90-day window with up to 28 earlier days for comparison.
    delays, rejections and source changes before considering a formula change.
    Review stored values separately from displayed readings. Stress at export
    uses the current baseline. The tool withholds comparisons with later scores
-   if the source, day or revision changes during the export or a refresh is active.
+   if the source, displayed day, UTC offset or revision changes during the export or a refresh is active.
    A switch between check-in and export can still confound comparisons.
 3. Check [the full checklist](#what-the-architect-does-with-a-file-the-checklist),
    then choose one issue to reproduce. Save a private note with the app build,
@@ -136,6 +136,7 @@ covers the earlier changes.
 | Entry | What | Why the developer needs it |
 |---|---|---|
 | `README.md` | What each entry is, the check-in questions, how to read it | A new agent can start from the file alone |
+| `device.json` (schema 1) | On-demand phone or Mac state and timing, plus available iOS app performance windows | Diagnose resource pressure, interrupted work and slow operations without inferring battery drain from two points |
 | `export-index.json` | File names, byte lengths and SHA-256 digests for all other entries | Check for missing or changed bytes before use |
 | `lab.json` (detail version 2) | Capture state at both ends, battery samples, resolved daily values, local dates, compact comparison and omissions | Distinguish missing history from a delayed sync or a changed reading |
 | `lab.json` (schema 1) | App and device facts, the settings the algorithms read (age, sex, height, weight, HRmax), the strap model, check-in counts, **retrospective Stress** using the baseline at export, optional nap feedback from 441, **what Simple Trends says** for every range and chart, **the week**: the engine's sentences and balance beside Simple mode's lines, chips and adherence, the Workouts "Last 7 days" figures | What the app concluded at export time, which the backup alone cannot say without running the app |
@@ -208,6 +209,12 @@ No new fields, uploads or check-in questions are needed.
   `rrInterval`, `spo2Sample`, `respSample`, `skinTempSample`): check it on the first real file.
 
 ## Record of engineering decisions
+
+- 29 Dec 2026. The Apple full ZIP is a private handoff to an authorized AI or human
+  reviewer. The reviewer does the analysis. No public sample or separate website.
+  The on-demand device file adds resource snapshots, elapsed preparation stages
+  and any available iOS app performance windows. Keep times, source keys,
+  diagnostics, raw measurements and all derived evidence private.
 
 - 29 Dec 2026. Full review is the default for in-depth feedback. Keep the optional
   totals-only file and manual handoff. Apple builds 451 and 208 add the detailed

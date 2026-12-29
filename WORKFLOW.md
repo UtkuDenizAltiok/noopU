@@ -38,7 +38,7 @@ app targets. For another worktree: `NOOP_REPO=<path> bash dist/tools/verify.sh`.
 - **Finish the local checks before publishing.** For changes to either Apple check-in
   screen, run `bash dist/tools/measurement-review/run.sh` and
   `bash dist/tools/measurement-review/mac-diary.sh`. Verify both routes before the
-  first release. For the 452 fixture, run `bash dist/tools/demo-upgrade.sh --review`
+  first release. For the 453 fixture, run `bash dist/tools/demo-upgrade.sh --review`
   after the simulator build. Compare the old and new row digests. Confirm that the
   simulator ZIP parses, the inventory matches, and the diary totals agree. The local
   preview route is injected into an unshipped copy. For future versions update the

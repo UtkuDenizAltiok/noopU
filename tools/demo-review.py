@@ -119,13 +119,13 @@ def seed(sim, version):
                 timing="right",
             )
             if version == "current":
-                note.update(build=452, utcOffsetMinutes=0)
+                note.update(build=453, utcOffsetMinutes=0)
                 if age == 3:
                     note.update(captureIssues=["syncPending", "computing"])
                     for key in ("charge", "rest", "stress"):
                         del note[key]
             else:
-                note.update(build=451)
+                note.update(build=452)
             for i, question in enumerate(["rested", "slept well", "relaxed"]):
                 context = None if i else "NOOP check-in v1 " + json.dumps(note)
                 db.execute(
@@ -145,8 +145,22 @@ def verify(folder):
     archive = root / "fixture.zip"
     with zipfile.ZipFile(archive) as z:
         snapshot = json.loads(z.read("lab.json"))
+        device = json.loads(z.read("device.json"))
+        assert device["schema"] == snapshot["deviceEvidenceVersion"] == 1
+        assert device["platform"] == "iOS" and device["simulator"] and device["build"] == "453"
+        assert "Private AI review" in z.read("README.md").decode()
+        assert device["nonFiniteValuesOmitted"] == 0
+        assert "identifierForVendor" not in device and "deviceName" not in device
+        assert {"diagnostics", "windows"} == set(device["metricKit"])
+        for point in ("start", "end"):
+            state = device[point]
+            assert "thermal" in state and "processCpuSeconds" in state and "footprintMiB" in state
+            assert "batteryPercent" not in state or 0 <= state["batteryPercent"] <= 100
+        stages = device["preparation"]
+        assert all(stages[k] >= 0 for k in ("backupMs", "diagnosticsMs", "readingsMs"))
+        assert abs(sum(stages[k] for k in ("backupMs", "diagnosticsMs", "readingsMs")) - stages["totalMs"]) < 0.01
         if (
-            snapshot["app"]["build"] != "452"
+            snapshot["app"]["build"] != "453"
             or snapshot["detailVersion"] != 2
             or snapshot["checkInReadFailed"]
             or snapshot["nonFiniteValuesOmitted"] != 0

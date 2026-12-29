@@ -8,30 +8,29 @@ The [AI review guide](features/ai-review.md) explains how to use a private
 full report for engineering improvements. No separate site or public report is needed.
 
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
-is live. [One shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52486170218)
-published iPhone **451** with its widget, universal Mac **208**, both Android
-**565** packages and the Lift Log template. All five downloads match the
-verified build outputs. Update over the existing installation.
+is live. [One shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52501288207)
+published iPhone **452** with its widget, universal Mac **209**, both Android
+**566** packages and the Lift Log template. All five files matched the verified
+outputs. Both repository names and the public feed passed. Update over the
+existing installation.
 
-- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/7db3fb7accf0099d21d5f49542963588db047ef7)
-  is `7db3fb7ac`. The final main, release target and `testing-latest` are
-  [`5598bac01`](https://github.com/UtkuDenizAltiok/noopU/commit/5598bac01e7983ff60b4217727c982ceeed67ec1).
-  Only the two AltStore size fields and the public example links in the reading
-  guide changed after compilation. The IPA is 25,841,232 bytes. Both repository
-  names, nine pages, nine images, the feed, widget, translations and signatures
-  passed the release checks.
+- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/3a83c37d8e3a2b6db5364f66fb0c140580e403c9) is `3a83c37d8`.
+  Release target and `testing-latest` are [ed1aba95e](https://github.com/UtkuDenizAltiok/noopU/commit/ed1aba95e27a81b1e677228aa11840ec6d6d6536).
+  Only AltStore size fields changed after compilation.
+- Follow-up [Apple 453 and 210](https://github.com/UtkuDenizAltiok/noopU/commit/d51ea0c0a74ad3346bf4bbdddb80313d6366638e) adds the on-demand
+  device report and independent AI instructions. The simulator update,
+  controlled ZIP review and app verification passed. Check GitHub before
+  dispatching anything. Verify the resulting five downloads and AltStore
+  sizes before considering the release finished.
 - On iPhone or Mac, **Create full report** builds a private ZIP. Explain that
   it includes the entire backup and is unencrypted. For confirmed handoffs
   use the [full private review](features/lab.md#full-private-review-on-the-mac).
   Do not exchange personal data on GitHub. On request, the small summary is
   still available. Never auto-upload, retune or combine overlapping reports.
-- [The investigation](audits/full-review-2026-12-29.md) covers the historical
-  delays, successful reruns, backup integrity, review workflow and button contrast.
-  All [eleven Swift projects](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52485133486)
-  passed in one job. The [Android run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52485133445)
-  passed. No retries were needed for this release. The simulated upgrades retained
-  1,360 rows in six tables. The Mac morning checks and generated archive transfer
-  passed. No physical strap, battery, real-phone or personal signing test.
+- [Warnings and skipped tests](audits/compiler-and-skips-2026-12-29.md)
+  records the original eight and the separate Swift package tests.
+  [The earlier audit](audits/full-review-2026-12-29.md) covers delays,
+  notification causes, backup integrity and contrast.
 - The owner wants GitHub only. Use [GitHub and private evidence](WORKFLOW.md#github-and-private-evidence).
 - [noopU](https://github.com/UtkuDenizAltiok/noopU) is the renamed repository.
   The previous links still work. Both worktrees use the new address. The About panel,
@@ -44,8 +43,7 @@ verified build outputs. Update over the existing installation.
   radio timing. There was no physical phone, strap or battery-life test.
 - The GitHub packages are the release. Local development IPAs can embed personal
   build paths. Use the [isolated workflow](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone)
-  for any fallback. No local package was published. Generated build products
-  were cleared. Rebuild before the next simulator walk.
+  for any fallback. No development package was published.
 
 **Product priority, reaffirmed 14 Dec.** [Simple mode](features/simple-mode.md) should answer the
 wearer's question in plain words first. Today gives one clear suggestion for the day, explains why and
@@ -159,7 +157,7 @@ a single empty transfer.
 - **On the owner's Mac:** `~/Developer/noop/` holds `app/` (main), `handbook/` (this branch; linked as
   `app/dist`), `noop-private-utku/` (his private files, never published; its `README.md` lists them; reached as
   `handbook/private`), `datasets/` (Sleep-Accel, BIDMC, selected AAUWSS 1.1 files, BIDSleep 1.0.1 labels, MMASH and public PhysioNet ECG annotations). Build products and logs: `~/Library/Caches/noop-handbook/`.
-  The simulator is "iPhone 18 Pro". Toolchain: Xcode 27.2, XcodeGen, gh, Python 3.12.
+  The simulator is "iPhone 18 Pro". Toolchain: Xcode 27.3, XcodeGen, gh, Python 3.12.
 
 ## Next safe action
 
@@ -173,6 +171,8 @@ actual first history, missing nights and reconnects. Keep personal results priva
 Without a handoff, run `python3.12 -I dist/tools/test_full_review.py` and
 `python3.12 -I dist/tools/measurement-review/report-scale.py`. The reader now
 checks two straps across days, treats interrupted sync as uncertain and produces
-an AI evidence index. Extend this with a controlled time-zone transition on a
-source change. Keep UTC stream coverage separate from displayed local days.
+an AI evidence index. Time and display-day transitions are tested separately.
+Keep UTC stream coverage separate from displayed local days. For a future
+cross-source replay, compare coverage and gap handling with independently
+recorded timing before proposing changes to the filters.
 No scheduled follow-up or additional file request.

@@ -19,7 +19,7 @@ lab = runpy.run_path(str(HERE / "lab.py"))
 full = runpy.run_path(str(HERE / "full-review.py"))
 reference = runpy.run_path(str(HERE / "measurement-review/feedback.py"))
 QUESTIONS = tuple(lab["CHECKIN"])
-BUILD = 452
+BUILD = 453
 # The independent calendar check intentionally uses a fixed historical version.
 REFERENCE_BUILD = 450
 BASE = datetime(2026, 1, 31, 8, tzinfo=timezone.utc)
@@ -419,6 +419,74 @@ class FullReport(unittest.TestCase):
         self.assertEqual(evidence["utcSignals"]["rrInterval"][key]["days"]["2026-01-31"]["suspect"], 1)
         self.assertEqual(evidence["signalsChecked"]["hrSample"], report["tables"]["hrSample"])
         self.assertTrue(evidence["demonstration"])
+
+    def test_clock_transition_during_capture_preserves_utc_and_saved_answers(self):
+        def offset(db, data):
+            data["transfer"]["start"].update(utcOffsetMinutes=60)
+            data["transfer"]["end"].update(utcOffsetMinutes=120)
+            # Stored sensor seconds are independent of the export offset.
+            db.execute("INSERT INTO hrSample VALUES (1769817599, ?, 70)", (TOKEN + "3",))
+            db.execute("INSERT INTO hrSample VALUES (1769817600, ?, 70)", (TOKEN + "3",))
+
+        page = demo(self.root, change=offset)
+        r = json.loads(page.with_suffix(".json").read_bytes())
+        self.assertFalse(r["checks"]["changesAvailable"])
+        self.assertTrue(r["checks"]["offsetChanged"])
+        self.assertEqual(r["checks"]["comparison"], "matches")
+        self.assertIn("saved", r["diary"]["rows"][-1]["measures"]["charge"])
+        self.assertNotIn("change", r["diary"]["rows"][-1]["measures"]["charge"])
+        key = next(s["source"] for s in r["streams"] if s["stream"] == "hrSample" and s["count"] == 2)
+        signals = json.loads(page.with_name("evidence.json").read_bytes())["utcSignals"]
+        self.assertEqual(sorted(signals["hrSample"][key]["days"]), ["2026-01-30", "2026-01-31"])
+
+    def test_display_rollover_during_export_blocks_only_the_later_comparison(self):
+        def rollover(db, data):
+            data["transfer"]["start"]["readingDay"] = "2026-01-30"
+            data["transfer"]["end"]["readingDay"] = "2026-01-31"
+
+        r = json.loads(demo(self.root, change=rollover).with_suffix(".json").read_bytes())
+        self.assertFalse(r["checks"]["changesAvailable"])
+        self.assertTrue(r["checks"]["readingDayChanged"])
+        self.assertEqual(r["capture"]["start"]["readingDay"], "2026-01-30")
+        self.assertEqual(r["diary"]["summary"]["comparedMornings"], 22)
+
+    def test_device_windows_keep_overlaps_separate_and_drop_text(self):
+        sensors = runpy.run_path(str(HERE / "ai-evidence.py"))
+        device = self.root / "device.json"
+        sample = dict(schema=1, format="noopU.device", build=str(BUILD), platform="iOS",
+                      start=dict(unix=123.0, batteryPercent=0, thermal="serious", phoneName=TOKEN),
+                      end=dict(unix=125.0, thermal="fair", protectedDataAvailable=False),
+                      preparation=dict(backupMs=1150, diagnosticsMs=100, readingsMs=750, totalMs=2000),
+                      metricKit=dict(windows=[
+                          dict(startUnix=20, endUnix=39, cpuSeconds=2, mixedVersions=True, other=TOKEN),
+                          dict(startUnix=10, endUnix=30, cpuSeconds=4, foregroundSeconds=1),
+                          dict(startUnix=39, endUnix=40, hangs=0),
+                      ], diagnostics=[dict(startUnix=10, endUnix=30, crashes=1, stack=TOKEN)]))
+        source = sensors["runtime"]
+        self.assertEqual(source(self.root, BUILD), {"available": False})
+        device.write_bytes(raw(sample))
+        r = source(self.root, BUILD)
+        self.assertTrue(r["available"])
+        self.assertEqual(r["overlaps"], 1)
+        self.assertEqual(r["mixedVersionWindows"], 1)
+        self.assertEqual(r["windows"][0]["cpuSeconds"], 4)
+        self.assertEqual(r["start"]["batteryPercent"], 0)
+        self.assertNotIn("batteryPercent", r["end"])
+        self.assertNotIn(TOKEN, json.dumps(r))
+        self.assertEqual(r["diagnostics"][0]["crashes"], 1)
+        self.assertNotIn("crashes", r["windows"][0])
+        with self.assertRaises(ValueError):
+            source(self.root, BUILD + 1)
+        sample.update(platform="macOS")
+        sample.pop("metricKit")
+        device.write_bytes(raw(sample))
+        self.assertNotIn("windows", source(self.root, BUILD))
+
+    def test_declared_device_evidence_cannot_disappear(self):
+        def change(db, data):
+            data["deviceEvidenceVersion"] = 1
+        with self.assertRaisesRegex(ValueError, "device"):
+            demo(self.root, change=change)
 
     def test_future_and_duplicate_are_withheld(self):
         def change(db, data):
