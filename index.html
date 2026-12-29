@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'self';img-src 'self';base-uri 'none';form-action 'none'">
+<meta name="description" content="Get noopU for iPhone, Android and Mac. Read your WHOOP strap over Bluetooth, explore sleep and recovery, and try a report with simulated data.">
+<meta name="theme-color" content="#091e24">
+<meta property="og:title" content="noopU · A companion for your WHOOP strap">
+<meta property="og:image" content="https://utkudenizaltiok.github.io/noopU/social.png">
+<meta property="og:description" content="Downloads, reading guides and an interactive sample report.">
+<title>noopU · A companion for your WHOOP strap</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#start">Skip to content</a>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="./" aria-label="noopU home"><img src="icon.png" width="38" height="38" alt="">noop<span>U</span></a>
+    <div><a href="#download">Downloads</a><a href="report/">Sample report</a><a class="source" href="https://github.com/UtkuDenizAltiok/noopU">GitHub ↗</a></div>
+  </nav>
+  <div class="hero wrap" id="start">
+    <div class="copy">
+      <p class="kicker">WHOOP 4.0 · 5.0 · MG</p>
+      <h1>Your WHOOP data,<br><em>on your device.</em></h1>
+      <p>See how you slept, how much effort you’ve put in and how this morning compares with your usual range.</p>
+      <div class="actions"><a class="button" href="#download">Get noopU <span aria-hidden="true">↓</span></a><a class="button outline" href="report/">Explore sample report</a></div>
+      <small>For iPhone, iPad, Android and Mac. No noopU account required.</small>
+    </div>
+    <div class="phones">
+      <img class="night" src="sleep.png" alt="Sleep shows Rest of 93 on an example night.">
+      <img class="day" src="today.png" alt="Today shows Charge, Effort and Rest on a simulated day.">
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section id="download">
+    <div class="row"><div><p class="kicker">Testing release · 13.0.0</p><h2>Get the app</h2></div>
+      <a href="https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest">All files and checksums ↗</a></div>
+    <div class="downloads">
+      <article>
+        <h3>iPhone &amp; iPad</h3><small>iOS 17 or later</small>
+        <p>Sign with AltStore or SideStore. Keep the widget and use the same Apple ID when updating.</p>
+        <a class="button" href="https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa">Download IPA</a>
+        <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/INSTALL.md#iphone">Installation and updates ↗</a>
+      </article>
+      <article>
+        <h3>Android</h3><small>Android 8 or later</small>
+        <p>Use the regular APK for a first install. When updating, keep the same variant. Both use a public test key.</p>
+        <a class="button" href="https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-v13.0.0.apk">Download APK</a>
+        <div class="more"><a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/INSTALL.md#android">Install guide ↗</a> · <a href="https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-debug-v13.0.0.apk">Debug APK</a></div>
+      </article>
+      <article>
+        <h3>Mac</h3><small>macOS 13 or later</small>
+        <p>One download for Apple silicon and Intel. The app is ad hoc signed and hasn’t been notarized.</p>
+        <a class="button" href="https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip">Download ZIP</a>
+        <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/INSTALL.md#mac">Mac setup guide ↗</a>
+      </article>
+    </div>
+    <p class="sub">Already using NOOP 13? Back up first and install over your current app. <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/INSTALL.md">See the upgrade guide</a>. The downloads retain their original NOOP filenames.</p>
+  </section>
+  <section class="report">
+    <div><p class="kicker">Interactive example</p><h2>Do your scores match<br>how you feel?</h2>
+    <p>Follow 32 simulated days of scores and check-ins. See how the report separates new mornings from late readings and compares each answer with earlier mornings.</p>
+    <a class="button" href="report/">Open the report <span aria-hidden="true">→</span></a></div>
+    <aside aria-label="About the example">
+      <h3>Inside the sample</h3>
+      <ul><li>Morning feedback and score changes</li><li>Sleep signals and missing beats</li><li>Workouts, step calibration and trends</li><li>Sync diagnostics and battery readings</li></ul>
+      <small>All values are invented. There is no file upload here.</small>
+    </aside>
+  </section>
+  <section id="guide">
+    <p class="kicker">Project resources</p><h2>Look closer</h2>
+    <div class="links">
+      <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/HARDWARE.md">Strap compatibility</a>
+      <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/READINGS.md">How to read the scores</a>
+      <a href="audit/">Engineering audit</a>
+      <a href="https://github.com/UtkuDenizAltiok/noopU/blob/handbook/features/lab.md">Feedback and review method</a>
+      <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/PRIVACY_SECURITY.md">Privacy and data storage</a>
+      <a href="https://github.com/UtkuDenizAltiok/noopU/actions">Live build checks</a>
+      <a href="https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/lift-log-program-template.xlsx">Lift Log template</a>
+      <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/SUPPORT.md">Support</a>
+      <a href="https://github.com/UtkuDenizAltiok/noopU">Source on GitHub</a>
+    </div>
+    <p class="sub">The app reads your strap over Bluetooth. The public example shows how a review works. Real reports can include your health history and journal. Keep them private. Live behavior varies by strap and firmware.</p>
+  </section>
+</main>
+<footer><div class="wrap">
+  <p>noopU is an independent continuation of NOOP 13, maintained by Utku Deniz Altiok. Unaffiliated with WHOOP. Screens use example data. This is a wellness tool.</p>
+  <p>© 2026 NoopApp · <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a> · <a href="https://github.com/UtkuDenizAltiok/noopU/blob/main/ATTRIBUTION.md">Credits</a></p>
+</div></footer>
+</body>
+</html>
