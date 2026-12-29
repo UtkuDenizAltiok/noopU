@@ -38,9 +38,12 @@ app targets. For another worktree: `NOOP_REPO=<path> bash dist/tools/verify.sh`.
 - **Finish the local checks before publishing.** For changes to either Apple check-in
   screen, run `bash dist/tools/measurement-review/run.sh` and
   `bash dist/tools/measurement-review/mac-diary.sh`. Verify both routes before the
-  first release. For the 453 fixture, run `bash dist/tools/demo-upgrade.sh --review`
+  first release. For the 454 fixture, run `bash dist/tools/demo-upgrade.sh --review`
   after the simulator build. Compare the old and new row digests. Confirm that the
-  simulator ZIP parses, the inventory matches, and the diary totals agree. The local
+  simulator ZIP parses, the inventory matches, and the diary totals agree.
+  `python3.12 -I dist/tools/test_zip_handoff.py` separately checks a one-file
+  handoff using a fresh Python interpreter. Use generated fixtures only for
+  this test. Use the full reader for a volunteered archive. The local
   preview route is injected into an unshipped copy. For future versions update the
   source revision and version expectations together.
 - **Tests need no permission clicks.** Use the generated Strand test action and the same
@@ -128,7 +131,9 @@ with the existing signing account and keep the app installed.
    `python3.12 -I dist/tools/isolated-iphone.py` from the app checkout. It builds
    the committed `HEAD` in a temporary source and build directory. It does not see
    uncommitted edits. Compare its printed revision with the intended code. The
-   last line is the IPA path. Keep the build log in the handbook cache. An ordinary
+   last line is the IPA path. Confirm the embedded `NoopSourceRevision` on
+   each published Apple build matches the compilation commit from the release
+   notes. Feed updates can advance the rolling tag. Keep the build log in the handbook cache. An ordinary
    development build can embed the Mac account's home path even with valid signatures.
 2. Refresh the rolling AltStore entry from the actual prepared package before final verification.
    Run `python3.12 -I dist/tools/testing-source.py "$ipa" YYYY-MM-DD` with the publication date.

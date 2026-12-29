@@ -110,6 +110,8 @@ def render(r):
     summary = diary["summary"] or {}
     demo = r["demonstration"]
     heading = "Sample review" if demo else "Your private review"
+    if not demo and r["origin"]["captureKind"] == "simulator":
+        heading = "Simulator capture"
     banner = (
         "Generated records only · No personal readings"
         if demo
@@ -458,7 +460,7 @@ def render(r):
     body.append("</section>")
     section(
         "sleep",
-        "Heart coverage counts minutes containing at least one sample. The gap includes the ends of the session. Diagnostic RMSSD uses adjacent beat intervals across the whole session. Stored HRV may use a different time window.",
+        "Heart coverage counts minutes with a measured reading or an optical estimate. Measured readings take priority in the same second. The gap includes the ends of the session. Diagnostic RMSSD uses adjacent beat intervals across the whole session. Stored HRV may use a different time window.",
     )
     body.append(
         table(

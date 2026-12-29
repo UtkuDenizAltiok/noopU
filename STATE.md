@@ -4,21 +4,27 @@ Updated **29 Dec 2026**. Current facts and unfinished work only; finished work i
 
 ## Now
 
-The [AI review guide](features/ai-review.md) explains how to use a private
-full report for engineering improvements. No separate site or public report is needed.
-
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
-is live. [The shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52510447236)
-published iPhone **453** with its widget, universal Mac **210**, both Android
-**566** packages and the Lift Log template on the first attempt. Update over the
-existing installation.
+is live. [The shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52555638991)
+published iPhone **454** with its widget, universal Mac **211**, both Android
+**566** packages and the Lift Log template. Update over the existing app.
+No migration or scoring change. The Mac job was unassigned on the first
+attempt. One capacity retry completed all five jobs. No further action on
+this run is needed.
 
-- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/d51ea0c0a74ad3346bf4bbdddb80313d6366638e) is `d51ea0c0a`.
-  The final main, release target and `testing-latest` are
-  [48b862585](https://github.com/UtkuDenizAltiok/noopU/commit/48b86258599dfb2873c962322d75ebb234918db9).
-  Only AltStore size fields changed after compilation. The IPA is 25,968,350
-  bytes. Verified all five hosted artifacts and public downloads, both
-  repository names, the package signatures, widget, feed and translations.
+- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/766bf566edc33b40f0d766ea786d3a9e709f773b) is `766bf566e`.
+  Main, the release target and `testing-latest` are
+  [78df7a060](https://github.com/UtkuDenizAltiok/noopU/commit/78df7a06070fbd64cc6171ad34b1e6205feea3a0).
+  Only the two AltStore size fields changed after compilation. The IPA is
+  25,977,585 bytes. All five hosted packages and public downloads, both
+  repository names, package signatures, source revision, widget, feed and
+  translations were checked.
+- [Review from one ZIP](audits/zip-review-2026-12-29.md) covers the simulator
+  upgrade, private `review-map.json` inventory and the generated replay.
+  The [AI review guide](features/ai-review.md) covers evidence limits, measured
+  and optical heart coverage, separate beat channels, cross-date gaps and
+  `checks.changeBlockers`. The original ZIP is sufficient to start. Keep it
+  and its derived files private. The HTML view is optional.
 - Apple full exports include `device.json` with point-in-time process and
   device measurements, report preparation costs, and available iOS app
   performance and diagnostic windows. The ZIP's README covers the method.
@@ -174,11 +180,11 @@ file or `python3.12 -I dist/tools/lab.py --latest --details`. Add `--previous`
 only for a verified earlier review of the same wearer. Prioritize evidence about
 actual first history, missing nights and reconnects. Keep personal results private.
 
-Without a handoff, run `python3.12 -I dist/tools/test_full_review.py` and
-`python3.12 -I dist/tools/measurement-review/report-scale.py`. The reader now
-checks two straps across days, treats interrupted sync as uncertain and produces
-an AI evidence index. Time and display-day transitions are tested separately.
-Keep UTC stream coverage separate from displayed local days. For a future
-cross-source replay, compare coverage and gap handling with independently
-recorded timing before proposing changes to the filters.
+Without a handoff, run `python3.12 -I dist/tools/test_zip_handoff.py`,
+`python3.12 -I dist/tools/test_full_review.py` and
+`python3.12 -I dist/tools/measurement-review/report-scale.py`. They use only
+generated records. Use independently timed observations before changing a
+filter. A simulator cannot establish lock-screen file protection, background
+radio behavior, battery drain or sensor accuracy. A saved score is insufficient
+to verify beat timing. Keep the current measurement and radio rules.
 No scheduled follow-up or additional file request.

@@ -232,6 +232,39 @@ def night_beats(db, device, start, end, family=None):
     return beats
 
 
+def heart_coverage(db, device, start, end, optical):
+    """One observation per second in the half-open session. Measured HR wins any optical tie.
+
+    Keep the two types separate for interpretation. The ordered scan avoids allocating
+    arrays of every HR timestamp and gap for long or high-rate recordings.
+    """
+    sql = "SELECT ts, 0 FROM hrSample WHERE deviceId=:id AND ts>=:a AND ts<:b"
+    if optical:
+        sql += " UNION ALL SELECT ts, 1 FROM ppgHrSample WHERE deviceId=:id AND ts>=:a AND ts<:b"
+    sql += " ORDER BY 1, 2"
+    previous = minute = measured_minute = None
+    covered = measured = direct = fallback = gap = 0
+    for stamp, estimated in db.execute(sql, {"id": device, "a": start, "b": end}):
+        if stamp == previous:
+            continue
+        gap = max(gap, stamp - (start if previous is None else previous))
+        previous = stamp
+        current = (stamp - start) // 60
+        if current != minute:
+            minute = current
+            covered += 1
+        if estimated:
+            fallback += 1
+        else:
+            direct += 1
+            if current != measured_minute:
+                measured_minute = current
+                measured += 1
+    return dict(heartMinutes=covered, measuredHeartMinutes=measured, fallbackOnlyMinutes=covered - measured,
+                measuredHeartSeconds=direct, fallbackHeartSeconds=fallback,
+                maxHeartGapSec=max(gap, end - (start if previous is None else previous)))
+
+
 def night_intervals(db, device, start, end):
     return [value for _, value in night_beats(db, device, start, end)]
 
@@ -620,25 +653,27 @@ def analyze(folder, days, details, demonstration, previous, stack):
             device = owner.removesuffix("-noop")
             a = adj if adj is not None else start
             minutes = max(1, (end - a + 59) // 60)
-            hr = [r[0] for r in db.execute("SELECT ts FROM hrSample WHERE deviceId = ? AND ts >= ? AND ts < ? ORDER BY ts",
-                                          (device, a, end))]
-            covered = len({(ts - a) // 60 for ts in hr})
-            gaps = [b - x for x, b in zip([a] + hr, hr + [end])]
+            optical = {"deviceId", "ts"} <= set(t.get("ppgHrSample", ([],))[0])
+            heart = heart_coverage(db, device, a, end, optical)
             if device not in families:
                 families[device] = transport(db, device)
             rr = night_beats(db, device, a, end, families[device])
             flagged, pairs, rmssd = diagnostic_rmssd(rr)
+            beat_gap = None
+            if rr:
+                beat_gap = max(rr[0][0] - a, end - rr[-1][0],
+                               max((rr[i][0] - rr[i-1][0] for i in range(1, len(rr))), default=0))
             counts = [db.execute(f"SELECT COUNT(*) FROM {tb} WHERE deviceId = ? AND ts BETWEEN ? AND ?",
                                  (device, a, end)).fetchone()[0]
                       if tb in t else 0 for tb in ("spo2Sample", "respSample", "skinTempSample")]
             when = str(end) if details else " " * 16
             if details:
-                nights_review.append(dict(start=a, end=end, detectedStart=start, heartMinutes=covered,
-                    durationMinutes=minutes, maxHeartGapSec=max(gaps), beatCount=len(rr), rejected=flagged,
+                nights_review.append(dict(start=a, end=end, detectedStart=start, **heart,
+                    durationMinutes=minutes, maxBeatGapSec=beat_gap, beatCount=len(rr), rejected=flagged,
                     adjacent=pairs, diagnosticRMSSD=rmssd, storedHRV=stored_hrv, restingHr=stored_rhr,
                     spo2Samples=counts[0], respirationSamples=counts[1], temperatureSamples=counts[2],
                     family=families[device], _source=device))
-            print(f"  {when}  {100 * covered / minutes:6.1f} %  {max(gaps) / 60:5.0f} m  {len(rr):6d}  "
+            print(f"  {when}  {100 * heart['heartMinutes'] / minutes:6.1f} %  {heart['maxHeartGapSec'] / 60:5.0f} m  {len(rr):6d}  "
                   f"{(100 * flagged / len(rr)) if rr else 0:8.1f} %  "
                   f"{pairs:6d}  {rmssd if rmssd is not None else float('nan'):7.1f}  "
                   f"{stored_hrv if stored_hrv is not None else float('nan'):10.1f}  "

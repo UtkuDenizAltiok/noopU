@@ -19,7 +19,7 @@ lab = runpy.run_path(str(HERE / "lab.py"))
 full = runpy.run_path(str(HERE / "full-review.py"))
 reference = runpy.run_path(str(HERE / "measurement-review/feedback.py"))
 QUESTIONS = tuple(lab["CHECKIN"])
-BUILD = 453
+BUILD = 454
 # The independent calendar check intentionally uses a fixed historical version.
 REFERENCE_BUILD = 450
 BASE = datetime(2026, 1, 31, 8, tzinfo=timezone.utc)
@@ -208,6 +208,36 @@ def fixture(root, change=None, *, interrupted=False, days_ago=0):
     }
 
 
+def mapped_fixture(root, *, simulator=True, requested=True, change=None, days_ago=0):
+    files = fixture(root, change=change, days_ago=days_ago)
+    snapshot = json.loads(files["lab.json"])
+    snapshot.update(reviewMapVersion=1, deviceEvidenceVersion=1)
+    files["lab.json"] = raw(snapshot)
+    files["device.json"] = raw(dict(
+        schema=1, format="noopU.device", build=str(BUILD), platform="iOS", simulator=simulator,
+        start=dict(batteryPercent=0), end={}, preparation=dict(backupMs=1, diagnosticsMs=2, readingsMs=3, totalMs=6),
+        metricKit=dict(windows=[], diagnostics=[]),
+    ))
+    files["meta.json"] = raw(dict(schema=1, truncated=False, build=dict(channel="Simulator" if simulator else "sideload"),
+                                  source=["Demo session"] if requested else []))
+    with zipfile.ZipFile(io.BytesIO(files["noop-backup.noopbak"])) as inner:
+        database = {name: inner.read(name) for name in inner.namelist()}
+    database["manifest.json"] = raw(dict(appBuild=str(BUILD), schemaVersion=18, exportedAt=1769817600000))
+    files["noop-backup.noopbak"] = zip_bytes(database)
+    db = sqlite3.connect(":memory:")
+    try:
+        db.deserialize(database["noop-backup.sqlite"])
+        tables = {name: dict(columns=cols, rows=n) for name, (cols, n) in lab["tables"](db).items()
+                  if not name.startswith("sqlite_")}
+    finally:
+        db.close()
+    files["review-map.json"] = raw(dict(
+        schema=1, format="noopU.review-map", appBuild=str(BUILD), simulator=simulator,
+        demoSeedRequested=requested, settingsIncluded=True, sourceRevision="a" * 40, tables=tables,
+    ))
+    return files
+
+
 def pack(root, files, after=None, indexed=True):
     files = dict(files)
     if indexed:
@@ -239,6 +269,109 @@ class FullReport(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
         lab["review"].__globals__["PRIVATE"] = self.root / "private"
+
+    def receive(self, files, previous=None):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return lab["review"](pack(self.root, files), 32, True, previous=previous)
+
+    def test_no_context_simulator_is_private_and_raw_coverage_is_explicit(self):
+        def remove(db, data):
+            db.executescript("DELETE FROM hrSample; DELETE FROM rrInterval;")
+        page = self.receive(mapped_fixture(self.root, change=remove))
+        r = json.loads(page.with_suffix(".json").read_bytes())
+        self.assertFalse(r["demonstration"])
+        origin = r["origin"]
+        self.assertEqual(origin["captureKind"], "simulator")
+        self.assertTrue(origin["demoSeedRequested"])
+        self.assertEqual(origin["sourceRevision"], "a" * 40)
+        self.assertTrue(origin["settingsIncluded"])
+        self.assertTrue(r["checks"]["mapVerified"])
+        self.assertEqual((origin["hrRows"], origin["rrRows"], origin["nightsWithUsablePairs"]), (0, 0, 0))
+        self.assertIn("Simulator capture", page.read_text())
+        brief = page.with_name("AI-REVIEW.md").read_text()
+        self.assertIn("Simulator capture", brief)
+        self.assertIn("0 heart-rate rows", brief)
+        self.assertIn("0 beat intervals", brief)
+        self.assertIn("private", brief)
+        self.assertIn("a" * 40, brief)
+        self.assertEqual(json.loads(page.with_name("evidence.json").read_bytes())["origin"], origin)
+
+    def test_mapped_and_legacy_exports_cannot_mix_environments(self):
+        old = self.receive(mapped_fixture(self.root, days_ago=7))
+        real = self.receive(mapped_fixture(self.root, simulator=False, requested=False), old.with_suffix(".json"))
+        self.assertNotIn("followUp", json.loads(real.with_suffix(".json").read_bytes()))
+        files = mapped_fixture(self.root, requested=False)
+        del files["review-map.json"]
+        tech = json.loads(files["lab.json"])
+        del tech["reviewMapVersion"]
+        files["lab.json"] = raw(tech)
+        legacy = json.loads(self.receive(files).with_suffix(".json").read_bytes())
+        self.assertFalse(legacy["checks"]["mapVerified"])
+        self.assertEqual(legacy["origin"]["captureKind"], "simulator")
+        self.assertIsNone(legacy["origin"]["demoSeedRequested"])
+
+    def test_internally_inconsistent_map_rejected_even_with_matching_digests(self):
+        files = mapped_fixture(self.root)
+        guide = json.loads(files["review-map.json"])
+        bad = dict(guide["tables"], journal=dict(columns=[], rows=0))
+        for delta in (None, dict(tables=bad), dict(tables={}), dict(simulator=False), dict(appBuild="1"),
+                      dict(format="other"), dict(schema=True), dict(settingsIncluded=False),
+                      dict(demoSeedRequested=1), dict(sourceRevision=TOKEN)):
+            case = dict(files)
+            if delta is None:
+                del case["review-map.json"]
+            else:
+                case["review-map.json"] = raw(dict(guide, **delta))
+            with self.subTest(delta=list(delta or {})), self.assertRaisesRegex(ValueError, "review map"):
+                self.receive(case)
+        self.assertFalse(list((self.root / "private").iterdir()))
+
+    def test_optical_only_night_and_overlap_keep_measured_precedence(self):
+        def optical(db, data):
+            db.execute("CREATE TABLE ppgHrSample(deviceId,ts,bpm)")
+            for i, (a, b) in enumerate(db.execute("SELECT startTs,endTs FROM sleepSession ORDER BY endTs DESC LIMIT 2")):
+                db.execute("DELETE FROM hrSample WHERE ts>=? AND ts<?", (a, b))
+                if i:
+                    db.execute("INSERT INTO hrSample VALUES (?,?,60)", (a, TOKEN))
+                # Include one collision, two optical seconds in a minute and a reading outside the session.
+                for offset in (0, 1, 60, 90, 180, b - a):
+                    db.execute("INSERT INTO ppgHrSample VALUES (?,?,63.5)", (TOKEN, a + offset))
+                db.execute("INSERT INTO ppgHrSample VALUES ('other',?,54.0)", (a + 120,))
+        page = self.receive(mapped_fixture(self.root, change=optical))
+        report = json.loads(page.with_suffix(".json").read_bytes())
+        first, second = report["nights"][:2]
+        self.assertEqual((first["heartMinutes"], first["measuredHeartMinutes"], first["fallbackHeartSeconds"]), (3, 0, 5))
+        self.assertEqual((second["heartMinutes"], second["measuredHeartMinutes"], second["fallbackHeartSeconds"]), (3, 1, 4))
+        self.assertEqual(second["fallbackOnlyMinutes"], 2)
+        self.assertEqual(second["measuredHeartSeconds"], 1)
+        self.assertEqual(second["maxHeartGapSec"], second["end"] - second["start"] - 180)
+        self.assertEqual(second["maxBeatGapSec"], second["end"] - second["start"] - 599)
+        self.assertEqual(report["origin"]["ppgHrRows"], 14)  # includes both rows from the other device
+        self.assertEqual(report["origin"]["nightsWithOpticalFallback"], 2)
+
+    def test_cross_midnight_and_multiday_gaps_do_not_mix_sources_or_channels(self):
+        def extra(db, data):
+            db.execute("CREATE TABLE appleStepHour(deviceId,ts,steps)")
+            midnight = 1769817600
+            for who, offset in (("A", -87000), ("B", -30), ("A", 20), ("A", 21)):
+                db.execute("INSERT INTO appleStepHour VALUES (?,?,0)", (who, midnight + offset))
+            for chan, offset in ((5, -600), (7, -10), (7, 1), (5, 50)):
+                db.execute("INSERT INTO rrInterval VALUES (?,'C',820,?,0,0,0)", (midnight + offset, chan))
+        page = self.receive(mapped_fixture(self.root, change=extra))
+        ev = json.loads(page.with_name("evidence.json").read_bytes())
+        self.assertEqual(ev["signalsChecked"]["appleStepHour"], 4)
+        a, b = ev["utcSignals"]["appleStepHour"].values()
+        self.assertEqual(a["maxGapSeconds"], 87020)
+        self.assertEqual(a["gapAfterUnix"], 1769817600 - 87000)
+        self.assertIsNone(b["maxGapSeconds"])
+        day = a["days"]["2026-01-31"]
+        self.assertEqual(day["boundaryGapSeconds"], 87020)
+        self.assertEqual(day["maxInternalGapSeconds"], 1)
+        c = next(x for x in ev["utcSignals"]["rrInterval"].values() if set(x["channels"]) == {"5", "7"}
+                 and x["channels"]["5"]["rows"] == 2)
+        self.assertEqual(c["channels"]["5"]["maxGapSeconds"], 650)
+        self.assertEqual(c["channels"]["7"]["maxGapSeconds"], 11)
+        self.assertEqual(c["maxGapSeconds"], 590)
 
     def test_whole_file_and_storage(self):
         page = demo(self.root)
@@ -378,6 +511,7 @@ class FullReport(unittest.TestCase):
         pending_data = json.loads(demo(self.root, change=pending).with_suffix(".json").read_text())
         self.assertEqual(pending_data["checks"]["comparison"], "matches")
         self.assertFalse(pending_data["checks"]["changesAvailable"])
+        self.assertEqual(pending_data["checks"]["changeBlockers"], ["transfer.end.historyPendingSync"])
         follow = full["compare_exports"](pending_data, pending_data)
         self.assertFalse(follow["verifiedTotals"])
         self.assertFalse(follow["byBuild"])
@@ -419,6 +553,25 @@ class FullReport(unittest.TestCase):
         self.assertEqual(evidence["utcSignals"]["rrInterval"][key]["days"]["2026-01-31"]["suspect"], 1)
         self.assertEqual(evidence["signalsChecked"]["hrSample"], report["tables"]["hrSample"])
         self.assertTrue(evidence["demonstration"])
+
+    def test_bad_timestamp_cannot_become_a_date_or_free_text_in_the_review(self):
+        def corrupted(db, data):
+            for t in (TOKEN, -1, 1769800000, 1769800600, 5000000000000):
+                db.execute("INSERT INTO hrSample VALUES (?,'broken',70)", (t,))
+                db.execute("INSERT INTO rrInterval VALUES (?,'broken',800,5,0,0,0)", (t,))
+            data["transfer"]["start"]["syncErrorPresent"] = True
+            data["transfer"]["end"]["syncErrorPresent"] = True
+        page = self.receive(mapped_fixture(self.root, change=corrupted))
+        r = json.loads(page.with_suffix(".json").read_bytes())
+        e = json.loads(page.with_name("evidence.json").read_bytes())
+        for name in ("hrSample", "rrInterval"):
+            entry = next(x for x in r["streams"] if x["stream"] == name and x["count"] == 5)
+            self.assertEqual((entry["first"], entry["last"]), (1769800000, 1769800600))
+            self.assertEqual(e["utcSignals"][name][entry["source"]]["invalidTimestamp"], 3)
+        self.assertNotIn(TOKEN, json.dumps([r, e]))
+        self.assertEqual(r["checks"]["changeBlockers"],
+                         ["transfer.start.syncErrorPresent", "transfer.end.syncErrorPresent"])
+        self.assertIn("transfer.start.syncErrorPresent", page.with_name("AI-REVIEW.md").read_text())
 
     def test_clock_transition_during_capture_preserves_utc_and_saved_answers(self):
         def offset(db, data):

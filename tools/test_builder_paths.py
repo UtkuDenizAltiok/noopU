@@ -34,6 +34,13 @@ class BuilderPathCheck(unittest.TestCase):
             self.check("noopU", b"." * (2**20 - 4) + b"/Users/author/Library/example")
         self.assertNotIn("author", str(error.exception))
 
+    def test_release_embeds_source_commit(self):
+        verify = runpy.run_path(str(Path(__file__).with_name("public-release.py")))["check_revision"]
+        verify({"NoopSourceRevision": "a" * 40}, "a" * 40)
+        for missing in (None, "", "$(NOOP_SOURCE_REVISION)", "A" * 40, "b" * 40):
+            with self.assertRaises(SystemExit):
+                verify({"NoopSourceRevision": missing}, "a" * 40)
+
     def test_header_with_no_contents(self):
         with self.assertRaisesRegex(SystemExit, "local home path"):
             self.check("/Users/author/Library/Build/file", b"")

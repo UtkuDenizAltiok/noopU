@@ -14,6 +14,35 @@ lab = runpy.run_path(str(Path(__file__).with_name("lab.py")))
 
 
 class FeedbackTests(unittest.TestCase):
+    def test_heart_coverage_agrees_with_independent_set_calculation(self):
+        import random
+        rng = random.Random(1929)
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.executescript("CREATE TABLE hrSample(deviceId, ts); CREATE TABLE ppgHrSample(deviceId, ts);")
+        start = 1769817597
+        for duration in (1, 59, 60, 61, 119, 120, 121, 3600, 27410):
+            for _ in range(12):
+                inputs = {}
+                for name in ("hrSample", "ppgHrSample"):
+                    db.execute(f"DELETE FROM {name}")
+                    times = [rng.randint(-100, duration + 99) for i in range(rng.randrange(0, 400))]
+                    times += [duration, duration, -1]
+                    db.executemany(f"INSERT INTO {name} VALUES ('A',?)", ((start + t,) for t in times))
+                    db.execute(f"INSERT INTO {name} VALUES ('B', ?)", (start,))
+                    inputs[name] = {t for t in times if 0 <= t < duration}
+                for use_optical in (True, False):
+                    combined = inputs["hrSample"] | (inputs["ppgHrSample"] if use_optical else set())
+                    expected = sorted({0, duration, *combined})
+                    minutes = {v // 60 for v in combined}
+                    measured = {v // 60 for v in inputs["hrSample"]}
+                    self.assertEqual(lab["heart_coverage"](db, "A", start, start + duration, use_optical), dict(
+                        heartMinutes=len(minutes), measuredHeartMinutes=len(measured),
+                        fallbackOnlyMinutes=len(minutes - measured), measuredHeartSeconds=len(inputs["hrSample"]),
+                        fallbackHeartSeconds=len(combined - inputs["hrSample"]),
+                        maxHeartGapSec=max(b - a for a, b in zip(expected, expected[1:])),
+                    ))
+
     def test_synthetic_export_separates_answers_and_revision_times(self):
         with tempfile.TemporaryDirectory() as root:
             root = Path(root)

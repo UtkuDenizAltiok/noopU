@@ -73,7 +73,13 @@ def check_builder_paths(archive, *, home=None):
                 carry = block[-overlap:]
 
 
-def inspect(path, version, build):
+def check_revision(info, expected):
+    revision = info.get("NoopSourceRevision")
+    check(isinstance(revision, str) and re.fullmatch("[0-9a-f]{40}", revision) is not None
+          and (expected is None or revision == expected), "Incorrect Apple source revision")
+
+
+def inspect(path, version, build, revision=None):
     with zipfile.ZipFile(path) as z:
         check(z.testzip() is None, f"Bad archive {path.name}")
         check_builder_paths(z)
@@ -98,6 +104,8 @@ def inspect(path, version, build):
             phone = path.suffix == ".ipa"
             root = "Payload/noopU.app/" if phone else "noopU.app/Contents/"
             info = plistlib.loads(z.read(root + "Info.plist"))
+            if int(build) >= 454:
+                check_revision(info, revision)
             bundle = "com.noopapp.noop" if phone else "com.noopapp.noop.staging"
             check(info["CFBundleDisplayName"] == "noopU" and info["CFBundleIdentifier"] == bundle and info["CFBundleShortVersionString"] == version,
                   f"Incorrect app identity in {path.name}")
@@ -189,7 +197,7 @@ def run(directory, local_only):
                 path = Path(tmp) / name
                 download(URL + name, path)
                 check(sha(path) == digest, f"Download mismatch for {name}")
-            inspect(path, version, build)
+            inspect(path, version, build, None if local_only else source)
             print(digest, name, flush=True)
 
 

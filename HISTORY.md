@@ -1,5 +1,15 @@
 # History
 
+- **29 Dec — iPhone 454, Mac 211 and Android 566.** The
+  [shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52555638991) completed after one unassigned
+  Mac job. The successful run supplied all hosted binaries. Build source
+  `766bf566e` and final feed `78df7a060`. The [ZIP review](audits/zip-review-2026-12-29.md)
+  records the 1,360-row upgrade, independent review of 37 tables and synthetic
+  regressions. Apple reports describe the exact database and source version.
+  The reader separates optical fallback, cross-date gaps, missing evidence
+  and reasons for withholding comparisons. Published files matched the build
+  artifacts and the old repository links.
+
 - **29 Dec — Apple private device evidence.** The [first attempt](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52510447236)
   published iPhone 453, universal Mac 210, the two Android 566 packages and
   the template. Source `d51ea0c0a` and final feed `48b862585`.

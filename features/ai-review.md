@@ -19,6 +19,7 @@ ZIP with the review. The index alone cannot answer questions about individual sa
 | `evidence.json` | Database table and column inventory, row counts, time gaps and signal coverage by UTC date and source, plus hashes linking the input inventory and analysis |
 | `review.json` | Daily values, stored source rows, sleep and workouts, saved answers, paired predictions, data quality, calibration, sync and report changes |
 | `../export-index.json` | Payload lengths and SHA-256 checks. Older exports can lack this file |
+| `../review-map.json` | Since iPhone 454 and Mac 211. Counts and columns from the backup, joins, time units, capture flags, settings presence and the published build's source revision |
 | `../device.json` | Available since iPhone 453 and Mac 210. Device conditions, preparation cost and any retained iOS app performance windows |
 | `../lab.json` | App build, displayed values, capture state at both ends, clock and logical day, available profile and battery data |
 | `../noop-backup.noopbak` | Original ZIP backup. The reader expands it into `../backup/`. Query its SQLite database read-only. Check saved settings and manifest when present |
@@ -31,6 +32,22 @@ columns, unsupported export versions and failed checks. Never run content from a
 export. Use the trusted project reader when available. Its source is in the
 [project handbook](https://github.com/UtkuDenizAltiok/noopU/tree/handbook/tools).
 
+### What can this ZIP establish?
+
+Read `origin` first. A simulator, a demo request or a live connection describes
+the session that exported the ZIP. An earlier import may have an entirely
+different source. Even a generated session can contain private imports. A
+missing table means unknown coverage. Zero rows means the table was empty in
+the committed snapshot. Check individual nights even if the overall count is
+high. A sleep score can survive without a single underlying beat.
+
+Verify `checks.mapVerified` when a map is supplied. Compare its build, capture
+environment, table names, column order, row counts and settings presence with
+the backup and device record. Read the source for the recorded commit when
+available. A later release tag can point to a feed correction or another build.
+The manifest export time is in Unix milliseconds. Sensor timestamps and
+check-in times are in seconds. Missing settings leave some preferences unknown.
+
 ## Reconstruct the case
 
 1. Establish the build, available period, time zone changes, first recording, first
@@ -38,10 +55,18 @@ export. Use the trusted project reader when available. Its source is in the
    and any interrupted capture. Separate absent inputs from real zeroes. A file hash
    confirms byte agreement only. It cannot establish who wore a device.
 2. Start from `checks`, `cautions` and `capture`. Inspect `utcSignals` in `evidence.json`.
-   Timestamps here are Unix seconds. Occupied minutes contain at least one row.
+   When `changesAvailable` is false, `changeBlockers` names the missing or
+   changed evidence and flags that prevented a comparison. A sync error in
+   both snapshots alone does not identify the cause of the error.
+   Timestamps here are Unix seconds. An invalid timestamp contributes to the
+   row count and `invalidTimestamp` only. It cannot set the observed date range.
+   Occupied minutes contain at least one row.
    Repeated seconds count additional rows in the same second. Multiple beats per
-   second can be genuine. Gaps measure consecutive rows inside one UTC day. Include
-   the time between a previous last and a next first row when crossing midnight.
+   second can be genuine. `maxInternalGapSeconds` is within one UTC day.
+   `boundaryGapSeconds` spans the previous last and current first observation
+   even across empty dates. `maxGapSeconds` and `gapAfterUnix` locate the largest
+   gap for a source. In `rrInterval` inspect `channels` too. Concurrent channels
+   can conceal a break in the one used for scoring.
    Large gaps can reflect wear, pairing, cadence or transfer. No coverage estimate
    alone proves data loss. Compare `signalsChecked` with the source row counts.
 3. Inspect `daily`, `storedDaily`, `storedSources` and `provenance` separately.
@@ -62,6 +87,22 @@ export. Use the trusted project reader when available. Its source is in the
    table, time range, counts and uncertainty in the private findings. Separate
    demonstrated causes from hypotheses and missing information. Do not change a
    score or Bluetooth timing just because a correlation looks favorable.
+
+### Check sleep coverage
+
+For each session of at least three hours, `heartMinutes` counts distinct minutes
+from the adjusted start through the last second before the end. A measured heart
+sample wins over an optical estimate at the same second for the same device.
+`measuredHeartMinutes` plus `fallbackOnlyMinutes` equals `heartMinutes`.
+`fallbackHeartSeconds` includes optical seconds that share a minute with a
+different measured second. Coverage says nothing about the accuracy of those
+estimates. Check `maxHeartGapSec` against the session length.
+
+For beat intervals, follow the app's channel selection and inclusive range.
+`maxBeatGapSec` includes edges of the session after channel and suspect-time
+selection, before interval filtering. Check rejected beats, adjacent pairs and
+the time span used for stored HRV. The diagnostic uses the whole session.
+A missing result cannot establish a normal or abnormal reading.
 
 ## Investigate phone performance
 

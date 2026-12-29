@@ -38,7 +38,7 @@ def main():
         dd = base / "dd"
         run("xcodebuild", "-project", "Strand.xcodeproj", "-scheme", "NOOPiOS", "-configuration", "Release",
             "-destination", "generic/platform=iOS", "-derivedDataPath", dd, "-jobs", "4",
-            "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO", "CODE_SIGN_IDENTITY=", "build", cwd=exported)
+            f"NOOP_SOURCE_REVISION={revision}", "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO", "CODE_SIGN_IDENTITY=", "build", cwd=exported)
         app = base / "Payload/noopU.app"
         app.parent.mkdir()
         run("ditto", dd / "Build/Products/Release-iphoneos/noopU.app", app, cwd=exported)
@@ -46,6 +46,8 @@ def main():
             (app / "Watch").rename(base / "omitted-watch")
         run("Tools/prepare-ios-sideload-app.sh", app, cwd=exported)
         info = plistlib.loads((app / "Info.plist").read_bytes())
+        if "NoopSourceRevision" in info and info["NoopSourceRevision"] != revision:
+            raise SystemExit("The package reports a different source revision")
         version = info["CFBundleShortVersionString"]
         if info["CFBundleIdentifier"] != "com.noopapp.noop" or not all(
                 field.isascii() and field.isdigit() for field in version.split(".")):

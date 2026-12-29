@@ -80,7 +80,8 @@ app's 90-day window with up to 28 earlier days for comparison.
 For follow-up reviews, add `--previous /path/to/earlier/private-review/review.json`
 to the full reader command. Confirm the same wearer and the correct order first.
 Shared capture times provide a continuity check, never proof of identity. The tool
-rejects mismatched demonstration files and histories with no overlapping capture.
+rejects conflicting known simulator or demo flags, mismatched demonstration
+files and histories with no overlapping capture. Missing legacy flags are unknown.
 It uses the later of the two earlier cutoff dates, keeps corrections and late
 entries separate, and excludes the unfinished day from new full-day coverage.
 It reports new eligible comparisons and revisions only when both exports have
@@ -136,6 +137,7 @@ covers the earlier changes.
 | Entry | What | Why the developer needs it |
 |---|---|---|
 | `README.md` | What each entry is, the check-in questions, how to read it | A new agent can start from the file alone |
+| `review-map.json` (schema 1) | Table names, counts, columns, time units, joins, simulator and demo flags, settings presence, published build revision | Compare with the actual backup before interpreting raw data |
 | `device.json` (schema 1) | On-demand phone or Mac state and timing, plus available iOS app performance windows | Diagnose resource pressure, interrupted work and slow operations without inferring battery drain from two points |
 | `export-index.json` | File names, byte lengths and SHA-256 digests for all other entries | Check for missing or changed bytes before use |
 | `lab.json` (detail version 2) | Capture state at both ends, battery samples, resolved daily values, local dates, compact comparison and omissions | Distinguish missing history from a delayed sync or a changed reading |
@@ -148,7 +150,7 @@ covers the earlier changes.
 The fuller ZIP includes the same compact review as `checkInReview` in `lab.json` when
 available. Use the morning snapshot for comparisons and treat the current baseline
 as a retrospective calculation. `lab.py` extracts to a fresh, private directory each
-time. `--details` writes a sensitive HTML and JSON pair privately. Keep all output private. The
+time. `--details` writes a private AI brief, two JSON files and an optional HTML view. Keep all output private. The
 interval check uses the app's timed pairing rules on the entire session. The nightly
 score can use other periods. Use the night lab for a like-for-like comparison.
 

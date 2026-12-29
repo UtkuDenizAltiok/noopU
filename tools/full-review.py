@@ -357,12 +357,20 @@ def inventory(db, tables, nights, daily, end, ready):
     def source(identifier):
         return aliases.setdefault(identifier, "Source " + str(len(aliases) + 1))
 
+    # Invalid values still contribute to row counts. Do not copy an arbitrary
+    # SQLite string or a millisecond value into the first/last timestamp fields.
+    def bounds(stamp):
+        end_exclusive = ((date.max - date(1970, 1, 1)).days + 1) * 86400
+        valid = f"typeof({stamp}) IN ('integer', 'real') AND {stamp}>0 AND {stamp}<{end_exclusive}"
+        return f"MIN({stamp}) FILTER (WHERE {valid}), MAX({stamp}) FILTER (WHERE {valid})"
+
     streams = []
     for name in (
         "hrSample",
         "rrInterval",
         "gravitySample",
         "stepSample",
+        "appleStepHour",
         "battery",
         "respSample",
         "spo2Sample",
@@ -379,15 +387,15 @@ def inventory(db, tables, nights, daily, end, ready):
         stamp = "capturedAt" if name == "rawBatch" else "ts"
         if has(name, (stamp, "deviceId")):
             for device, n, first, last in db.execute(
-                f'SELECT deviceId, COUNT(*), MIN({stamp}), MAX({stamp}) FROM "{name}" GROUP BY deviceId ORDER BY deviceId'
+                f'SELECT deviceId, COUNT(*), {bounds(stamp)} FROM "{name}" GROUP BY deviceId ORDER BY deviceId'
             ):
                 streams.append(dict(stream=name, source=source(device), count=n, first=first, last=last))
 
     channels = []
     if has("rrInterval", ("deviceId", "srcChannel", "tsSuspect", "rrMs", "ts")):
         for device, channel, count, suspect, outside, first, last in db.execute(
-            """SELECT deviceId, srcChannel, COUNT(*), SUM(tsSuspect IS 1),
-                   SUM(rrMs NOT BETWEEN 300 AND 2000), MIN(ts), MAX(ts)
+            f"""SELECT deviceId, srcChannel, COUNT(*), SUM(tsSuspect IS 1),
+                   SUM(rrMs NOT BETWEEN 300 AND 2000), {bounds("ts")}
                    FROM rrInterval GROUP BY deviceId, srcChannel ORDER BY deviceId, srcChannel"""
         ):
             channels.append(
@@ -523,6 +531,11 @@ def compare_exports(old, new):
         or old.get("demonstration") is not new["demonstration"]
     ):
         raise ValueError("Choose two matching private review formats")
+    before, after = old.get("origin", {}), new.get("origin", {})
+    for key in ("captureKind", "demoSeedRequested"):
+        a, b = before.get(key), after.get(key)
+        if a not in (None, "unknown") and b not in (None, "unknown") and a != b:
+            raise ValueError("Different capture environments")
     boundaries = [calendar(old.get(k)) for k in ("through", "throughCheckIn")]
     if None in boundaries or any(
         calendar(new[k]) < d for k, d in zip(("through", "throughCheckIn"), boundaries)
@@ -680,17 +693,24 @@ def generate(
     offset_changed = changed("utcOffsetMinutes")
     reading_changed = changed("readingDay")
     daily, blocked, dropped = daily_data(lab, stored, series, display_end)
-    ready = (
-        isinstance(lab.get("dailyReview"), list)
-        and not lab.get("checkInReadFailed")
-        and not (offset_changed or reading_changed or changed("logicalDay"))
-        and all(context.get(k) is False for k in ("dayChanged", "revisionChanged", "sourceChanged"))
-        and not any(
-            s.get(k)
-            for s in (start, stop)
-            for k in ("historyPendingSync", "computing", "refreshing", "backfilling", "syncErrorPresent", "unarchivedRejections")
-        )
-    )
+    # Keep the exact evidence paths so a reviewer can tell a missing capture
+    # from a pending history read, an active recalculation or a changed day.
+    blockers = []
+    if not isinstance(lab.get("dailyReview"), list):
+        blockers.append("dailyReview.missing")
+    if lab.get("checkInReadFailed"):
+        blockers.append("checkInReadFailed")
+    for key in ("utcOffsetMinutes", "readingDay", "logicalDay"):
+        if changed(key):
+            blockers.append(f"transfer.{key}.changed")
+    for key in ("dayChanged", "revisionChanged", "sourceChanged"):
+        if context.get(key) is not False:
+            blockers.append(f"transfer.{key}" if context.get(key) is True else f"transfer.{key}.unknown")
+    for edge, row in (("start", start), ("end", stop)):
+        for key in ("historyPendingSync", "computing", "refreshing", "backfilling", "syncErrorPresent", "unarchivedRejections"):
+            if row.get(key):
+                blockers.append(f"transfer.{edge}.{key}")
+    ready = not blockers
     diary = compare_mornings(
         complete, incomplete, snapshots, answers, questions, daily, check_end, build, ready, correlation
     )
@@ -704,14 +724,31 @@ def generate(
         else:
             match = "matches" if actual == diary["summary"] else "different"
     data, aliases = inventory(db, tables, nights, daily, display_end, ready)
+    evidence = runpy.run_path(str(HERE / "ai-evidence.py"))
+    device = evidence["runtime"](folder, build)
+    origin = evidence["origin"](folder, lab, details, build, tables, nights, device)
     warnings = []
+    if origin["captureKind"] == "simulator":
+        warnings.append("Simulator capture. Imported records may be private. Do not infer physical phone behavior.")
+    if origin["demoSeedRequested"]:
+        warnings.append("A demo was requested. Verify which rows were generated before interpreting history.")
+    if not origin["hrRows"] and not origin["ppgHrRows"]:
+        warnings.append("There are no heart-rate samples. Stored scores cannot substitute for missing samples.")
+    if not origin["rrRows"]:
+        warnings.append("Beat intervals are absent. A recorded HRV value cannot be reconstructed here.")
+    if origin["nightsWithOpticalFallback"]:
+        warnings.append("Heart coverage includes optical estimates. Inspect measured and fallback coverage separately.")
+    if not origin["settingsIncluded"]:
+        warnings.append("The backup omits settings. Do not assume default preferences.")
+    if device.get("platform") == "iOS" and not device["windows"]:
+        warnings.append("No iOS performance windows were supplied. Energy use and responsiveness remain unknown.")
     if not (folder / "export-index.json").exists():
         warnings.append("This older export has no file inventory. File hashes cannot be checked.")
     if offset_changed or reading_changed:
         warnings.append("UTC offset or displayed day changed during transfer. Use the original sample times.")
     if not ready:
         warnings.append(
-            "A fixed export context could not be established. Saved versus later differences are withheld."
+            "Saved versus later differences are withheld. Check " + ", ".join(blockers) + "."
         )
     if match in ("invalid", "different") or lab.get("checkInReadFailed"):
         warnings.append(
@@ -761,6 +798,8 @@ def generate(
                 in {
                     "lab.json",
                     "meta.json",
+                    "review-map.json",
+                    "device.json",
                     "report.txt",
                     "README.md",
                     "export-index.json",
@@ -788,15 +827,18 @@ def generate(
         format="noopU.private-review",
         schema=1,
         demonstration=demonstration,
+        origin=origin,
         build=build,
         through=display_end.isoformat(),
         throughCheckIn=check_end.isoformat(),
         days=days,
         checks=dict(
             indexVerified=(folder / "export-index.json").exists(),
+            mapVerified=origin["mapVerified"],
             database="quick_check passed",
             comparison=match,
             changesAvailable=ready,
+            changeBlockers=blockers,
             offsetChanged=offset_changed,
             readingDayChanged=reading_changed,
             ambiguousRaw=conflicts,
@@ -845,11 +887,10 @@ def generate(
     out.mkdir(mode=0o700)
     try:
         review = json.dumps(report, allow_nan=False, indent=2, ensure_ascii=False)
-        evidence = runpy.run_path(str(HERE / "ai-evidence.py"))
         for name, contents in (
             ("review.json", review),
             ("review.html", page),
-            *evidence["files"](folder, db, tables, report, aliases, review + "\n"),
+            *evidence["files"](folder, db, tables, report, aliases, review + "\n", device),
         ):
             with os.fdopen(os.open(out / name, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600), "w", encoding="utf-8") as out_file:
                 out_file.write(contents + "\n")

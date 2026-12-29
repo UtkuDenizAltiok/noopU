@@ -119,13 +119,13 @@ def seed(sim, version):
                 timing="right",
             )
             if version == "current":
-                note.update(build=453, utcOffsetMinutes=0)
+                note.update(build=454, utcOffsetMinutes=0)
                 if age == 3:
                     note.update(captureIssues=["syncPending", "computing"])
                     for key in ("charge", "rest", "stress"):
                         del note[key]
             else:
-                note.update(build=452)
+                note.update(build=453)
             for i, question in enumerate(["rested", "slept well", "relaxed"]):
                 context = None if i else "NOOP check-in v1 " + json.dumps(note)
                 db.execute(
@@ -146,8 +146,16 @@ def verify(folder):
     with zipfile.ZipFile(archive) as z:
         snapshot = json.loads(z.read("lab.json"))
         device = json.loads(z.read("device.json"))
+        meta = json.loads(z.read("meta.json"))
+        guide = json.loads(z.read("review-map.json"))
+        assert meta["build"]["channel"] == "Simulator" and meta["source"] == ["Demo session"]
+        assert guide["schema"] == snapshot["reviewMapVersion"] == 1
+        assert guide["appBuild"] == device["build"] and guide["simulator"] and guide["demoSeedRequested"]
+        assert guide["tables"]["journal"]["rows"] == 186
+        with zipfile.ZipFile(io.BytesIO(z.read("noop-backup.noopbak"))) as backup:
+            assert guide["settingsIncluded"] == ("settings.json" in backup.namelist())
         assert device["schema"] == snapshot["deviceEvidenceVersion"] == 1
-        assert device["platform"] == "iOS" and device["simulator"] and device["build"] == "453"
+        assert device["platform"] == "iOS" and device["simulator"] and device["build"] == "454"
         assert "Private AI review" in z.read("README.md").decode()
         assert device["nonFiniteValuesOmitted"] == 0
         assert "identifierForVendor" not in device and "deviceName" not in device
@@ -160,13 +168,14 @@ def verify(folder):
         assert all(stages[k] >= 0 for k in ("backupMs", "diagnosticsMs", "readingsMs"))
         assert abs(sum(stages[k] for k in ("backupMs", "diagnosticsMs", "readingsMs")) - stages["totalMs"]) < 0.01
         if (
-            snapshot["app"]["build"] != "453"
+            snapshot["app"]["build"] != "454"
             or snapshot["detailVersion"] != 2
             or snapshot["checkInReadFailed"]
             or snapshot["nonFiniteValuesOmitted"] != 0
             or len(snapshot["dailyReview"]) < 119
         ):
             raise SystemExit("Review the simulated report contents")
+    cold = runpy.run_path(str(Path(__file__).with_name("test_zip_handoff.py")))["receive_simulation"](archive)
     lab = runpy.run_path(str(Path(__file__).with_name("lab.py")))
     lab["review"].__globals__["PRIVATE"] = root / "generated"
     with contextlib.redirect_stdout(io.StringIO()):
@@ -175,6 +184,16 @@ def verify(folder):
     summary = report["diary"]["summary"]
     if not (
         report["checks"]["indexVerified"]
+        and report["checks"]["mapVerified"]
+        and cold["simulator"] and cold["demo"]
+        and cold["tables"] == len(guide["tables"])
+        and cold["days"] == len(report["daily"])
+        and cold["workouts"] == len(report["workouts"])
+        and cold["nights"] == report["origin"]["nightsExamined"]
+        and cold["snapshots"] == summary["answered"]
+        and cold["pending"] == report["diary"]["flags"].get("syncPending")
+        and cold["sensorRows"] == {"hrSample": 0, "rrInterval": 0}
+        and report["origin"]["nightsWithUsablePairs"] == report["origin"]["nightsWithHeart"] == 0
         and report["checks"]["comparison"] == "matches"
         and report["checks"]["database"] == "quick_check passed"
         and report["diary"]["flags"].get("syncPending") == 1
@@ -187,6 +206,8 @@ def verify(folder):
     ):
         raise SystemExit("Simulator export and private reader disagree")
     print("Simulator report, file hashes, journal and independent comparison passed")
+    print("ZIP-only simulation agreed on", cold["tables"], "tables,", cold["days"], "days and",
+          cold["snapshots"], "check-ins including", cold["pending"], "pending")
 
 
 if __name__ == "__main__":
