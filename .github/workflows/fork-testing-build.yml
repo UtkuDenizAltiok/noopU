@@ -88,10 +88,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Verify XcodeGen and generate the release project
+        run: bash Tools/xcodegen-release.sh
       - name: Build noopU.app (macOS, unsigned, universal)
         # #51: force a true universal (x86_64 + arm64) build — 'platform=macOS' on an Apple-Silicon runner
         # thins to arm64-only. Mirrors the release workflow so testing builds match what ships.
@@ -142,10 +140,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Verify XcodeGen and generate the release project
+        run: bash Tools/xcodegen-release.sh
       - name: Build NOOPiOS for device (unsigned, Release)
         # #53: build RELEASE, not Debug. A Debug build carries get-task-allow + debug artifacts that make a
         # re-signed sideload fail "integrity could not be verified" on modern iOS; Release (the correct config

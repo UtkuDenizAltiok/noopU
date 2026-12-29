@@ -75,7 +75,13 @@ as a binary.
 | Xcode     | 26 or later | Provides `xcodebuild` and the macOS SDK |
 | XcodeGen  | 2.45+                     | Generates `Strand.xcodeproj` from `project.yml` |
 
-Install XcodeGen via Homebrew:
+The [GitHub release job](../.github/workflows/fork-testing-build.yml) runs
+[the project generator](../Tools/xcodegen-release.sh) using the prebuilt universal
+[XcodeGen 2.49.1](https://github.com/yonaskolb/XcodeGen/releases/tag/2.49.1) and checks
+its SHA-256 before extraction. It uses a temporary directory for the tool. Update the
+version and digest together after verifying the generated project.
+
+For development, install XcodeGen via Homebrew.
 
 ```bash
 brew install xcodegen
