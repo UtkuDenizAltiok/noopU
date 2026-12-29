@@ -64,7 +64,7 @@
           "date": "2026-12-29",
           "localizedDescription": "noopU 13.0.0 (454). The full private report lists the data in the backup, explains timestamps and links to its source code. Open the app once after updating.",
           "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 25600621,
+          "size": 25977585,
           "minOSVersion": "17.0"
         }
       ],
@@ -89,7 +89,7 @@
       "versionDate": "2026-12-29",
       "versionDescription": "noopU 13.0.0 (454). The full private report lists the data in the backup, explains timestamps and links to its source code. Open the app once after updating.",
       "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 25600621,
+      "size": 25977585,
       "minOSVersion": "17.0"
     }
   ],
