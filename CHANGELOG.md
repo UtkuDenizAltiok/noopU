@@ -4,7 +4,9 @@
 
 ## 13.0.0 · Meet noopU
 
-**December 2026 · iPhone 452 · macOS 209 · Android 566**
+**December 2026 · iPhone 453 · macOS 210 · Android 566**
+
+- The private ZIP on iPhone and Mac now includes device conditions, report preparation times and a guide for an AI reviewer. On iPhone it adds available app performance history from iOS. No automatic uploads or new permissions.
 
 - On Android, the scanning and stress chart icons follow right-to-left layouts. Coach replies use the current vibration service when available.
 - VoiceOver reads translated labels for Today and hydration. Workout file imports report a failed daily total instead of showing success. Apple Health receives Dancing workouts as Cardio Dance and still reads older Dance entries.

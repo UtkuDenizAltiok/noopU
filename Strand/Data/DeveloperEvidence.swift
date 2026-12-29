@@ -143,12 +143,12 @@ enum DeveloperArchive {
     /// The backup has already passed the SQLite and container checks.
     static func write(backup: URL, entries: [FileExport.BundleEntry], to output: URL) throws {
         let names = entries.map(\.name)
-        let mandatory: Set<String> = ["README.md", "lab.json", "meta.json", "report.txt"]
+        let mandatory: Set<String> = ["README.md", "lab.json", "meta.json", "report.txt", DeveloperRuntime.filename]
         let all = names + [indexName, backupName]
         guard mandatory.isSubset(of: Set(names)), Set(all.map { $0.lowercased() }).count == all.count,
               all.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("/") && !$0.contains("\\") }),
               DataBackup.writtenBackupIsIntact(at: backup) else { throw CocoaError(.fileWriteUnknown) }
-        for entry in entries where ["lab.json", "meta.json"].contains(entry.name) {
+        for entry in entries where ["lab.json", "meta.json", DeveloperRuntime.filename].contains(entry.name) {
             guard let json = try JSONSerialization.jsonObject(with: entry.data) as? [String: Any],
                   json["schema"] as? Int == 1 else { throw CocoaError(.fileWriteUnknown) }
         }

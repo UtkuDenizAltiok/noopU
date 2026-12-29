@@ -25,9 +25,9 @@ This is **Utku Deniz Altiok’s independent continuation of NOOP 13**, based on 
 
 | Platform | Download | Installation |
 | --- | --- | --- |
-| iPhone and iPad · 17+ | [IPA · 452](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) | Sign with [AltStore or SideStore](docs/INSTALL.md#iphone). Includes widgets. Apple Watch is available in source. |
+| iPhone and iPad · 17+ | [IPA · 453](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) | Sign with [AltStore or SideStore](docs/INSTALL.md#iphone). Includes widgets. Apple Watch is available in source. |
 | Android · 8+ | [APK · 566](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-v13.0.0.apk) | Choose the regular APK for a new installation. The [Debug APK](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-debug-v13.0.0.apk) is a separate app. Both use a [public testing key](docs/INSTALL.md#android). |
-| Mac · macOS 13+ | [Universal ZIP · 209](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip) | Apple silicon and Intel. [Ad hoc signed and unnotarized](docs/INSTALL.md#mac). |
+| Mac · macOS 13+ | [Universal ZIP · 210](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip) | Apple silicon and Intel. [Ad hoc signed and unnotarized](docs/INSTALL.md#mac). |
 | Lift Log | [Excel template](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/lift-log-program-template.xlsx) | [Build a program and import it](docs/LIFT_LOG_PROGRAM_IMPORT.md). |
 
 The app downloads keep their original `NOOP-` filenames for saved links. **Use this repository’s release.** The source archives are for developers.

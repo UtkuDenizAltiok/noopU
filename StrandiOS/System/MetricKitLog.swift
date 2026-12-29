@@ -68,6 +68,73 @@ final class MetricKitLog: NSObject, MXMetricManagerSubscriber {
         return day
     }
 
+    /// Use Apple's retained app reports only on explicit export. A missing payload is
+    /// unavailable evidence. Never include call stacks, exception text, URLs or signposts.
+    static func historyForExport() -> [String: Any] {
+        let manager = MXMetricManager.shared
+        let metrics = manager.pastPayloads.map { p -> [String: Any] in
+            let d = day(from: p)
+            var row: [String: Any] = [
+                "startUnix": d.begin.timeIntervalSince1970, "endUnix": d.end.timeIntervalSince1970,
+                "version": d.appVersion, "mixedVersions": p.includesMultipleApplicationVersions
+            ]
+            row["foregroundSeconds"] = d.foreground
+            row["backgroundSeconds"] = d.background
+            row["cpuSeconds"] = d.cpu
+            row["gpuSeconds"] = p.gpuMetrics?.cumulativeGPUTime.converted(to: .seconds).value
+            row["peakMemoryBytes"] = d.peakMemoryBytes
+            row["logicalWritesBytes"] = d.diskWriteBytes
+            row["hangs"] = d.hangs
+            if !d.exits.isEmpty {
+                row["exits"] = Dictionary(uniqueKeysWithValues: d.exits.map { ($0.reason, $0.count) })
+            }
+            if let net = p.networkTransferMetrics {
+                row["wifiUpBytes"] = net.cumulativeWifiUpload.converted(to: .bytes).value
+                row["wifiDownBytes"] = net.cumulativeWifiDownload.converted(to: .bytes).value
+                row["cellularUpBytes"] = net.cumulativeCellularUpload.converted(to: .bytes).value
+                row["cellularDownBytes"] = net.cumulativeCellularDownload.converted(to: .bytes).value
+            }
+            if let launch = p.applicationLaunchMetrics {
+                row["firstDraw"] = buckets(launch.histogrammedTimeToFirstDraw)
+                row["resume"] = buckets(launch.histogrammedApplicationResumeTime)
+            }
+            if let hang = p.applicationResponsivenessMetrics {
+                row["hangTime"] = buckets(hang.histogrammedApplicationHangTime)
+            }
+            if #available(iOS 26.0, *), let disk = p.diskSpaceUsageMetrics {
+                row["appDataBytes"] = disk.totalDataFileSize.converted(to: .bytes).value
+                row["appCacheBytes"] = disk.totalCacheFolderSize.converted(to: .bytes).value
+                row["appBinaryBytes"] = disk.totalBinaryFileSize.converted(to: .bytes).value
+            }
+            return row
+        }
+        let diagnostics = manager.pastDiagnosticPayloads.map { p -> [String: Any] in
+            var row: [String: Any] = [
+                "startUnix": p.timeStampBegin.timeIntervalSince1970,
+                "endUnix": p.timeStampEnd.timeIntervalSince1970
+            ]
+            row["crashes"] = p.crashDiagnostics?.count
+            row["hangSeconds"] = p.hangDiagnostics?.map { $0.hangDuration.converted(to: .seconds).value }
+            row["cpuExceptions"] = p.cpuExceptionDiagnostics?.count
+            row["diskWriteExceptions"] = p.diskWriteExceptionDiagnostics?.count
+            row["launchDiagnostics"] = p.appLaunchDiagnostics?.count
+            return row
+        }
+        return ["windows": metrics, "diagnostics": diagnostics]
+    }
+
+    private static func buckets(_ histogram: MXHistogram<UnitDuration>) -> [[String: Any]] {
+        var rows: [[String: Any]] = []
+        let iterator = histogram.bucketEnumerator
+        while let bucket = iterator.nextObject() as? MXHistogramBucket<UnitDuration> {
+            guard bucket.bucketCount > 0 else { continue }
+            rows.append(["fromMs": bucket.bucketStart.converted(to: .milliseconds).value,
+                         "toMs": bucket.bucketEnd.converted(to: .milliseconds).value,
+                         "count": bucket.bucketCount])
+        }
+        return rows
+    }
+
     private static func lines(from p: MXDiagnosticPayload) -> [String] {
         let version = p.crashDiagnostics?.first?.applicationVersion
             ?? p.hangDiagnostics?.first?.applicationVersion

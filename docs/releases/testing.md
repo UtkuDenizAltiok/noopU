@@ -1,5 +1,7 @@
-**Clearer VoiceOver labels and more reliable imports on iPhone and Mac.** Install over your existing app. The private report is available in the Test Centre.
+**A private handoff for investigating readings, sync and performance.** Install over your existing app. Choose **Create full report** in the Test Centre on iPhone or Mac only when you want to share the full history.
 
+- The ZIP includes device conditions, CPU and memory, preparation times and an AI review guide. On iPhone it includes app performance history when iOS provides it.
+- This file includes a complete backup and journal. It is unencrypted. Share privately only with a trusted reviewer or AI service.
 - On Android, the scanning and stress chart icons follow right-to-left layouts. Coach replies use the current vibration service when available.
 - VoiceOver reads translated labels on Today and hydration. A failed daily total during workout import now surfaces an error.
 - Apple builds update the database and archive libraries. Existing scoring and Bluetooth timing stay the same.

@@ -82,11 +82,12 @@ final class DeveloperEvidenceTests: XCTestCase {
     func testReportRejectsMissingInvalidAndAmbiguousFilesAndIndexesEveryMember() throws {
         let backup = try createBackup()
         let zip = dir.appendingPathComponent("private.zip")
-        let entries = ["README.md", "report.txt", "meta.json", "lab.json"].map {
+        let entries = ["README.md", "report.txt", "meta.json", "device.json", "lab.json"].map {
             FileExport.BundleEntry(name: $0, data: Data(#"{"schema":1}"#.utf8))
         }
-        for rejected in [Array(entries.dropLast()), entries + [entries[0]],
+        for rejected in [Array(entries.dropLast()), entries.filter { $0.name != "device.json" }, entries + [entries[0]],
                          entries + [.init(name: "../escape", data: Data())],
+                         entries.filter { $0.name != "device.json" } + [.init(name: "device.json", data: Data("{}".utf8))],
                          Array(entries.dropLast()) + [.init(name: "lab.json", data: Data("{}".utf8))]] {
             XCTAssertThrowsError(try DeveloperArchive.write(backup: backup, entries: rejected, to: zip))
             XCTAssertFalse(FileManager.default.fileExists(atPath: zip.path))

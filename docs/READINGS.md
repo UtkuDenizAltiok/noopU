@@ -123,6 +123,8 @@ After a check-in in this build, **Share check-in summary** opens the share or sa
 
 This ZIP gives a reviewer or an AI assistant the evidence to reproduce problems and test improvements. The [AI review guide](https://github.com/UtkuDenizAltiok/noopU/blob/handbook/features/ai-review.md) explains how to use the original readings, diary, saved scores and transfer diagnostics together. The reviewer runs the checks. You do not need to prepare a summary.
 
+The ZIP includes device conditions and report preparation times. On iPhone it includes available iOS reports for this app, such as CPU time, peak memory, hangs, startup time and background activity. It distinguishes the phone battery from the strap battery. A single export cannot measure battery drain. Missing iOS history stays unavailable. The app reads these figures when you create the report and never sends it automatically.
+
 For a detailed review, let the strap finish syncing, then choose **Create full report** at the top of the Test Centre. You can do this even before your first check-in. Use the share panel to AirDrop the ZIP to your own Mac, or save it somewhere private. Nothing is sent automatically.
 
 The unencrypted file contains your backup, settings, journal, workouts, sync logs and the readings available to the app. Its separate daily history records what the app resolved at export time. A score saved with a morning answer stays separate, even if a later sync changes the reading. Missing values stay missing. The report flags changes during export, interrupted check-ins and gaps in the available readings. A file list with checksums helps detect an incomplete transfer.

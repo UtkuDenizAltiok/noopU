@@ -199,7 +199,7 @@ final class CheckInTests: XCTestCase {
     func testDeveloperReadmeNamesItsContents() {
         let text = DeveloperExport.readme(now: Date(timeIntervalSince1970: 1_800_000_000), appVersion: "12.1.0",
                                           checkIns: 12)
-        for part in ["lab.json", "noop-backup.noopbak", "report.txt", "meta.json", "dist/tools/lab.py",
+        for part in ["lab.json", "device.json", "MetricKit", "Private AI review", "noop-backup.noopbak", "report.txt", "meta.json", "dist/tools/lab.py",
                      "Morning check-ins answered so far: 12.", CheckIn.sleepTimesQuestion] {
             XCTAssertTrue(text.contains(part), part)
         }
