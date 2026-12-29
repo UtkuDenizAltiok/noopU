@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>noopU · GitHub cover artwork</title>
+<style>
+  * { box-sizing: border-box }
+  html, body { width: 1280px; height: 640px; margin: 0; overflow: hidden }
+  body {
+    position: relative;
+    color: #f5fbfc;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: radial-gradient(ellipse at 81% 66%, #136c63 0, #0c383d 31%, transparent 64%),
+                linear-gradient(122deg, #0e252c 0, #06151e 52%, #0e283b 100%);
+  }
+  .halo { position: absolute; width: 1070px; height: 1070px; left: 566px; top: -116px;
+    mask-image:linear-gradient(90deg,transparent 0%,#0005 16%,#000 30%); border: 1px solid #7df8ce44; border-radius: 50%; box-shadow:
+    0 0 0 39px #81ffcb09, 0 0 0 40px #81ffcb28, 0 0 0 83px #81ffcb08, 0 0 0 84px #81ffcb20,
+    0 0 0 132px #81ffcb04, 0 0 0 133px #81ffcb12 }
+  main { position: absolute; top: 87px; left: 73px }
+  .brand { display:flex; gap:20px; align-items:center; font-size:91px; line-height:1; font-weight:715; letter-spacing:-4.3px }
+  .brand img { width:92px; height:92px; border-radius:22px; box-shadow:0 0 0 1px #93efcf50, 0 12px 30px #0004 }
+  .brand div { padding-bottom:14px }
+  .brand span { color: #62e6bd }
+  h1 { font-size:59px; letter-spacing:-1.9px; font-weight:590; line-height:1.075; margin:73px 0 0 }
+  h1 span { color:#9af1d8 }
+  .platforms { position:absolute; left:76px; bottom:89px; color:#d2e5ea; font-size:24px; letter-spacing:-.55px; font-weight:520 }
+  .platforms span { margin:0 14px; color:#75cdb8 }
+  .frame { position:absolute; padding:8px; border-radius:51px;
+    background: linear-gradient(140deg,#a1afb1,#152127 25%,#04090e 65%,#b8ccd2);
+    box-shadow: 0 0 0 1px #8eaeaf96, inset 0 0 0 1.5px #0b1516, -14px 32px 40px #020f1682, 0 65px 94px #020f1673 }
+  .frame img { display:block; width:100%; border-radius:44px; box-shadow:0 0 0 5px #06090c }
+  .frame:after { position:absolute; left:50%; transform:translateX(-50%); background:#06090c; content:"" }
+  .today { width:339px; top:42px; left:601px; transform:rotate(-3deg) }
+  .today:after { top:7px; width:123px; height:23px; border-radius:0 0 17px 17px }
+  .sleep { width:314px; top:98px; left:914px; transform:rotate(4deg) }
+  .sleep:after { top:18px; width:90px; height:25px; border-radius:16px }
+</style>
+</head>
+<body>
+  <div class="halo"></div>
+  <main>
+    <div class="brand">
+      <img src="../StrandiOS/Resources/Assets.xcassets/AppIcon.appiconset/icon_1024.png" alt="">
+      <div>noop<span>U</span></div>
+    </div>
+    <h1>A simpler way to<br><span>read your WHOOP.</span></h1>
+  </main>
+  <div class="platforms">iPhone<span>·</span>Android<span>·</span>Mac</div>
+  <div class="frame sleep"><img src="../docs/assets/noopu/simple-sleep.png" alt="Sleep in dark mode with generated data"></div>
+  <div class="frame today"><img src="../docs/assets/noopu/simple-today.png" alt="Today in light mode with generated data"></div>
+</body>
+</html>

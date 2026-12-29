@@ -1,84 +1,108 @@
 <p align="center">
-  <a href="https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest"><img src="docs/assets/noopu/hero.png" width="100%" alt="noopU for iPhone, Android and Mac. Today shows Charge, Effort and Rest. Sleep shows the night behind the score."></a>
+  <a href="https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest"><img src="docs/assets/noopu/hero.png" width="100%" alt="noopU for WHOOP · Today and Sleep in Simple Mode on iPhone"></a>
 </p>
 
 <p align="center">
   <strong><a href="https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest">Download noopU</a></strong> ·
-  <a href="docs/INSTALL.md">Install or update</a> ·
-  <a href="docs/HARDWARE.md">Check your strap</a> ·
-  <a href="docs/READINGS.md">Understand your scores</a> ·
-  <a href="SUPPORT.md">Get help</a>
+  <a href="docs/INSTALL.md">Install</a> ·
+  <a href="#the-feedback-loop">Feedback</a> ·
+  <a href="SUPPORT.md">Help</a>
 </p>
 
-# noopU
+**noopU connects to WHOOP 4.0, 5.0 and MG over Bluetooth.** Track sleep, recovery and workouts on iPhone, Android or Mac. Your device stores your history and calculates your scores. You don’t need a noopU account or subscription.
 
-**Read your WHOOP strap over Bluetooth and keep a history on your own device.** Open Today to see how you slept, how your morning compares with your usual range and how much Effort you’ve recorded. Pairing, storage and the core calculations work offline. You don’t need a noopU account.
+## What changed from NOOP?
 
-This is **Utku Deniz Altiok’s independent continuation of NOOP 13**, based on the original [NOOP 12.0.0](https://github.com/ryanbr/noop). The name is now **noopU**. This repository maintains its own builds, documentation and release history.
+[NOOP 12](https://github.com/ryanbr/noop/releases/tag/v12.0.0) gave us strap sync, sleep tracking, imports, workouts and Lift Log. Utku Deniz Altiok continued the project independently as NOOP 13, now called **noopU**.
 
-> [!IMPORTANT]
-> **Updating from this project’s NOOP 13?** Keep your app installed and make a private backup first. The old updater may miss the new name. [Install the new build directly](docs/INSTALL.md) with the same Apple ID or Android variant. If you use another fork, check its identity before installing over it.
+- **Simple Mode on iPhone** puts three scores and one suggestion on Today. Tap to see what led to it.
+- **Clearer readings** show which night a score belongs to, what’s still syncing and how many days a trend covers.
+- **The [feedback loop](#the-feedback-loop) on iPhone and Mac** lets you compare scores with how you feel and investigate missing readings.
 
-## Get the testing build
+## A morning in Simple Mode
 
-**13.0.0** · [What changed](docs/releases/v13.0.0.md) · [All files and SHA-256 checksums](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
+**How can Rest be 89 when Charge is only 9?** These iPhone screenshots show the same morning with simulated data. Tap any screen to enlarge it.
 
-| Platform | Download | Installation |
-| --- | --- | --- |
-| iPhone and iPad · 17+ | [IPA · 454](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) | Sign with [AltStore or SideStore](docs/INSTALL.md#iphone). Includes widgets. Apple Watch is available in source. |
-| Android · 8+ | [APK · 566](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-v13.0.0.apk) | Choose the regular APK for a new installation. The [Debug APK](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-debug-v13.0.0.apk) is a separate app. Both use a [public testing key](docs/INSTALL.md#android). |
-| Mac · macOS 13+ | [Universal ZIP · 211](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip) | Apple silicon and Intel. [Ad hoc signed and unnotarized](docs/INSTALL.md#mac). |
-| Lift Log | [Excel template](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/lift-log-program-template.xlsx) | [Build a program and import it](docs/LIFT_LOG_PROGRAM_IMPORT.md). |
+<p align="center">
+  <a href="docs/assets/noopu/simple-sleep.png"><img width="31%" src="docs/assets/noopu/simple-sleep.png" alt="Sleep shows Rest 89, with 6 hours 37 minutes asleep and 7 hours 26 minutes needed."></a>
+  <a href="docs/assets/noopu/simple-today.png"><img width="31%" src="docs/assets/noopu/simple-today.png" alt="Today shows Charge 9, Effort 45 and Rest 89. Your day explains why it suggests an easy day."></a>
+  <a href="docs/assets/noopu/simple-charge.png"><img width="31%" src="docs/assets/noopu/simple-charge.png" alt="The Charge screen compares the selected night with the wearer’s recent readings."></a>
+</p>
 
-The app downloads keep their original `NOOP-` filenames for saved links. **Use this repository’s release.** The source archives are for developers.
+- **Rest** is about sleep. Here the app shows 6 hours 37 minutes asleep and an estimated need of 7 hours 26 minutes.
+- **Charge** is a recovery score. Today’s 9 is well below the usual 35–51. Resting heart rate was up and heart rate variability (HRV) was down. That’s why Today suggests an easy day.
+- **Effort** tracks how hard your heart has worked today. At 45, you’re already in the suggested range of 19–48.
 
-## Start with a night
+Tap **ⓘ** on **Your day** to [see the heart readings](docs/assets/noopu/day-guide.png). Tap a ring for details. This Charge score came from an import, so the app can’t explain every point.
 
-<table>
-<tr>
-<td width="33%"><img src="docs/assets/noopu/charge.png" alt="Charge of 49 within the usual range of 37 to 50, with dated readings"></td>
-<td width="33%"><img src="docs/assets/noopu/health.png" alt="Health showing five overnight readings and each comparison range"></td>
-<td width="33%"><img src="docs/assets/noopu/trends.png" alt="Trends on Monday showing one recorded day and too few days to compare"></td>
-</tr>
-<tr>
-<td valign="top"><strong>Charge</strong><br>See the night behind the number. Here, 49 is Medium and near the top of the wearer’s usual range.</td>
-<td valign="top"><strong>Health</strong><br>See which readings were compared, which range was used and what’s missing.</td>
-<td valign="top"><strong>Trends</strong><br>Compare the same reading across weeks. Check the number of recorded days before reading a change.</td>
-</tr>
-</table>
+Simple Mode is on by default on iPhone. Choose **Show everything on this screen** for more detail or **More → All features** for the full list. Turn off **Simple mode** in Settings to get your layout back. Your scores and history stay the same.
 
-<sub>Captured in the iPhone simulator with the app’s synthetic history. The demo has no live strap. Layout and available features vary by platform.</sub>
+## The feedback loop
 
-- **Today** shows Charge, Effort and Rest. Tap a ring for the detail. Simple mode on iPhone keeps the full controls one tap away.
-- **Sleep** separates time asleep, time in bed and estimated need. Review the timeline, naps and overnight readings. On Apple devices, [compare how you feel with morning scores](docs/READINGS.md#morning-check-ins) and choose a full private report or just the totals.
-- **Training** tracks live workouts and updates Effort as samples arrive. Switch between 0–100 and 0–21 without changing saved data. Lift Log keeps programs, sets, weights, timers and spreadsheet import.
-- **History** combines local records with supported imports. A score supplied by an export can be shown without inventing a point breakdown.
-- **Widgets** give a quick view of the selected day. A missing score stays blank. The operating system decides when the screen refreshes.
+**Do you feel as rested as your score suggests?** The optional morning check-in lets you answer before you see the numbers.
 
-[Walk through the numbers](docs/READINGS.md) · [Feature reference](docs/FEATURES.md) · [How the calculations work](docs/ANALYTICS.md)
+1. Turn on **Morning check-in**. In Simple Mode, open **More → Help → Feedback and developer export**. In the full view or on Mac, open **Test Centre**.
+2. When prompted, rate how rested and relaxed you feel and how well you slept. You can choose **Not sure**.
+3. Once you have enough history, noopU checks whether similar scores predict your answer better than your usual rating. [See an example](docs/READINGS.md#morning-check-ins).
 
-## Before pairing
+<details>
+<summary>See the morning questions and sharing options</summary>
 
-**WHOOP 4.0** has the most established history path. On **WHOOP 5.0 and MG**, check that a newly recorded interval transfers. Live heart rate can work independently. Firmware, motion coverage and beat intervals affect sleep, HRV and breathing estimates. There is no verified direct blood-oxygen reading from the 5.0 optical stream. Oura ring support is experimental.
+<p align="center">
+  <a href="docs/assets/noopu/morning-check-in.png"><img width="32%" src="docs/assets/noopu/morning-check-in.png" alt="Morning check-in asks three questions with ratings from 1 to 5 and a Not sure option."></a>
+  <a href="docs/assets/noopu/private-report.png"><img width="39%" src="docs/assets/noopu/private-report.png" alt="Test Centre shows the privacy warning, Create full report button and comparison totals for generated mornings."></a>
+</p>
 
-[Device compatibility](docs/HARDWARE.md) · [First sync](docs/INSTALL.md#first-sync) · [Common questions](docs/FAQ.md)
+</details>
+
+### How that helps improve noopU
+
+Missing a night? Let sync finish, then choose **Create full report**. The ZIP includes available readings, sync logs, battery and performance details, and a guide to your app version. A developer or AI assistant can trace what arrived, recreate the problem with test data and check a fix.
+
+For example, the report reader used to miss gaps that crossed midnight. We caught that with simulated data. It now follows each device across dates.
+
+> [!WARNING]
+> **The ZIP is an unencrypted backup.** It can include health records, locations, journal entries and saved conversations. Share it privately only with someone you trust. Keep it off GitHub and Reddit. Nothing is sent automatically. For totals only, choose **Share check-in summary**.
+
+[Guide for an AI reviewer](https://github.com/UtkuDenizAltiok/noopU/blob/handbook/features/ai-review.md) · [How we tested the ZIP](https://github.com/UtkuDenizAltiok/noopU/blob/handbook/audits/zip-review-2026-12-29.md)
+
+## Sleep, training and history
+
+| Feature | What you can do |
+| --- | --- |
+| [Sleep](docs/READINGS.md#rest) | Review a nap, correct sleep times and compare time in bed with time asleep. |
+| [Health](docs/READINGS.md#health) | See how overnight readings compare with your usual range. Missing values stay blank. |
+| [Stress](docs/READINGS.md#stress) | Check the morning estimate and follow changes through the day. |
+| [Workouts](docs/READINGS.md#effort) | Follow live Effort on a 0–100 or 0–21 scale. Late readings can update Effort and steps. |
+| [Lift Log](docs/LIFT_LOG_PROGRAM_IMPORT.md) | Plan workouts, log sets and weights, time rests or import a spreadsheet. Simple Mode keeps the full editor. |
+| [Imports](docs/FEATURES.md#data-sources) | Bring in supported exports and see where a reading came from. |
+
+[All features](docs/FEATURES.md) · [How the scores work](docs/ANALYTICS.md) · [What’s new in version 13](docs/releases/v13.0.0.md)
+
+## Get noopU
+
+**13.0.0 testing build** · [Release notes and checksums](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Installation guide](docs/INSTALL.md)
+
+- **iPhone and iPad** (iOS or iPadOS 17+) · [IPA · 454](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) · Sign with [AltStore or SideStore](docs/INSTALL.md#iphone). Keep the widget. Apple Watch is available in source only.
+- **Android 8+** · [APK · 566](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-v13.0.0.apk) · Use this for a first install. The [Debug APK](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-debug-v13.0.0.apk) is separate. Both use a [public test key](docs/INSTALL.md#android).
+- **macOS 13+** · [Universal ZIP · 211](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip) · Apple silicon and Intel. [Ad hoc signed and unnotarized](docs/INSTALL.md#mac).
+- **Lift Log** · [Excel template](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/lift-log-program-template.xlsx) · [Import a training program](docs/LIFT_LOG_PROGRAM_IMPORT.md).
+
+**Updating from this project’s NOOP 13?** Make a private backup. Keep the app installed and use the same Apple ID or Android variant. The files still start with `NOOP-`. [Switching from a different fork?](docs/FAQ.md#is-this-the-noop-i-already-have)
+
+**Before pairing**, [check your strap and firmware](docs/HARDWARE.md). WHOOP 4.0 has the most established support. On **5.0 and MG**, a live pulse can appear before any history arrives. [Check for a new saved reading](docs/INSTALL.md#first-sync). Firmware can limit sleep and HRV. Direct blood oxygen readings on 5.0 and MG are unverified.
 
 ## Privacy and limits
 
-noopU operates no health-data server and collects no telemetry. **Automatic update checks contact GitHub by default.** You can turn them off in Settings → About. Optional features, including external coaching and an experimental Android export, can send selected data to a destination you configure. Maps, system health services, installers and backups have their own privacy settings.
+Pairing and scoring work offline. noopU runs no health-data server and collects no telemetry. Update checks contact GitHub unless you turn them off in **Settings → About**. Optional coaching and exports can send data to services you choose.
 
-Keep check-in summaries, diagnostic ZIPs, logs and backups private. See the [network and storage inventory](docs/PRIVACY_SECURITY.md) and [security reporting policy](SECURITY.md).
+noopU is independent of WHOOP and Oura. Its estimates can differ from their scores. It is **not a medical device**.
 
-noopU is unaffiliated with WHOOP or Oura. Its local estimates can differ from the manufacturers’ scores. It is **not a medical device**. Read the [disclaimer](DISCLAIMER.md) and [terms](TERMS.md).
+[Privacy and storage](docs/PRIVACY_SECURITY.md) · [Security](SECURITY.md) · [Disclaimer](DISCLAIMER.md) · [Terms](TERMS.md)
 
 ## Build and contribute
 
-```sh
-git clone https://github.com/UtkuDenizAltiok/noopU.git
-cd noopU
-```
-
-Start with [building from source](docs/BUILD.md), [iOS](docs/IOS.md), [Android](docs/ANDROID.md) or [the code map](AGENTS.md). For changes, read [Contributing](CONTRIBUTING.md) and the [engineering guide](docs/CONTRIBUTING.md). The [project handbook](https://github.com/UtkuDenizAltiok/noopU/tree/handbook) records design decisions, verification and outstanding work.
+[Build from source](docs/BUILD.md) · [iOS and Apple Watch](docs/IOS.md) · [Android](docs/ANDROID.md) · [Contributing](CONTRIBUTING.md) · [Project handbook](https://github.com/UtkuDenizAltiok/noopU/tree/handbook)
 
 ## Credits and license
 
