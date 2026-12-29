@@ -25,6 +25,14 @@ migrations) and are not repeated here. Feature rules live with their feature in 
   tell the owner when the export is due and explain the shortest route in Simple mode. Respect a deferral.
   The owner chooses when to share. Do not ask for extra backups or strap logs unless offered.
   The original two-week wear period is over. Future builds install over the existing app.
+- **Keep the project public (29 Dec 2026).** Publish the app, builds, engineering record,
+  review tools and generated examples on the project’s GitHub repository and site. Give
+  the owner public links. Personal reports, session details, health data and backup
+  files always stay private.
+- **Detailed private feedback (29 Dec 2026).** For a requested deep review, prefer
+  the full developer ZIP with the backup, the complete available history and diagnostic
+  context. A voluntary summary is also supported. Review privately using the
+  [feedback procedure](features/lab.md#the-loop). No unattended sharing or retuning.
 - **Keep development quiet and bounded (25 Dec 2026).** Automated checks use simulated inputs without
   asking for personal access. Reclaim obsolete NOOP build products after verification. Preserve app data,
   backups, research and unrelated software. See Workflow → Caches.

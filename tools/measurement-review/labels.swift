@@ -5,7 +5,7 @@ import AppKit
 let url = URL(fileURLWithPath: "Strand/Resources/Localizable.xcstrings")
 let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
 let entries = root["strings"] as! [String: [String: Any]]
-let labels = ["Make the developer file", "Share check-in summary",
+let labels = [entries["Create full report"] != nil ? "Create full report" : "Make the developer file", "Share check-in summary",
               entries["Answer now"] != nil ? "Answer now" : "Answer this morning's check-in"]
 let font = NSFont.systemFont(ofSize: 17, weight: .semibold)
 let locales = ["en", "de", "es", "fr", "it", "pl", "pt-PT", "ru", "zh-Hans", "zh-Hant"]

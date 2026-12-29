@@ -11,7 +11,7 @@ test "$(plutil -extract CFBundleDisplayName raw "$current/Info.plist")" = noopU
 # The original path exercises the rename. --review also checks old diary answers.
 case "$*" in
   "") prior=$(git rev-parse --verify '8b9b938c1^{commit}'); oldname=NOOP; number=448 ;;
-  --review) prior=$(git rev-parse --verify '67f54976e^{commit}'); oldname=noopU; number=449 ;;
+  --review) prior=$(git rev-parse --verify '2bfb9726a^{commit}'); oldname=noopU; number=450 ;;
   *) echo "Use demo-upgrade.sh [--review]" >&2; exit 2 ;;
 esac
 out=$(mktemp -d "$cache/demo-upgrade.XXXXXXXX")
@@ -40,7 +40,7 @@ old="$temp/derived/Build/Products/Debug-iphonesimulator/$oldname.app"
 test "$(plutil -extract CFBundleIdentifier raw "$old/Info.plist")" = "$bundle"
 test "$(plutil -extract CFBundleVersion raw "$old/Info.plist")" = "$number"
 device=iPhone-17e
-if [ "$number" = 449 ]; then device=iPhone-SE-3rd-generation; fi
+if [ "$number" = 450 ]; then device=iPhone-SE-3rd-generation; fi
 sim=$(xcrun simctl create "noopU upgrade $(basename "$out")" "com.apple.CoreSimulator.SimDeviceType.$device")
 [[ "$sim" =~ ^[A-Fa-f0-9-]{36}$ ]]
 xcrun simctl bootstatus "$sim" -b > "$out/boot.log"
@@ -75,7 +75,7 @@ PY
 launch
 sleep 45
 xcrun simctl terminate "$sim" "$bundle"
-if [ "$number" = 449 ]; then
+if [ "$number" = 450 ]; then
   python3.12 -I dist/tools/demo-review.py seed "$sim" legacy
 fi
 snapshot > "$out/before"
@@ -93,8 +93,8 @@ snapshot > "$out/reopened"
 cmp "$out/before" "$out/reopened"
 cut -d' ' -f1,2 "$out/reopened"
 echo "Same synthetic data before installation, after installation and after launch"
-if [ "$number" = 449 ]; then
-  test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 450
+if [ "$number" = 450 ]; then
+  test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 451
   # Add a preview route only in this throwaway copy of the current simulator sources.
   # The upgrade above used the unmodified app. No test route is shipped.
   git archive HEAD | tar -x -C "$temp/old"
@@ -106,17 +106,29 @@ if [ "$number" = 449 ]; then
       -destination 'generic/platform=iOS Simulator' -derivedDataPath "$temp/derived" \
       -jobs 4 ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
   ) > "$out/review.log" 2>&1
-  test "$(plutil -extract CFBundleVersion raw "$old/Info.plist")" = 450
+  test "$(plutil -extract CFBundleVersion raw "$old/Info.plist")" = 451
   xcrun simctl install "$sim" "$old"
   python3.12 -I dist/tools/demo-review.py seed "$sim" current
-  for setting in "en light" "de dark"; do
+  for setting in "en light --sample-archive" "de dark" "en dark --bottom"; do
     lang=$(echo "$setting" | cut -d' ' -f1)
     theme=$(echo "$setting" | cut -d' ' -f2)
     xcrun simctl ui "$sim" appearance "$theme"
     xcrun simctl launch --terminate-running-process "$sim" "$bundle" --demo-seed \
       -noop.simpleMode YES -noop.simpleWelcomeSeen YES -checkIn.enabled YES -theme.appearance "$theme" \
-      -AppleLanguages "($lang)" --demo-screen review
+      -AppleLanguages "($lang)" --demo-screen review $(echo "$setting" | cut -d' ' -f3)
     sleep 12
-    xcrun simctl io "$sim" screenshot "$out/review-$lang.png" >/dev/null 2>&1
+    xcrun simctl io "$sim" screenshot "$out/review-$lang-$theme.png" >/dev/null 2>&1
+    if [ "$theme" = light ]; then
+      dir=$(xcrun simctl get_app_container "$sim" "$bundle" data)
+      [[ "$dir" == *"/$sim/data/Containers/Data/Application/"* ]]
+      for n in {1..30}; do
+        if test -s "$dir/Documents/fixture.zip" || test -s "$dir/Documents/error.txt"; then break; fi
+        sleep 1
+      done
+      if test -s "$dir/Documents/error.txt"; then cat "$dir/Documents/error.txt" >&2; exit 1; fi
+      cp "$dir/Documents/fixture.zip" "$out/fixture.zip"
+      unzip -tq "$out/fixture.zip"
+      python3.12 -I dist/tools/demo-review.py verify "$out"
+    fi
   done
 fi

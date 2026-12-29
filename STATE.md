@@ -4,6 +4,16 @@ Updated **29 Dec 2026**. Current facts and unfinished work only; finished work i
 
 ## Now
 
+The [website](https://utkudenizaltiok.github.io/noopU/), [public sample](https://utkudenizaltiok.github.io/noopU/report/)
+and [audit](https://utkudenizaltiok.github.io/noopU/audit/) use only generated
+records, project images and public engineering evidence.
+
+**Release verification in progress.** Source `7db3fb7ac` is on main. The
+[shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52486170218)
+is already dispatched. Check it before taking any release action. All five automatic
+checks, local suites and simulated upgrades passed. The previous release below
+is the rollback reference until the new downloads, tag and feed have been checked.
+
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
 is live. [The shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52401418620)
 published iPhone **450** with its widget, universal Mac **207**, both Android
@@ -49,7 +59,7 @@ full view and Lift Log available. Apply this to every change, including the feed
 
 **Delivery and timing, 15 Dec.** Work only when the owner messages. Own the investigation and priorities in
 each requested session. No scheduled work, reminders or deadline for a new file.
-Prefer a summary for a routine review. Keep personal files and their findings private. Use the
+Prefer the full private ZIP for a detailed review. A totals-only summary remains optional. Keep personal files and their findings private. Use the
 [public release procedure](WORKFLOW.md#4-public-builds-for-android-macos-and-iphone) for everyone.
 
 Install over the existing iPhone app in AltStore with the same Apple ID. Keep the widget.

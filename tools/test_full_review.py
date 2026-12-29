@@ -1,0 +1,448 @@
+"""Generated-only tests. Run with python3.12 -I. --preview NEW_DIRECTORY writes a labelled example."""
+
+import contextlib
+from datetime import datetime, timedelta, timezone
+import hashlib
+import io
+import json
+from pathlib import Path
+import runpy
+import shutil
+import sqlite3
+import sys
+import tempfile
+import unittest
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+lab = runpy.run_path(str(HERE / "lab.py"))
+full = runpy.run_path(str(HERE / "full-review.py"))
+reference = runpy.run_path(str(HERE / "measurement-review/feedback.py"))
+QUESTIONS = tuple(lab["CHECKIN"])
+BASE = datetime(2026, 1, 31, 8, tzinfo=timezone.utc)
+TOKEN = "NOT_FOR_EXPORT"
+
+
+def raw(x):
+    return json.dumps(x, allow_nan=False).encode()
+
+
+def zip_bytes(parts):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for k, v in parts.items():
+            z.writestr(k, v)
+    return data.getvalue()
+
+
+def fixture(root, change=None, *, interrupted=False, days_ago=0):
+    sql = root / "fixture.sqlite"
+    db = sqlite3.connect(sql)
+    db.executescript("""
+    CREATE TABLE journal(day,question,numericValue,notes,deviceId,answeredYes);
+    CREATE TABLE dailyMetric(day,recovery,strain,deviceId);
+    CREATE TABLE metricSeries(key,day,value);
+    CREATE TABLE pairedDevice(id,brand,model,nickname);
+    CREATE TABLE sleepSession(startTs,endTs,startTsAdjusted,avgHrv,restingHr,deviceId,userEdited);
+    CREATE TABLE hrSample(ts,deviceId,bpm);
+    CREATE TABLE rrInterval(ts,deviceId,rrMs,srcChannel,ord,tsSuspect,seq);
+    CREATE TABLE workout(startTs,endTs,deviceId,durationS,avgHr,maxHr,strain,energyKcal,notes);
+    CREATE TABLE scoreInputProvenance(sourceId,day,key);
+    """)
+    db.execute("INSERT INTO pairedDevice VALUES (?, 'WHOOP', '5.0', ?)", (TOKEN, TOKEN))
+    at = BASE - timedelta(days=days_ago)
+    today = at.date().isoformat()
+    state = dict(
+        logicalDay=today,
+        readingDay=today,
+        connected=True,
+        historyReady=True,
+        historyPendingSync=False,
+        syncChunks=36,
+        strapBatteryPercent=68,
+        strictWhoop5=True,
+        decodedChunks=36,
+        rejectedFrames=0,
+        unarchivedRejections=0,
+        unix=int(at.timestamp()),
+    )
+    data = dict(
+        app=dict(build="451"),
+        schema=1,
+        detailVersion=2,
+        asOfDay=today,
+        dailyReview=[],
+        stressDaily=[],
+        week=dict(daysWithData=5, engineBalance="balanced", adherence="allInside(days: 3)"),
+        trends=[
+            dict(
+                chart="hrv", range=90, shownRange=30, n=29, mean=41, min=36, max=46, verdict="up(amount: 3.2)"
+            ),
+            dict(chart="rest", verdict=TOKEN),
+        ],
+        profile=dict(heightCm=170, privateNotes=TOKEN),
+        napFeedback=[dict(answer="yes"), dict(answer="unsure")],
+        transfer=dict(
+            start=state,
+            end=dict(state, unix=state["unix"] + 3),
+            sourceChanged=interrupted,
+            dayChanged=False,
+            revisionChanged=False,
+        ),
+        stepCalibration=dict(
+            windows=[[state["unix"] - i * 86400, 600, 610 + i] for i in range(9)],
+            enabled=True,
+            phoneStepsAllowed=True,
+            ticksPerStepInUse=1.02,
+        ),
+        batterySamples=[dict(unix=state["unix"] - i * 3600, percent=68 + i) for i in range(15)],
+        workouts=dict(last7Count=2, last7Minutes=60, previous7Count=2, strengthDays=1),
+    )
+    truth = {}
+    for i in range(days_ago, 32):
+        dt = BASE - timedelta(days=i)
+        t, d = int(dt.timestamp()), dt.date().isoformat()
+        rating = [4, 3, 4, 2, 4, 3, 5, 3, 4, 2, 3][i % 11]
+        charge, rest, stress = 20 + rating * 13 + i % 6, 50 + rating * 8, 2.7 - rating * 0.44
+        row = dict(
+            day=d,
+            charge=charge + (3 if i % 4 == 0 else 0),
+            rest=rest,
+            hrvMs=32 + 2 * rating + i % 6,
+            sdnnIndexMs=43 + rating,
+            restingBpm=62 - rating,
+            steps=0 if i == 0 else 3500 + i * 431,
+            sleepMinutes=360 + 20 * rating,
+            lightMinutes=220 + 5 * rating,
+            remMinutes=80 + 10 * rating,
+            deepMinutes=60 + 5 * rating,
+            exerciseCount=int(i % 4 == 0),
+            effort=5 + i % 9,
+            disturbances=2 + i % 2,
+            respirationBpm=15 + i % 4 / 10,
+            skinTemperatureC=33.8 + i % 5 / 10,
+            temperatureChangeC=(i % 4 - 1) / 10,
+            activeKcalEstimate=100 + i * 10,
+            heartOnlySleep=False,
+        )
+        if i == 6:
+            del row["hrvMs"]
+        data["dailyReview"].append(row)
+        data["stressDaily"].append(dict(day=d, value=stress))
+        db.execute("INSERT INTO dailyMetric VALUES (?,?,?,?)", (d, charge + 3, 9, TOKEN))
+        db.execute("INSERT INTO scoreInputProvenance VALUES (?,?,'recovery')", (TOKEN, d))
+        if i == 1:
+            db.execute("INSERT INTO dailyMetric VALUES (?,?,?,?)", (d, 20, 9, TOKEN + "2"))
+        if i % 4 == 0:
+            db.execute(
+                "INSERT INTO workout VALUES (?,?,?,?,?,?,?,?,?)",
+                (t - 45000, t - 43200, TOKEN, 1800, 138, 162, 11, 170, TOKEN),
+            )
+        if i < 5:
+            a, b = t - 26400, t - 1200
+            db.execute(
+                "INSERT INTO sleepSession VALUES (?,?,NULL,?,?,?,0)",
+                (a, b, row.get("hrvMs"), 55, TOKEN + "-noop"),
+            )
+            db.executemany(
+                "INSERT INTO hrSample VALUES (?,?,?)",
+                ((a + s, TOKEN, 55 + s % 5) for s in range(0, b - a, 60) if i != 2 or not 5400 < s < 6900),
+            )
+            db.executemany(
+                "INSERT INTO rrInterval VALUES (?,?,?,?,0,0,0)",
+                ((a + s, TOKEN, 810 + (s * 13) % 71, 5) for s in range(0, 600)),
+            )
+            for chan, suspect, beat in [(7, 0, 800), (6, 0, 800), (5, 1, 700), (5, 0, 2400)]:
+                db.execute("INSERT INTO rrInterval VALUES (?,?,?,?,0,?,0)", (a + 1, TOKEN, beat, chan, suspect))
+        manual, busy, build = i == 1, i == 3, 450 if i == 31 else 451
+        timing = "wrong" if i == 7 else "unsure" if i == 6 else "right"
+        note = dict(
+            capturedAt=t,
+            manual=manual,
+            updating=busy,
+            build=build,
+            shownStart=t - 26400,
+            shownEnd=t - 1200,
+            timing=timing,
+            utcOffsetMinutes=0,
+            other=TOKEN,
+        )
+        if i == 7:
+            note.update(bedEstimate=0, upEstimate=450)
+        if busy:
+            note["captureIssues"] = ["computing", "syncPending"]
+        else:
+            note.update(charge=charge, rest=rest, stress=stress)
+        ratings = [rating, None if i == 5 else rating, rating if i % 5 else 3]
+        truth[i - days_ago] = dict(
+            busy=busy,
+            manual=manual,
+            build=450 if build == 451 else 449,
+            timing=timing,
+            ratings=ratings,
+            scores=[charge, rest, stress],
+        )
+        for n, key in enumerate(QUESTIONS):
+            answer = ratings[n]
+            snap = "NOOP check-in v1 " + json.dumps(note) if n == 0 else None
+            db.execute("INSERT INTO journal VALUES (?,?,?,?, 'noop-journal',1)", (d, key, answer, snap))
+            db.execute("INSERT INTO journal VALUES (?,?,?,?,?,1)", (d, key, 5, TOKEN, TOKEN))
+    data["checkInReview"] = dict(reference["reference"](truth), build=451)
+    if change:
+        change(db, data)
+    db.commit()
+    db.close()
+    database = zip_bytes(
+        {"noop-backup.sqlite": sql.read_bytes(), "settings.json": raw({"profile.heightCm": 170})}
+    )
+    sql.unlink()
+    return {
+        "lab.json": raw(data),
+        "noop-backup.noopbak": database,
+        "meta.json": raw(dict(schema=1, truncated=False)),
+        "report.txt": (TOKEN + "\nsession ended — reason=HISTORY_COMPLETE\n").encode(),
+        "README.md": b"generated",
+    }
+
+
+def pack(root, files, after=None, indexed=True):
+    files = dict(files)
+    if indexed:
+        index = {k: dict(bytes=len(v), sha256=hashlib.sha256(v).hexdigest()) for k, v in files.items()}
+        files["export-index.json"] = raw(dict(schema=1, format="noopU.developer-export", files=index))
+    if after:
+        after(files)
+    path = root / "noop-lab-260131-0800.zip"
+    path.write_bytes(zip_bytes(files))
+    return path
+
+
+def demo(root, previous=None, **options):
+    lab["review"].__globals__["PRIVATE"] = root / "private"
+    with contextlib.redirect_stdout(io.StringIO()):
+        return lab["review"](
+            pack(root, fixture(root, **options)), 32, True, demonstration=True, previous=previous
+        )
+
+
+def paired_demo(root):
+    earlier = demo(root, days_ago=7)
+    return demo(root, previous=earlier.with_suffix(".json"))
+
+
+class FullReport(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        lab["review"].__globals__["PRIVATE"] = self.root / "private"
+
+    def test_whole_file_and_storage(self):
+        page = demo(self.root)
+        machine = page.with_suffix(".json")
+        self.assertEqual(page.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(page.parent.stat().st_mode & 0o777, 0o700)
+        for f in (machine, page):
+            self.assertNotIn(TOKEN, f.read_text())
+        self.assertIn("default-src 'none'", page.read_text())
+        self.assertNotIn("<script", page.read_text())
+        self.assertIn("Generated records only", page.read_text())
+        data = json.loads(machine.read_text())
+        self.assertEqual(data["checks"]["comparison"], "matches")
+        self.assertEqual(data["week"]["total"], 3)
+        self.assertEqual(data["trends"][0]["amount"], 3.2)
+        self.assertEqual(data["stressBands90"]["missing"], 58)
+        self.assertEqual(data["checks"]["ambiguousRaw"], 1)
+        self.assertEqual(data["coverage"]["hrvMs"]["count"], 31)
+        self.assertEqual(data["coverage"]["steps"]["minimum"], 0)
+        self.assertEqual(data["log"]["historyComplete"], 1)
+        self.assertEqual(data["diary"]["flags"], dict(syncPending=1, computing=1))
+        self.assertEqual(data["diary"]["rows"][-8]["bedEstimate"], 0)
+        self.assertEqual(data["diary"]["rows"][-1]["measures"]["charge"]["change"], 3)
+        self.assertEqual(len(data["nights"]), 5)
+        self.assertEqual(data["nights"][0]["beatCount"], 601)
+        self.assertEqual(data["nights"][0]["rejected"], 1)
+        self.assertLess(data["nights"][2]["heartCoverage"], 100)
+        self.assertEqual(len(data["workouts"]), 8)
+        self.assertEqual(len(data["channels"]), 3)
+        self.assertEqual(len(data["battery"]), 15)
+        self.assertGreater(data["diary"]["summary"]["comparedMornings"], 10)
+
+    def test_repaired_alias_and_other_transports_stay_separate(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.executescript("""
+            CREATE TABLE pairedDevice(id, brand, model, status);
+            INSERT INTO pairedDevice VALUES('active','WHOOP','5.0','active');
+            INSERT INTO pairedDevice VALUES('my-whoop','WHOOP','WHOOP','inactive');
+            INSERT INTO pairedDevice VALUES('other','WHOOP','4.0','inactive');
+            CREATE TABLE rrInterval(deviceId,ts,rrMs,srcChannel,tsSuspect,ord,seq);
+            INSERT INTO rrInterval VALUES('my-whoop',60,650,NULL,0,0,0);
+            INSERT INTO rrInterval VALUES('other',55,700,8,0,0,0);
+            INSERT INTO rrInterval VALUES('other',60,710,9,0,0,0);
+            INSERT INTO rrInterval VALUES('other',61,720,NULL,0,0,0);
+            INSERT INTO rrInterval VALUES('other',3655,950,9,0,0,0);
+            INSERT INTO rrInterval VALUES('other',3656,980,10,0,0,0);
+            INSERT INTO rrInterval VALUES('ring',60,720,2,0,0,0);
+            INSERT INTO rrInterval VALUES('ring',62,930,1,0,0,0);
+            INSERT INTO rrInterval VALUES('ring',64,940,4,0,0,0);
+        """)
+        read = lab["night_intervals"]
+        self.assertEqual(read(db, "my-whoop", 60, 120), [])
+        self.assertEqual(read(db, "other", 60, 4000), [950])
+        self.assertEqual(read(db, "ring", 60, 120), [940])
+
+    def test_repeated_reports_never_count_backfills_or_revisions_as_new_mornings(self):
+        now = json.loads(demo(self.root).with_suffix(".json").read_text())
+        compare = full["compare_exports"]
+        duplicate = compare(now, now)
+        self.assertEqual(duplicate["freshMornings"], 0)
+        older = json.loads(json.dumps(now))
+        older["through"] = older["throughCheckIn"] = "2026-01-24"
+        older["diary"]["rows"] = older["diary"]["rows"][:-7]
+        older["daily"] = {d: r for d, r in older["daily"].items() if d <= "2026-01-24"}
+        older["daily"]["2026-01-20"]["steps"] = 111
+        older["daily"].pop("2026-01-19")
+        older["diary"]["rows"].pop(-2)
+        older["diary"]["rows"][5]["measures"]["charge"]["rating"] = 0
+        changed = compare(older, now)
+        self.assertEqual(changed["freshMornings"], 7)
+        self.assertEqual(changed["completedDays"], 6)
+        self.assertEqual(changed["correctedMornings"], 1)
+        self.assertEqual(changed["lateMornings"], 1)
+        self.assertEqual(changed["revisedReadings"]["steps"]["changed"], 1)
+        self.assertEqual(changed["revisedReadings"]["steps"]["added"], 1)
+        self.assertEqual(changed["byBuild"]["451"]["charge"]["tested"], 5)
+        self.assertEqual(changed["byBuild"]["451"]["rest"]["tested"], 4)
+        with self.assertRaises(ValueError):
+            compare(now, older)
+        with self.assertRaises(ValueError):
+            compare(dict(older, demonstration=False), now)
+        unverified = dict(now, checks=dict(now["checks"], comparison="different"))
+        self.assertEqual(compare(older, unverified)["byBuild"], {})
+        for row in older["diary"]["rows"]:
+            row["capturedAt"] += 1
+        with self.assertRaises(ValueError):
+            compare(older, now)
+
+    def test_context_change_withholds_differences_and_retains_history(self):
+        data = json.loads(demo(self.root, interrupted=True).with_suffix(".json").read_text())
+        self.assertFalse(data["checks"]["changesAvailable"])
+        self.assertNotIn("change", data["diary"]["rows"][-1]["measures"]["charge"])
+        self.assertIn("saved", data["diary"]["rows"][-1]["measures"]["charge"])
+
+    def test_future_and_duplicate_are_withheld(self):
+        def change(db, data):
+            db.execute(
+                "INSERT INTO journal SELECT * FROM journal WHERE deviceId='noop-journal' AND day='2026-01-31' LIMIT 1"
+            )
+            data["dailyReview"] += [
+                dict(day="2026-01-30", steps=1),
+                dict(day="2026-02-29", steps=1),
+                dict(day="2026-02-01", steps=2),
+            ]
+
+        r = json.loads(demo(self.root, change=change).with_suffix(".json").read_text())
+        self.assertEqual(r["checks"]["comparison"], "different")
+        self.assertEqual(r["checks"]["withheldDates"], 2)
+        self.assertNotIn("steps", r["daily"]["2026-01-30"])
+        self.assertEqual(r["diary"]["rows"][-1]["status"], "incomplete")
+        self.assertEqual(r["diary"]["rows"][-1]["measures"], {})
+
+    def test_two_exports_make_one_fresh_week(self):
+        page = paired_demo(self.root)
+        self.assertIn("Since last review", page.read_text())
+        period = json.loads(page.with_suffix(".json").read_bytes())["followUp"]
+        self.assertTrue(period["verifiedTotals"])
+        self.assertEqual(period["freshMornings"], 7)
+        self.assertEqual(period["correctedMornings"], 0)
+        self.assertEqual(period["byBuild"]["451"]["stress"]["tested"], 5)
+
+    def test_broken_ambiguous_unindexed_and_unsafe_members(self):
+        parts = fixture(self.root)
+        for change in (
+            lambda d: d.pop("meta.json"),
+            lambda d: d.pop("export-index.json"),
+            lambda d: d.update({"../oops": b"escaped"}),
+            lambda d: d.update({"LAB.JSON": b"alias"}),
+            lambda d: d.update({"report.txt": b"x" * len(d["report.txt"])}),
+        ):
+            p = pack(self.root, parts, change)
+            with self.assertRaises(SystemExit):
+                lab["unpack"](p)
+            self.assertTrue(p.is_file())
+            self.assertFalse(list((self.root / "private").iterdir()))
+        self.assertFalse((self.root / "oops").exists())
+
+    def test_failing_reader_leaves_only_the_original(self):
+        for entries in (
+            {"noop-backup.sqlite": b"broken database"},
+            {"noop-backup.sqlite": b"broken database", "noop-backup.sqlite-journal": b"pending"},
+        ):
+            parts = fixture(self.root)
+            parts["noop-backup.noopbak"] = zip_bytes(entries)
+            original = pack(self.root, parts)
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaises((sqlite3.Error, SystemExit)):
+                lab["review"](original, 32, True, demonstration=True)
+            self.assertTrue(original.is_file())
+            self.assertEqual(list((self.root / "private").iterdir()), [])
+
+    def test_legacy_and_latest_handoff(self):
+        parts = fixture(self.root)
+        parts["lab.json"] = b'{"schema":1}'
+        p = pack(self.root, parts, indexed=False)
+        self.assertTrue((lab["unpack"](p) / "backup/noop-backup.sqlite").is_file())
+        (self.root / "noop-lab-260131-0800 2.zip").symlink_to(p)
+        self.assertEqual(lab["latest_export"]((self.root,)), p)
+        p2 = self.root / "noop-lab-260131-0801.zip"
+        shutil.copy2(p, p2)
+        with self.assertRaises(SystemExit):
+            lab["latest_export"]((self.root,))
+
+    def test_comparison_replayed_against_independent_calendar_lookup(self):
+        for seed in range(128):
+            history = reference["samples"](seed)
+            records, answers = {}, {q: {} for q in QUESTIONS}
+            for row in history.values():
+                d, t = row["day"], row["now"]
+                records[d] = dict(
+                    build=row["build"],
+                    manual=row["manual"],
+                    updating=row["busy"],
+                    capturedAt=t,
+                    timing=row["timing"],
+                    shownStart=t - 7200,
+                    shownEnd=t - 900,
+                    **dict(zip(("charge", "rest", "stress"), row["scores"])),
+                )
+                for k, rating in zip(QUESTIONS, row["ratings"]):
+                    answers[k][d] = rating or None
+            result = full["compare_mornings"](
+                set(records),
+                set(),
+                records,
+                answers,
+                QUESTIONS,
+                {},
+                reference["TODAY"].date(),
+                450,
+                False,
+                lab["spearman"],
+            )
+            self.assertEqual(result["summary"], reference["reference"](history), seed)
+            for row in result["rows"]:
+                for item in row["measures"].values():
+                    self.assertTrue(all(d < row["day"] for d in item.get("neighborDays", [])))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--preview":
+        with tempfile.TemporaryDirectory() as tmp:
+            p = paired_demo(Path(tmp))
+            dest = Path(sys.argv[2])
+            dest.mkdir(mode=0o700, parents=True)
+            for file in p.parent.iterdir():
+                shutil.copyfile(file, dest / file.name)
+                (dest / file.name).chmod(0o600)
+    else:
+        unittest.main()

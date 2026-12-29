@@ -2,7 +2,7 @@
 
 # noopU handbook
 
-[Project](https://github.com/UtkuDenizAltiok/noopU) · [Downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Reading guide](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/READINGS.md)
+[Project](https://github.com/UtkuDenizAltiok/noopU) · [Website](https://utkudenizaltiok.github.io/noopU/) · [Example report](https://utkudenizaltiok.github.io/noopU/report/) · [Downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Reading guide](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/READINGS.md)
 
 This public branch records how to maintain noopU, the independent continuation of
 NOOP 13. Start with [AGENTS.md](AGENTS.md) and [State](STATE.md). Historical entries
@@ -26,12 +26,16 @@ keep the names and build numbers they used at the time.
 | Workout timing, gaps in HRV, widget dates and first launch | [Overnight and exercise review](audits/overnight-evidence-2026-12-27.md) |
 | Readiness by date, Simple Today, Loop0 and sync warnings | [Calendar and guidance review](audits/dated-readiness-2026-12-27.md) |
 | noopU name, measurement checks, same-night readings and timing results | [Measurement review](audits/measurement-review-2026-12-28.md) |
+| Release delays, backup safety, contrast and detailed feedback | [Full review](audits/full-review-2026-12-29.md) |
 | Private check-in summary, held-out mornings and HRV runtime | [Morning review](audits/personal-review-2026-12-28.md) |
 | LOOPØ 0.12.1, short HRV checks and complete sleep intervals | [Beat timing study](audits/beat-timing-2026-12-28.md) |
 | Audits with runnable evidence (public and synthetic data) | [`audits/`](audits/) |
 | Commands and helpers | [`tools/`](tools/) (`tools/retired/`: kept, no longer used) |
 
 ## Artwork and release examples
+
+The [GitHub Pages site](https://utkudenizaltiok.github.io/noopU/) publishes the
+downloads, a generated report and an audit. See the [site procedure](tools/public-site/README.md).
 
 The app’s [icon renderer](https://github.com/UtkuDenizAltiok/noopU/blob/main/Tools/render-brand.swift)
 defines the mint and navy icons. The [preview layout](https://github.com/UtkuDenizAltiok/noopU/blob/main/marketing/preview.html)

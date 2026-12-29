@@ -35,6 +35,14 @@ app targets. For another worktree: `NOOP_REPO=<path> bash dist/tools/verify.sh`.
 
 - **Commit before `verify.sh`, and run one at a time** (it tests a clean checkout of HEAD; two runs share the build
   cache and the macOS test host). A failing step does not stop the run. Check the result of every step.
+- **Finish the local checks before publishing.** For changes to either Apple check-in
+  screen, run `bash dist/tools/measurement-review/run.sh` and
+  `bash dist/tools/measurement-review/mac-diary.sh`. Verify both routes before the
+  first release. For the 451 fixture, run `bash dist/tools/demo-upgrade.sh --review`
+  after the simulator build. Compare the old and new row digests. Confirm that the
+  simulator ZIP parses, the inventory matches, and the diary totals agree. The local
+  preview route is injected into an unshipped copy. For future versions update the
+  source revision and version expectations together.
 - **Tests need no permission clicks.** Use the generated Strand test action and the same
   `BUNDLE_ID_PREFIX=com.noopapp.unittests` override as `verify.sh` for focused local Mac runs.
   The test action selects an empty scene before app startup. Inject synthetic location clients,
@@ -129,11 +137,19 @@ with the existing signing account and keep the app installed.
    A file replacement is a separate operation for each download. Preserve a verified copy of the
    previous set through the final public check. A failed upload needs inspection of all five files.
    A change of filenames needs a deliberate release migration. Artifacts expire after one day.
-   A queued Mac job may be cancelled before it ever gets a runner. Check the job annotations and
-   whether any steps ran. For a confirmed capacity failure, wait for the other jobs to finish and
-   [retry the affected jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
-   with `gh run rerun <run-id> --failed --repo UtkuDenizAltiok/noopU`. Recheck every dependency and
-   the final set of artifacts. Reconcile any partial uploads before retrying a publication failure.
+   Check one revision quietly with `python3.12 -I dist/tools/check-runs.py HEAD --expect "Testing build (fork)" --wait 45`.
+   Add `--attempts` to inspect earlier failures. The tool only reads GitHub. It reports
+   state transitions and returns a failure when a required workflow is absent, pending
+   at the time limit, cancelled or failed. A read failure never authorizes a retry.
+   Swift Packages CI now runs all eight packages and three tools on one Mac. Verify a
+   complete list via `bash Tools/check-swift-packages.sh` when the workflow changes.
+   If a Mac job never starts, check its empty step list, absent runner and the explicit
+   GitHub annotation. Wait for other jobs to finish. Avoid repeated dispatches and
+   blind retries. For confirmed capacity failure retry only failed jobs at most once
+   in that incident, with `gh run rerun <run-id> --failed --repo UtkuDenizAltiok/noopU`.
+   If capacity is still unavailable, check the [fallback](#when-github-actions-cannot-start).
+   For an actual test or build failure, diagnose the first failing step and reproduce it locally.
+   Reconcile partial uploads before taking any action on publication failures.
 4. `bash dist/tools/release-check.sh <main sha> "<a new English string>"`: the release targets that commit, five
    files, the `.ipa` downloads (HTTP 200), and the string's German translation is inside it.
    Also run the five-file check below. Check the AltStore entry against the final uploaded IPA with

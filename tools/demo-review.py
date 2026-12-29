@@ -1,5 +1,10 @@
 """Helpers used only by demo-upgrade.sh --review. Only the newly created simulator and cache copy."""
+
+import contextlib
 import datetime as dt
+import io
+import runpy
+import zipfile
 import json
 from pathlib import Path
 import sqlite3
@@ -13,18 +18,50 @@ BUNDLE = "com.noopapp.noop"
 def route(path):
     path = Path(path).resolve()
     rel = path.relative_to(CACHE).parts
-    if len(rel) != 3 or not (rel[0].startswith("demo-upgrade.") and rel[1].startswith("temporary.") and rel[2] == "old"):
+    if len(rel) != 3 or not (
+        rel[0].startswith("demo-upgrade.") and rel[1].startswith("temporary.") and rel[2] == "old"
+    ):
         raise SystemExit("Expected the throwaway upgrade folder")
     host = path / "StrandiOS/App/StrandiOSApp.swift"
     text = host.read_text()
     anchor = '        case "today":    return AnyView(TodayView())'
     if text.count(anchor) != 1:
         raise SystemExit("Check the demo route")
-    host.write_text(text.replace(anchor, '''        case "review":
+    host.write_text(
+        text.replace(
+            anchor,
+            """        case "review":
             return AnyView(ScrollView {
                 DeveloperExportCard().padding()
-            }.defaultScrollAnchor(.bottom))
-''' + anchor))
+            }.defaultScrollAnchor(args.contains("--bottom") ? .bottom : .top))
+"""
+            + anchor,
+        )
+    )
+
+    card = path / "Strand/Screens/CheckInViews.swift"
+    text = card.read_text()
+    needle = "        .task(id: reviewRevision) {"
+    assert text.count(needle) == 1
+    card.write_text(
+        text.replace(
+            needle,
+            """        .task {
+            guard CommandLine.arguments.contains("--sample-archive") else { return }
+            try? await Task.sleep(nanoseconds: 7_000_000_000)
+            let destination = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let status = await DeveloperExport.make(model: model, live: live)
+            switch status {
+            case .ready(let file):
+                try? FileManager.default.moveItem(at: file, to: destination.appendingPathComponent("fixture.zip"))
+            case .failed(let error):
+                try? error.write(to: destination.appendingPathComponent("error.txt"), atomically: true, encoding: .utf8)
+            }
+        }
+"""
+            + needle,
+        )
+    )
 
 
 def seed(sim, version):
@@ -32,8 +69,11 @@ def seed(sim, version):
     matching = [d for group in devices["devices"].values() for d in group if d["udid"] == sim]
     if len(matching) != 1 or not matching[0]["name"].startswith("noopU upgrade demo-upgrade."):
         raise SystemExit("Use only a new upgrade simulator")
-    root = Path(subprocess.check_output(["xcrun", "simctl", "get_app_container", sim, BUNDLE, "data"],
-                                         text=True).strip()).resolve()
+    root = Path(
+        subprocess.check_output(
+            ["xcrun", "simctl", "get_app_container", sim, BUNDLE, "data"], text=True
+        ).strip()
+    ).resolve()
     if f"/{sim}/data/Containers/Data/Application/" not in str(root):
         raise SystemExit("Unexpected simulator path")
     path = (root / "Library/Application Support/OpenWhoop/whoop.sqlite").resolve(strict=True)
@@ -41,27 +81,83 @@ def seed(sim, version):
     with sqlite3.connect(path.as_uri() + "?mode=rw", uri=True) as db:
         if db.execute("SELECT COUNT(*) FROM dailyMetric").fetchone()[0] < 120:
             raise SystemExit("Seed the throwaway simulator first")
-        for age in ([35] if version == "legacy" else range(1, 22)):
+        for age in [35] if version == "legacy" else range(1, 22):
             date = dt.date.today() - dt.timedelta(days=age)
             day = date.isoformat()
             ts = int(dt.datetime.combine(date, dt.time(hour=8, tzinfo=dt.timezone.utc)).timestamp())
             rating = 1 + age % 5
-            note = dict(capturedAt=ts, manual=age == 2, updating=age == 3, charge=rating * 20,
-                        rest=100 - rating * 10, stress=(5 - rating) * 0.6,
-                        shownStart=ts - 29000, shownEnd=ts - 600, timing="right")
+            note = dict(
+                capturedAt=ts,
+                manual=age == 2,
+                updating=age == 3,
+                charge=rating * 20,
+                rest=100 - rating * 10,
+                stress=(5 - rating) * 0.6,
+                shownStart=ts - 29000,
+                shownEnd=ts - 600,
+                timing="right",
+            )
             if version == "current":
+                note.update(build=451, utcOffsetMinutes=0)
+                if age == 3:
+                    note.update(captureIssues=["syncPending", "computing"])
+                    for key in ("charge", "rest", "stress"):
+                        del note[key]
+            else:
                 note.update(build=450)
             for i, question in enumerate(["rested", "slept well", "relaxed"]):
                 context = None if i else "NOOP check-in v1 " + json.dumps(note)
-                db.execute("INSERT INTO journal (deviceId,day,question,answeredYes,notes,numericValue)"
-                           " VALUES ('noop-journal',?,?,1,?,?)",
-                           (day, f"Check-in: {question} (1-5)", context, rating))
+                db.execute(
+                    "INSERT INTO journal (deviceId,day,question,answeredYes,notes,numericValue)"
+                    " VALUES ('noop-journal',?,?,1,?,?)",
+                    (day, f"Check-in: {question} (1-5)", context, rating),
+                )
         print("Inserted demo check-ins", version)
     db.close()
 
 
+def verify(folder):
+    """Compare the actual simulator export with both the app and the generated store."""
+    root = Path(folder).resolve(strict=True)
+    if root.parent != CACHE or not root.name.startswith("demo-upgrade."):
+        raise SystemExit("Expected the disposable upgrade output")
+    archive = root / "fixture.zip"
+    with zipfile.ZipFile(archive) as z:
+        snapshot = json.loads(z.read("lab.json"))
+        if (
+            snapshot["app"]["build"] != "451"
+            or snapshot["detailVersion"] != 2
+            or snapshot["checkInReadFailed"]
+            or snapshot["nonFiniteValuesOmitted"] != 0
+            or len(snapshot["dailyReview"]) < 119
+        ):
+            raise SystemExit("Review the simulated report contents")
+    lab = runpy.run_path(str(Path(__file__).with_name("lab.py")))
+    lab["review"].__globals__["PRIVATE"] = root / "generated"
+    with contextlib.redirect_stdout(io.StringIO()):
+        page = lab["review"](archive, 90, True, demonstration=True)
+    report = json.loads(page.with_suffix(".json").read_bytes())
+    summary = report["diary"]["summary"]
+    if not (
+        report["checks"]["indexVerified"]
+        and report["checks"]["comparison"] == "matches"
+        and report["checks"]["database"] == "quick_check passed"
+        and report["diary"]["flags"].get("syncPending") == 1
+        and report["tables"]["journal"] == 186
+        and summary["answered"] == 22
+        and summary["otherBuild"] == 1
+        and summary["pairedMornings"] == 19
+        and summary["comparedMornings"] == 12
+        and page.is_file()
+    ):
+        raise SystemExit("Simulator export and private reader disagree")
+    print("Simulator report, file hashes, journal and independent comparison passed")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "route":
+    if sys.argv[1] == "verify":
+        verify(sys.argv[2])
+    elif sys.argv[1] == "route":
         route(sys.argv[2])
     elif sys.argv[1] == "seed" and sys.argv[3] in ("legacy", "current"):
         seed(sys.argv[2], sys.argv[3])

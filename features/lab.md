@@ -2,9 +2,9 @@
 
 ## The loop
 
-**Use the smallest file that answers the question.** A morning review is optional. The
-app calculates it on the device. It schedules no transfer. The agent works on a request,
-and the wearer never needs a terminal or a second device for comparison.
+**Use the full private report for a requested in-depth review.** The wearer chooses
+when and what to share. The app can collect answers locally. It never schedules
+an upload. Leave the smaller summary available for anyone who prefers just totals.
 
 1. **Check the first transfer.** On WHOOP 5.0, record whether a new interval appears in
    saved history after a sync. A live pulse alone cannot establish that sleep, motion
@@ -16,23 +16,79 @@ and the wearer never needs a terminal or a second device for comparison.
    answer, a skipped day or a delay is fine. If a sync changes the readings, **Not now**
    makes another attempt possible in an hour. A manual answer replaces the journal
    entry for that day and stays out of the comparison.
-3. **Review locally.** On iPhone 450 and Mac 207, the Test Centre shows paired and
-   compared mornings. Seven usable earlier mornings within 28 days allow the first
-   comparison on the next usable day. Each score has its own history. There is no
-   scheduled deadline and a small sample can be misleading.
-4. **Share a summary only when wanted.** In Morning check-in tap **Share check-in
-   summary** and AirDrop `noopU-check-in-summary.json` to the Mac. It contains method
-   settings, build, counts and total errors. Keep it private. Even a single sleep-time
-   response can sometimes be inferred from small totals. On a confirmed handoff the
-   agent runs `python3.12 -I dist/tools/review.py --latest` from `app/` or supplies the
-   exact path. Check that the selected file is the one offered. The reader accepts
-   only known fields, rejects inconsistent counts and never sends or saves results.
-   The latest report replaces earlier overlapping reports. Never add their totals.
-5. **Use a full file only for a specific need.** A summary cannot establish what
-   happened to missing intervals or reconstruct a pairing, a workout or a sleep edit.
-   When a full report is volunteered, use **Make the developer file** under **Developer
-   export** for the separate ZIP. It contains the backup and logs. See the [full-file
-   checklist](#what-the-architect-does-with-a-file-the-checklist) below.
+3. **Review locally.** The Test Centre shows how many mornings had both a rating
+   and an available score, and how many could be tested. Seven usable earlier
+   mornings within 28 calendar days allow the first comparison on the next
+   usable day. Each score has its own history. There is no scheduled deadline.
+4. **For a full review**, wait for the current sync to finish when practical, then
+   tap **Create full report** at the top of that screen. Share the unencrypted
+   ZIP directly to the Mac by AirDrop. Keep it private. The ZIP includes a backup,
+   settings, journal, diagnostics and any available records. Never post it in a
+   public issue. No additional backup or log is needed.
+5. **If only totals are wanted**, the separate **Share check-in summary** action
+   creates `noopU-check-in-summary.json`. It contains counts, method settings and
+   error totals. Small counts may reveal an answer. After a confirmed transfer
+   run `python3.12 -I dist/tools/review.py --latest`. Never add totals from
+   overlapping reports.
+
+### Full private review on the Mac
+
+After the wearer confirms the transfer, verify the intended file by its name and
+time. From `app/` use the explicit path or run the following command for the
+newest developer ZIP in the private inbox or Downloads.
+
+```sh
+python3.12 -I dist/tools/lab.py --latest --details
+```
+
+The tool creates a fresh directory under `dist/private/lab/`. Open
+`private-review/review.html` offline. Read `review.json` alongside the original
+`lab.json` when diagnosing a specific case. Neither output belongs in either
+checkout. Never attach a personal report to a public conversation. The report
+uses 90 calendar days for the coverage table. `--days 365` widens that table.
+All available resolved days, native morning entries, qualifying sleep sessions,
+workouts and raw source counts remain available. Diary totals always use the
+app's 90-day window with up to 28 earlier days for comparison.
+
+1. Check file hashes, database consistency, log truncation and the independent
+   diary comparison. A checksum can detect accidental damage. It does not
+   authenticate the sender. Older ZIPs lack these hashes. If the diary totals
+   differ, inspect the capture time, source, status and completeness before
+   interpreting results. Keep the original file intact.
+2. Review the paired and excluded mornings by build. The local-day cutoff for
+   the questionnaire and the latest day with readings can differ. Inspect gaps,
+   delays, rejections and source changes before considering a formula change.
+   Review stored values separately from displayed readings. Stress at export
+   uses the current baseline. The tool withholds comparisons with later scores
+   if the source, day or revision changes during the export or a refresh is active.
+   A switch between check-in and export can still confound comparisons.
+3. Check [the full checklist](#what-the-architect-does-with-a-file-the-checklist),
+   then choose one issue to reproduce. Save a private note with the app build,
+   last studied date, input source, excluded observations, one proposed change,
+   comparison method, independent future period and reasons to reject it.
+   Use the same inputs for both candidates. If there are no independent later
+   observations yet, leave the result open.
+4. On the next requested review, identify new dates and corrections separately.
+   Never use earlier observations as independent proof. Validate on generated
+   controls, a public reference where available, and later held-out observations.
+   Report both missed readings and error. Prefer the unchanged rule when proof is
+   weak. Record the result privately, including any failed idea. Retain only
+   invented examples and public evidence in source control.
+
+For follow-up reviews, add `--previous /path/to/earlier/private-review/review.json`
+to the full reader command. Confirm the same wearer and the correct order first.
+Shared capture times provide a continuity check, never proof of identity. The tool
+rejects mismatched demonstration files and histories with no overlapping capture.
+It uses the later of the two earlier cutoff dates, keeps corrections and late
+entries separate, and excludes the unfinished day from new full-day coverage.
+It reports new eligible comparisons only when file checks and both sets of
+app totals agree. The method still needs an independent evaluation plan.
+Historical edits can change the previous 28 days of evidence.
+
+A generated example is available without a strap. Use
+`python3.12 -I dist/tools/test_full_review.py --preview /path/to/a/new/folder`.
+The HTML and JSON are marked as samples. Run `python3.12 -I dist/tools/test_full_review.py`
+for the archive, source selection, comparison and privacy tests.
 
 ## How to act on a summary
 
@@ -72,16 +128,18 @@ covers the earlier changes.
 | Entry | What | Why the developer needs it |
 |---|---|---|
 | `README.md` | What each entry is, the check-in questions, how to read it | A new agent can start from the file alone |
+| `export-index.json` | File names, byte lengths and SHA-256 digests for all other entries | Check for missing or changed bytes before use |
+| `lab.json` (detail version 2) | Capture state at both ends, battery samples, resolved daily values, local dates, compact comparison and omissions | Distinguish missing history from a delayed sync or a changed reading |
 | `lab.json` (schema 1) | App and device facts, the settings the algorithms read (age, sex, height, weight, HRmax), the strap model, check-in counts, **retrospective Stress** using the baseline at export, optional nap feedback from 441, **what Simple Trends says** for every range and chart, **the week**: the engine's sentences and balance beside Simple mode's lines, chips and adherence, the Workouts "Last 7 days" figures | What the app concluded at export time, which the backup alone cannot say without running the app |
 | `noop-backup.noopbak` | The verified backup: `noop-backup.sqlite` (raw streams, day rows, sleep sessions with corrections beside detected times, workouts, journal) and `settings.json` | Replay: every algorithm can be re-run offline on the real data |
-| `report.txt`, `meta.json`, raw capture, last crash | The Test Centre bundle, scrubbed of identifiers, capped at 20 MB | What the strap and the app did: syncs, drops, clock drift, decoding |
+| `report.txt`, `meta.json`, raw capture, last crash | The Test Centre diagnostics, with best-effort redaction and a 20 MB limit on this part only | What the strap and the app did: syncs, drops, clock drift, decoding |
 
 ## What a report can establish
 
 The fuller ZIP includes the same compact review as `checkInReview` in `lab.json` when
 available. Use the morning snapshot for comparisons and treat the current baseline
 as a retrospective calculation. `lab.py` extracts to a fresh, private directory each
-time. `--details` includes extra sensitive context. Keep all output private. The
+time. `--details` writes a sensitive HTML and JSON pair privately. Keep all output private. The
 interval check uses the app's timed pairing rules on the entire session. The nightly
 score can use other periods. Use the night lab for a like-for-like comparison.
 
@@ -110,7 +168,7 @@ The Test Centre switch defaults to off. Automatic check-ins run in the foregroun
 
 1. When the owner confirms the AirDrop, locate the new `noop-lab-*.zip` in Downloads or the private inbox.
    Exclude simulator demos. Copy it if needed into `dist/private/inbox/`
-   (`~/Developer/noop/noop-private-utku/inbox/`), run `lab.py` and read the whole output.
+   (`~/Developer/noop/noop-private-utku/inbox/`). Run `lab.py --details` and review the complete output.
 2. Data health: rows per table, days covered, raw streams present (`hrSample`, `rrInterval`, `spo2Sample`,
    `respSample`, `skinTempSample`, `rawBatch`), the strap log's drops and syncs. Anything missing on a WHOOP 5.0
    is a bug candidate (upstream says 5.0's deeper metrics "are still being figured out").
@@ -142,6 +200,10 @@ No new fields, uploads or check-in questions are needed.
   `rrInterval`, `spo2Sample`, `respSample`, `skinTempSample`): check it on the first real file.
 
 ## Record of engineering decisions
+
+- 29 Dec 2026. Full review is the default for in-depth feedback. Keep the optional
+  totals-only file and manual handoff. Apple builds 451 and 208 add the detailed
+  export and protect the database during backup. Retain health and radio rules.
 
 - 14 Dec 2026. Completed the planned review privately. The previous file cannot reconstruct save-time scores. Build 441 records them where available. See the [independent tests](../audits/whoop5-2026-12-14/feedback.md). No new review date is scheduled.
 
