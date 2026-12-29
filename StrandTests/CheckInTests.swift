@@ -200,7 +200,9 @@ final class CheckInTests: XCTestCase {
         let text = DeveloperExport.readme(now: Date(timeIntervalSince1970: 1_800_000_000), appVersion: "12.1.0",
                                           checkIns: 12)
         for part in ["lab.json", "device.json", "MetricKit", "Private AI review", "noop-backup.noopbak", "report.txt", "meta.json", "dist/tools/lab.py",
-                     "Morning check-ins answered so far: 12.", CheckIn.sleepTimesQuestion] {
+                     "Morning check-ins answered so far: 12.", CheckIn.sleepTimesQuestion,
+                     "review-map.json", "milliseconds", "https://github.com/UtkuDenizAltiok/noopU",
+                     "simulator", "settings.json", "coachMessage"] {
             XCTAssertTrue(text.contains(part), part)
         }
         XCTAssertEqual(LabSnapshot.schema, 1)

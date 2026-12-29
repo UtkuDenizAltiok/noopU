@@ -169,7 +169,11 @@ enum TestBundleAssembler {
     /// App Store / TestFlight iOS install reads "App Store"; macOS and Android are fixed per flavour. We
     /// never fabricate: the iOS read derives from IOSDiagnostics.isSideloaded.
     private static func buildProvenance() -> TestBundleMeta.Build {
-        #if os(iOS)
+        #if targetEnvironment(simulator)
+        return TestBundleMeta.Build(channel: "Simulator", signed: false)
+        #elseif DEBUG
+        return TestBundleMeta.Build(channel: "Development", signed: false)
+        #elseif os(iOS)
         let sideloaded = IOSDiagnostics.capture().isSideloaded ?? true
         return TestBundleMeta.Build(channel: sideloaded ? "sideload" : "App Store", signed: !sideloaded)
         #elseif os(macOS)
@@ -178,6 +182,13 @@ enum TestBundleAssembler {
         #else
         return TestBundleMeta.Build(channel: "GitHub", signed: false)
         #endif
+    }
+
+    /// Only the current connection is known. Past readings can have independent origins.
+    static func captureSource(connected: Bool, simulator: Bool, demo: Bool) -> [String] {
+        if demo { return ["Demo session"] }
+        if simulator { return ["Simulator"] }
+        return connected ? ["Live Bluetooth"] : []
     }
 
     /// Gather the report files for `profile`, redact EVERY file, cap the bundle, then build and append
@@ -314,7 +325,8 @@ enum TestBundleAssembler {
             platform: platform,
             osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
             strapModel: strapModel,
-            source: ["Live Bluetooth"],
+            source: captureSource(connected: live.connected, simulator: DeveloperReviewMap.simulator,
+                                  demo: DeveloperReviewMap.demoRequested),
             testProfile: profile.id,
             profileStartedAt: started,
             questionnaire: TestCentre.answers(profile),

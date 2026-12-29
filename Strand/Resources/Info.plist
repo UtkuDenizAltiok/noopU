@@ -28,7 +28,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>210</string>
+	<string>211</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.healthcare-fitness</string>
 	<key>LSMinimumSystemVersion</key>
@@ -42,6 +42,8 @@
 	<string>noopU connects directly to your WHOOP strap over Bluetooth to read heart rate, R-R intervals, battery, and sensor data locally on your Mac. Nothing leaves your device.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>noopU records your route during an outdoor workout to show distance, pace, and a map. The route stays on your device. Nothing leaves it.</string>
+	<key>NoopSourceRevision</key>
+	<string>$(NOOP_SOURCE_REVISION)</string>
 	<key>OURA_CLIENT_ID</key>
 	<string>$(OURA_CLIENT_ID)</string>
 	<key>OURA_CLIENT_SECRET</key>

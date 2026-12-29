@@ -26,7 +26,30 @@ final class DeveloperEvidenceTests: XCTestCase {
         return data
     }
 
-    private func createBackup() throws -> URL {
+    @MainActor
+    func testDisconnectedCaptureDoesNotClaimLiveData() throws {
+        let live = LiveState()
+        for connected in [false, true] {
+            live.connected = connected
+            let entries = TestBundleAssembler.assemble(profile: .master, live: live)
+            let raw = try XCTUnwrap(entries.first { $0.name == "meta.json" })
+            let meta = try XCTUnwrap(JSONSerialization.jsonObject(with: raw.data) as? [String: Any])
+            let sources = try XCTUnwrap(meta["source"] as? [String])
+            XCTAssertEqual(sources.contains("Live Bluetooth"), connected)
+        }
+    }
+
+    func testSourceContextAndRevisionAreExplicit() {
+        XCTAssertEqual(TestBundleAssembler.captureSource(connected: true, simulator: true, demo: true), ["Demo session"])
+        XCTAssertEqual(TestBundleAssembler.captureSource(connected: false, simulator: true, demo: false), ["Simulator"])
+        let sha = String(repeating: "ab012", count: 8)
+        XCTAssertEqual(DeveloperReviewMap.revision(sha), sha)
+        for invalid in [nil, "", "0123", sha + "c", String(repeating: "z", count: 40)] {
+            XCTAssertNil(DeveloperReviewMap.revision(invalid))
+        }
+    }
+
+    private func createBackup(inspect: ((URL, Bool) throws -> Void)? = nil) throws -> URL {
         let db = dir.appendingPathComponent("source.sqlite")
         let output = dir.appendingPathComponent(DeveloperArchive.backupName)
         var handle: OpaquePointer?
@@ -44,7 +67,7 @@ final class DeveloperEvidenceTests: XCTestCase {
         INSERT INTO device VALUES ('uncommitted');
         """
         XCTAssertEqual(sqlite3_exec(handle, sql, nil, nil, nil), SQLITE_OK)
-        try DataBackup.writeVerifiedBackupZip(dbURL: db, to: output, settingsJSON: nil)
+        try DataBackup.writeVerifiedBackupZip(dbURL: db, to: output, settingsJSON: nil, inspectSnapshot: inspect)
         return output
     }
 
@@ -80,12 +103,24 @@ final class DeveloperEvidenceTests: XCTestCase {
     }
 
     func testReportRejectsMissingInvalidAndAmbiguousFilesAndIndexesEveryMember() throws {
-        let backup = try createBackup()
+        var map = Data()
+        let backup = try createBackup { url, settings in
+            map = try DeveloperReviewMap.snapshot(url, hasSettings: settings)
+        }
+        let inventory = try XCTUnwrap(JSONSerialization.jsonObject(with: map) as? [String: Any])
+        let tables = try XCTUnwrap(inventory["tables"] as? [String: [String: Any]])
+        XCTAssertEqual(tables["device"]?["rows"] as? Int, 2)
+        XCTAssertEqual(tables["device"]?["columns"] as? [String], ["id"])
+        XCTAssertEqual(inventory["settingsIncluded"] as? Bool, false)
+        XCTAssertFalse(String(decoding: map, as: UTF8.self).contains("committed"))
         let zip = dir.appendingPathComponent("private.zip")
-        let entries = ["README.md", "report.txt", "meta.json", "device.json", "lab.json"].map {
+        let entries = [FileExport.BundleEntry(name: DeveloperReviewMap.filename, data: map)] +
+            ["README.md", "report.txt", "meta.json", "device.json", "lab.json"].map {
             FileExport.BundleEntry(name: $0, data: Data(#"{"schema":1}"#.utf8))
         }
-        for rejected in [Array(entries.dropLast()), entries.filter { $0.name != "device.json" }, entries + [entries[0]],
+        for rejected in [Array(entries.dropFirst()), Array(entries.dropLast()),
+                         entries.filter { $0.name != "device.json" }, entries + [entries[0]],
+                         Array(entries.dropFirst()) + [.init(name: "review-map.json", data: Data(#"{"schema":1}"#.utf8))],
                          entries + [.init(name: "../escape", data: Data())],
                          entries.filter { $0.name != "device.json" } + [.init(name: "device.json", data: Data("{}".utf8))],
                          Array(entries.dropLast()) + [.init(name: "lab.json", data: Data("{}".utf8))]] {

@@ -100,11 +100,13 @@ jobs:
           xcodebuild -scheme Strand -configuration Release
           -destination 'generic/platform=macOS' ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO
           -derivedDataPath build/dd
+          NOOP_SOURCE_REVISION="$GITHUB_SHA"
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           build
       - name: Verify universal binary
         run: |
           APP=$(find build/dd/Build/Products -maxdepth 3 -name '*.app' -type d | head -1)
+          test "$(plutil -extract NoopSourceRevision raw "$APP/Contents/Info.plist")" = "$GITHUB_SHA"
           EXE=$(find "$APP/Contents/MacOS" -maxdepth 1 -type f ! -name '*.dylib' | head -1)
           echo "archs: $(lipo -archs "$EXE")"
           { lipo -archs "$EXE" | grep -qw x86_64 && lipo -archs "$EXE" | grep -qw arm64; } \
@@ -149,6 +151,7 @@ jobs:
         run: >-
           xcodebuild -scheme NOOPiOS -configuration Release -destination 'generic/platform=iOS'
           -derivedDataPath build/dd
+          NOOP_SOURCE_REVISION="$GITHUB_SHA"
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           build
       - name: Package sideload .ipa (strip watch, preserve app/widget capabilities)
@@ -157,6 +160,7 @@ jobs:
         run: |
           APP=$(find build/dd/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -1)
           test -n "$APP" || { echo ".app (iphoneos) not found"; exit 1; }
+          test "$(plutil -extract NoopSourceRevision raw "$APP/Info.plist")" = "$GITHUB_SHA"
           rm -rf "$APP/Watch"
           # Keep NOOPWidgets.appex. It renders both the Home/Lock-Screen widgets AND the Live Activity;
           # deleting PlugIns still lets ActivityKit create an activity, but iOS can only show an empty

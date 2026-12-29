@@ -212,7 +212,8 @@ enum DataBackup {
 
     /// Use one consistent SQLite view, including committed WAL pages. Preserve a
     /// previous backup until its replacement has passed the container check.
-    static func writeVerifiedBackupZip(dbURL: URL, to dest: URL, settingsJSON: Data?) throws {
+    static func writeVerifiedBackupZip(dbURL: URL, to dest: URL, settingsJSON: Data?,
+                                       inspectSnapshot: ((URL, Bool) throws -> Void)? = nil) throws {
         let folder = NoopScratch.subdirectory("backup-" + UUID().uuidString)
         let fm = FileManager.default
         guard dbURL.resolvingSymlinksInPath() != dest.resolvingSymlinksInPath() else {
@@ -225,6 +226,9 @@ enum DataBackup {
         if let complaint = DatabaseIntegrity.quickCheckFailure(atPath: snapshot.path) {
             throw ExportIntegrityFailure(complaint: complaint)
         }
+        // Only an explicit developer export asks for this read-only inventory.
+        // Count the pinned snapshot before compression so later sync cannot change the counts.
+        try inspectSnapshot?(snapshot, settingsJSON != nil)
         try FileExport.install(at: dest) { staged in
             try writeBackupZip(dbURL: snapshot, to: staged, settingsJSON: settingsJSON,
                                manifestJSON: currentManifestJSON())
@@ -298,7 +302,8 @@ enum DataBackup {
     /// deflate ZIP via the same `writeBackupZip` the interactive export uses, so folder / auto backups
     /// are byte-identical to a manual export. The CALLER owns any security-scoped access to `dest`
     /// (start/stop around this call). Never presents UI, so it is safe off the main actor.
-    static func writeBackup(checkpoint: @escaping () async -> Bool, to dest: URL) async -> BackupResult {
+    static func writeBackup(checkpoint: @escaping () async -> Bool, to dest: URL,
+                            inspectSnapshot: (@Sendable (URL, Bool) throws -> Void)? = nil) async -> BackupResult {
         let dbPath: String
         do { dbPath = try StorePaths.defaultDatabasePath() }
         catch { return .failure(String(localized: "Couldn't locate the noopU database. \(error.localizedDescription)")) }
@@ -313,7 +318,8 @@ enum DataBackup {
         }
         do {
             try await Task.detached(priority: .utility) {
-                try writeVerifiedBackupZip(dbURL: dbURL, to: dest, settingsJSON: currentSettingsJSON())
+                try writeVerifiedBackupZip(dbURL: dbURL, to: dest, settingsJSON: currentSettingsJSON(),
+                                           inspectSnapshot: inspectSnapshot)
             }.value
             return exportOutcome(dest, dbURL: dbURL)
         } catch {

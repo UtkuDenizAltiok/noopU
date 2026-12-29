@@ -1,5 +1,6 @@
-**A private handoff for investigating readings, sync and performance.** Install over your existing app. Choose **Create full report** in the Test Centre on iPhone or Mac only when you want to share the full history.
+**Check what went into a reading.** Install over your existing app. Choose **Create full report** in the Test Centre on iPhone or Mac only when you want to share the full history.
 
+- On iPhone and Mac the ZIP now lists the data in the backup, explains time units and links to the source code for the build. Simulator sessions are labeled separately. A saved score alone cannot verify individual heartbeats.
 - The ZIP includes device conditions, CPU and memory, preparation times and an AI review guide. On iPhone it includes app performance history when iOS provides it.
 - This file includes a complete backup and journal. It is unencrypted. Share privately only with a trusted reviewer or AI service.
 - On Android, the scanning and stress chart icons follow right-to-left layouts. Coach replies use the current vibration service when available.

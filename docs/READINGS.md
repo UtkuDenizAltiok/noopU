@@ -129,6 +129,8 @@ For a detailed review, let the strap finish syncing, then choose **Create full r
 
 The unencrypted file contains your backup, settings, journal, workouts, sync logs and the readings available to the app. Its separate daily history records what the app resolved at export time. A score saved with a morning answer stays separate, even if a later sync changes the reading. Missing values stay missing. The report flags changes during export, interrupted check-ins and gaps in the available readings. A file list with checksums helps detect an incomplete transfer.
 
+Start with `README.md` inside the ZIP. The `review-map.json` file lists table names, columns and row counts from the same database snapshot that you receive. It explains how to join records and interpret timestamps. Check the dates, source and actual samples behind each score. A connection at export does not establish where older readings came from. Missing heart or beat records limit what a reviewer can reconstruct. A simulator or demo session may contain imported private history.
+
 Keep the ZIP and any reports made from it private. Use **Share check-in summary** if totals are enough.
 
 ---

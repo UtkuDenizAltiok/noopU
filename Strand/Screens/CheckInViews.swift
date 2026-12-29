@@ -402,7 +402,8 @@ enum LabSnapshot {
                                                  ?? EffortScale.hundred.rawValue)
         let days = repo.days
         let today = BodyVitalSigns.readingDayKey(now, days: days)
-        var root: [String: Any] = ["schema": schema, "detailVersion": 2, "deviceEvidenceVersion": 1, "asOfDay": today,
+        var root: [String: Any] = ["schema": schema, "detailVersion": 2, "deviceEvidenceVersion": 1,
+                                  "reviewMapVersion": 1, "asOfDay": today,
                                   "checkInReadFailed": checkIns == nil]
         let iso = ISO8601DateFormatter()
         iso.timeZone = .current
@@ -552,15 +553,36 @@ enum DeveloperExport {
 
     /// The README written into every developer file, for the person or agent who opens it.
     static func readme(now: Date, appVersion: String, checkIns: Int) -> String {
-        """
+        let project = "https://github.com/UtkuDenizAltiok/noopU"
+        let source = DeveloperReviewMap.buildRevision.map { project + "/commit/" + $0 } ?? "Revision not embedded"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        return """
         # noopU private developer report (lab schema \(LabSnapshot.schema))
 
         Created \(ISO8601DateFormatter().string(from: now)) by noopU \(appVersion).
 
+        Build \(build) · \(source)
+        Project \(project)
+        Reviewer guide \(project)/blob/handbook/features/ai-review.md
+
+        ## Start here, even with only this ZIP
+
+        This unencrypted backup can contain locations, journal text and private coachMessage
+        conversations. Keep the original unchanged. Verify the export-index.json file list,
+        sizes and SHA-256 before analysis. Checksums cannot establish the wearer's identity.
+
+        Open review-map.json for table counts and columns in the backup, field meanings,
+        time units, settings availability and build context. A simulator or demo request is a
+        testing context. It cannot prove every record is invented. Keep test files private too.
+        meta.json source describes the current session. It cannot identify the origin of a
+        historical reading. Empty raw tables mean no samples in this backup. Stored scores
+        cannot fill those gaps. Keep imported readings apart from direct sensor evidence.
+
         ## Contents
 
         - noop-backup.noopbak contains a consistent SQLite snapshot with stored readings,
-          sleep edits, workouts and journal answers, plus the backup manifest and available settings.
+          sleep edits, workouts and journal answers. manifest.json exportedAt is in Unix milliseconds.
+          settings.json is optional. Missing preferences do not imply default values were used.
         - lab.json includes dailyReview, morning comparisons, nap feedback, step calibration,
           the week and workout summaries, profile inputs and the verdicts behind Trends.
           stressDaily uses the baseline at report time. Day keys refer to the local calendar.
@@ -603,7 +625,10 @@ enum DeveloperExport {
            final compression and sharing. Process CPU includes any sync or UI work running at the time.
            MetricKit windows may overlap or span versions. Durations are seconds unless marked Ms.
            Histogram rows give bucket bounds and counts. Never add diagnostic and metric hang counts.
-        4. Prioritize reproducible sync, performance, storage and reading problems. Report the affected
+        4. Rank findings by impact. Give the evidence source, observed result, uncertainty,
+           likely cause, smallest safe fix and how to test it. Identify the affected code when
+           available. Do not claim a change has worked until it has been tested.
+        5. Prioritize reproducible sync, performance, storage and reading problems. Report the affected
            dates and denominators privately. Compare changes on identical inputs and publish only
            independent generated regression tests. Check Swift and Kotlin agreement. Validate against
            a separate later period before changing scoring. Record missing evidence and uncertainty.
@@ -630,7 +655,11 @@ enum DeveloperExport {
         let runtime = DeveloperRuntime.point()
         let start = DeveloperEvidence.Capture(model: model, live: live, now: now)
         let backupURL = folder.appendingPathComponent(DeveloperArchive.backupName)
-        let result = await DataBackup.writeBackup(checkpoint: { await repo.checkpointForBackup() }, to: backupURL)
+        let mapURL = folder.appendingPathComponent(DeveloperReviewMap.filename)
+        let result = await DataBackup.writeBackup(checkpoint: { await repo.checkpointForBackup() }, to: backupURL) {
+            snapshot, hasSettings in
+            try DeveloperReviewMap.snapshot(snapshot, hasSettings: hasSettings).write(to: mapURL, options: .atomic)
+        }
         switch result {
         case .exported, .exportedOversize: break
         case .failure(let message): return .failed(message)
@@ -651,6 +680,7 @@ enum DeveloperExport {
             let device = try await DeveloperRuntime.encode(start: runtime, backupFinished: backupFinished,
                                                             logsFinished: logsFinished)
             let entries = [FileExport.BundleEntry(name: "README.md", data: Data(guide.utf8)),
+                           FileExport.BundleEntry(name: DeveloperReviewMap.filename, data: try Data(contentsOf: mapURL)),
                            FileExport.BundleEntry(name: DeveloperRuntime.filename, data: device),
                            FileExport.BundleEntry(name: "lab.json", data: snapshot)] + bundle
             try Task.checkCancellation()
@@ -658,6 +688,7 @@ enum DeveloperExport {
                 try DeveloperArchive.write(backup: backupURL, entries: entries, to: zipURL)
             }.value
             try fm.removeItem(at: backupURL)
+            try fm.removeItem(at: mapURL)
             try Task.checkCancellation()
             handedOff = true
             return .ready(zipURL)
