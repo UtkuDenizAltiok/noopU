@@ -2,7 +2,7 @@
 
 # noopU handbook
 
-[Project](https://github.com/UtkuDenizAltiok/noopU) · [Example report](examples/README.md) · [Downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Reading guide](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/READINGS.md)
+[Project](https://github.com/UtkuDenizAltiok/noopU) · [AI review](features/ai-review.md) · [Downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Reading guide](https://github.com/UtkuDenizAltiok/noopU/blob/main/docs/READINGS.md)
 
 This public branch records how to maintain noopU, the independent continuation of
 NOOP 13. Start with [AGENTS.md](AGENTS.md) and [State](STATE.md). Historical entries
@@ -32,10 +32,10 @@ keep the names and build numbers they used at the time.
 | Audits with runnable evidence (public and synthetic data) | [`audits/`](audits/) |
 | Commands and helpers | [`tools/`](tools/) (`tools/retired/`: kept, no longer used) |
 
-## Artwork and release examples
+## Engineering and artwork
 
-Use the [example report](examples/README.md) and the [release audit](audits/full-review-2026-12-29.md)
-directly on GitHub. The [sample procedure](WORKFLOW.md#public-example-on-github) uses generated inputs only.
+The [AI review guide](features/ai-review.md) documents the private improvement process.
+The [release audit](audits/full-review-2026-12-29.md) contains public engineering results.
 
 The app’s [icon renderer](https://github.com/UtkuDenizAltiok/noopU/blob/main/Tools/render-brand.swift)
 defines the mint and navy icons. The [preview layout](https://github.com/UtkuDenizAltiok/noopU/blob/main/marketing/preview.html)

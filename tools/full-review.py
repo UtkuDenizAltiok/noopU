@@ -441,7 +441,7 @@ def inventory(db, tables, nights, daily, end, ready):
         provenance=provenance,
         storedSources=stored_sources(db, tables, source, daily, end, ready),
         tables={key: count for key, (_, count) in tables.items()},
-    )
+    ), aliases
 
 
 def extra_context(lab, details, daily, end):
@@ -686,7 +686,7 @@ def generate(
             match = "invalid"
         else:
             match = "matches" if actual == diary["summary"] else "different"
-    data = inventory(db, tables, nights, daily, display_end, ready)
+    data, aliases = inventory(db, tables, nights, daily, display_end, ready)
     warnings = []
     if not (folder / "export-index.json").exists():
         warnings.append("This older export has no file inventory. File hashes cannot be checked.")
@@ -823,11 +823,14 @@ def generate(
     out = folder / "private-review"
     out.mkdir(mode=0o700)
     try:
+        review = json.dumps(report, allow_nan=False, indent=2, ensure_ascii=False)
+        evidence = runpy.run_path(str(HERE / "ai-evidence.py"))
         for name, contents in (
-            ("review.json", json.dumps(report, allow_nan=False, indent=2, ensure_ascii=False)),
+            ("review.json", review),
             ("review.html", page),
+            *evidence["files"](folder, db, tables, report, aliases, review + "\n"),
         ):
-            with os.fdopen(os.open(out / name, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600), "w") as out_file:
+            with os.fdopen(os.open(out / name, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600), "w", encoding="utf-8") as out_file:
                 out_file.write(contents + "\n")
     except BaseException:
         shutil.rmtree(out)

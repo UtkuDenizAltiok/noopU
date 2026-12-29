@@ -6,7 +6,7 @@
 
 The protocol is handbook features/lab.md. The file holds the wearer's health data. It is unpacked under
 a fresh dist/private/lab/report-*/ folder (ignored, never committed or uploaded). Keep the output private:
-  - lab.json: the build and results at export time. --details creates a private, offline review and suppresses raw console output.
+  - lab.json: the build and results at export time. --details prepares the private AI review and suppresses raw console output.
   - what the file holds (backup tables and row counts, the strap log's size);
   - sleep feedback: the "sleep times right" answers, and the nights the wearer corrected on the Sleep tab (the
     detected onset is kept beside the corrected one, `startTsAdjusted`);
@@ -374,7 +374,7 @@ def main():
     choices = parser.add_mutually_exclusive_group(required=True)
     choices.add_argument("file", nargs="?", type=Path)
     choices.add_argument("--latest", action="store_true", help="After confirmed AirDrop, select the latest developer ZIP")
-    parser.add_argument("--details", action="store_true", help="Write the private HTML and JSON review")
+    parser.add_argument("--details", action="store_true", help="Prepare private AI evidence and a readable review")
     parser.add_argument("--days", type=int, default=90, help="Recent calendar days for coverage")
     parser.add_argument("--previous", type=Path, help="Earlier private review.json for a voluntary follow-up")
     args = parser.parse_args()
@@ -387,7 +387,7 @@ def main():
     if details:
         with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
             result = review(path, days, details, previous=args.previous.expanduser() if args.previous else None)
-        print(f"Private HTML and JSON saved in {result.parent}")
+        print(f"Private evidence prepared. Start with {result.parent / 'AI-REVIEW.md'}")
     else:
         review(path, days, details)
 

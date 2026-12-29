@@ -81,6 +81,16 @@ app targets. For another worktree: `NOOP_REPO=<path> bash dist/tools/verify.sh`.
   Keep examples synthetic. A simulator cannot establish how the strap syncs or how accurate its readings are.
 - **Report faithfully:** a failing step is named with its log; a skipped step is said to be skipped.
 
+### Reading compiler and skip reports
+
+Run `python3.12 -I dist/tools/build-diagnostics.py` followed by verification
+logs or saved `gh run view --log` output. Review named compiler locations,
+linker messages, other warning lines, skipped test names and Gradle task
+states. Confirm build success and test totals in the original logs separately.
+A cache hit cannot establish a clean compilation. Compare with the latest
+uncached build of the same inputs. Keep logs private. Run the
+[reader tests](tools/test_build_diagnostics.py) when changing the log parser.
+
 ### Reading a strap log
 
 The owner saves it from More → App → Test Centre → Strap log → Save…; it holds personal data: read it from the
@@ -173,17 +183,14 @@ If it has run out (tapping says the app is "not available"), reinstall AltStore 
 strap's history fills the gap. Never delete NOOP or AltStore to fix it, and never use another Apple ID (that installs
 a second, empty NOOP beside the first).
 
-### Public example on GitHub
+### GitHub and private evidence
 
-The repository, its handbook and GitHub Releases are the only public destinations.
-Keep Pages off. Keep the homepage pointed at the [downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest).
-Run `python3.12 -I dist/tools/test_full_review.py` and
-`python3.12 -I dist/tools/example-report.py --check`. The second command
-recreates the [example](examples/README.md) from two generated inputs in a
-temporary folder. Use `--write` to refresh the two example files and confirm the
-Markdown walkthrough against the resulting figures. Check all three published
-files and links from the reading guide and project introduction.
-Never pass real reports, backups, logs or screenshots to this procedure.
+Use this repository, its handbook and GitHub Releases. Keep Pages off and
+point the About link at the [downloads](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest).
+The owner hands off the complete developer ZIP once. The agent uses the
+[AI review procedure](features/ai-review.md) and original file privately.
+Keep generated report previews in temporary test storage. Publish code, public
+controls, non-personal tests and engineering findings only.
 
 ### Refreshing the gallery
 

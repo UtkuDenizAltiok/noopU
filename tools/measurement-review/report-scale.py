@@ -48,8 +48,13 @@ def main():
         print("Archive bytes", export.stat().st_size, "reader seconds", round(elapsed, 3))
         assert report["checks"]["comparison"] == "matches" and report["checks"]["indexVerified"]
         assert len(report["nights"]) == 31
+        evidence = json.loads(page.with_name("evidence.json").read_bytes())
+        assert evidence["demonstration"] and page.with_name("AI-REVIEW.md").is_file()
         for key in ("hrSample", "rrInterval"):
-            assert report["tables"][key] == 892800
+            assert report["tables"][key] == evidence["signalsChecked"][key] == 892800
+            days = evidence["utcSignals"][key]["Source 1"]["days"]
+            assert sum(d["occupiedMinutes"] for d in days.values()) == 31 * 480
+            assert all(d["repeatedSeconds"] == 0 for d in days.values())
         for session in report["nights"]:
             assert session["durationMinutes"] == session["heartMinutes"] == 480
             assert session["maxHeartGapSec"] == 1

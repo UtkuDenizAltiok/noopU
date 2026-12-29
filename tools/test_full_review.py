@@ -384,6 +384,42 @@ class FullReport(unittest.TestCase):
         self.assertFalse(follow["revisedReadings"])
         self.assertTrue(all(not v["comparison"] for v in pending_data["storedSources"].values()))
 
+    def test_ai_evidence_tracks_duplicates_gaps_sources_and_unknown_time(self):
+        def extra(db, data):
+            second = TOKEN + "2"
+            midnight = 1769817600  # 2026-01-31 UTC
+            rows = [(midnight + i, second, 62) for i in (-10, 0, 0, 22, 180)]
+            db.executemany("INSERT INTO hrSample VALUES (?,?,?)", rows + [(None, second, 51)])
+            db.execute("INSERT INTO rrInterval VALUES (?,?,?,5,0,1,0)", (midnight, second, 820))
+
+        page = demo(self.root, change=extra)
+        index = page.with_name("evidence.json")
+        brief = page.with_name("AI-REVIEW.md")
+        report = json.loads(page.with_suffix(".json").read_bytes())
+        for path in (index, brief):
+            self.assertTrue(path.exists(), path.name)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertNotIn(TOKEN, path.read_text())
+            self.assertNotIn(str(self.root), path.read_text())
+        self.assertIn("review.json", brief.read_text())
+        evidence = json.loads(index.read_bytes())
+        self.assertEqual(evidence["input"]["reviewSha256"],
+                         hashlib.sha256(page.with_suffix(".json").read_bytes()).hexdigest())
+        self.assertIn("rrMs", evidence["schema"]["rrInterval"]["columns"])
+        stream = next(s for s in report["streams"] if s["stream"] == "hrSample" and s["count"] == 6)
+        key = stream["source"]
+        data = evidence["utcSignals"]["hrSample"][key]
+        self.assertEqual(data["invalidTimestamp"], 1)
+        self.assertEqual(len(data["days"]), 2)
+        last = data["days"]["2026-01-31"]
+        self.assertEqual(last["rows"], 4)
+        self.assertEqual(last["occupiedMinutes"], 2)
+        self.assertEqual(last["repeatedSeconds"], 1)
+        self.assertEqual(last["maxInternalGapSeconds"], 158)
+        self.assertEqual(evidence["utcSignals"]["rrInterval"][key]["days"]["2026-01-31"]["suspect"], 1)
+        self.assertEqual(evidence["signalsChecked"]["hrSample"], report["tables"]["hrSample"])
+        self.assertTrue(evidence["demonstration"])
+
     def test_future_and_duplicate_are_withheld(self):
         def change(db, data):
             db.execute(

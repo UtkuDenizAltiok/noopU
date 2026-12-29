@@ -26,9 +26,13 @@ migrations) and are not repeated here. Feature rules live with their feature in 
   The owner chooses when to share. Do not ask for extra backups or strap logs unless offered.
   The original two-week wear period is over. Future builds install over the existing app.
 - **Keep the project public (29 Dec 2026).** Publish the app, builds, engineering record,
-  review tools and generated examples on the project’s GitHub repository only. Keep GitHub Pages off. Give
+  review tools and engineering evidence on the project’s GitHub repository only. Keep GitHub Pages off. Give
   the owner public links. Personal reports, session details, health data and backup
   files always stay private.
+- **AI feedback (29 Dec 2026).** The reviewer owns the work. Use the full evidence to
+  improve the project. Avoid extra user dashboards, public report galleries or sample sites.
+  Use [the AI review guide](features/ai-review.md) to make a private, reproducible case
+  and test candidate changes. Preserve the full raw material and label what is unavailable.
 - **Detailed private feedback (29 Dec 2026).** For a requested deep review, prefer
   the full developer ZIP with the backup, the complete available history and diagnostic
   context. A voluntary summary is also supported. Review privately using the

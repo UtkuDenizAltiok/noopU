@@ -36,8 +36,9 @@ Finish this noopU session for a new session that has no memory of this one. Foll
    find its evidence before repeating a push, a build or a release.
 4. Look in `~/Developer/noop/noop-private-utku/inbox/` for files the owner added; read its `README.md` first.
    After a confirmed handoff, verify which file was offered. For detailed feedback use
-   [the full private review](features/lab.md#full-private-review-on-the-mac) and
-   `python3.12 -I dist/tools/lab.py --latest --details`. For an optional summary use
+   [the AI review guide](features/ai-review.md) and
+   [the full private review](features/lab.md#full-private-review-on-the-mac).
+   Run `python3.12 -I dist/tools/lab.py --latest --details`. For an optional summary use
    `python3.12 -I dist/tools/review.py --latest`. Keep results and plans private.
    No new file means no reminder.
 5. Then work. Journal long or public actions before doing them with `bash dist/tools/checkpoint.sh event "…"`;

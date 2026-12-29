@@ -10,8 +10,8 @@
   Filled buttons passed 26 contrast cases. The [full reader](features/lab.md)
   verifies the inventory, compares diary totals independently and separates
   fresh mornings from overlap and corrections. The original demonstration
-  used public assets and generated inputs. Its [sample](examples/README.md)
-  and [audit](audits/full-review-2026-12-29.md) are now on GitHub. GitHub published
+  used public assets and generated inputs. See the [original audit](audits/full-review-2026-12-29.md).
+  GitHub published
   [iPhone 451, Mac 208 and Android 565](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52486170218)
   on attempt one from `7db3fb7ac`. The final target `5598bac01` adds the public
   guide link and the exact IPA size. Checked all five downloads under both names.

@@ -41,10 +41,12 @@ newest developer ZIP in the private inbox or Downloads.
 python3.12 -I dist/tools/lab.py --latest --details
 ```
 
-The tool creates a fresh directory under `dist/private/lab/`. Open
-`private-review/review.html` offline. Read `review.json` alongside the original
-`lab.json` when diagnosing a specific case. Neither output belongs in either
-checkout. Never attach a personal report to a public conversation. The report
+The tool creates a fresh directory under `dist/private/lab/`. The reviewer
+starts with `private-review/AI-REVIEW.md`. Use `evidence.json` to locate the
+signal, time range, source and database columns. Compare `review.json` with
+the original `lab.json`, logs and read-only database. The HTML view is an
+optional convenience. Keep all outputs private. Never attach a personal
+report to a public conversation. The report
 uses 90 calendar days for the coverage table. `--days 365` widens that table.
 All available resolved days, native morning entries, qualifying sleep sessions,
 workouts and raw source counts remain available. Diary totals always use the
@@ -92,10 +94,9 @@ report. Two matching values do not establish which source won. Missing displayed
 values stay missing. The raw record remains available for diagnosing gaps.
 Historical edits can change the previous 28 days of evidence.
 
-A [generated example](../examples/README.md) is available without a strap. Use
-`python3.12 -I dist/tools/test_full_review.py --preview /path/to/a/new/folder`.
-The HTML and JSON are marked as samples. Run `python3.12 -I dist/tools/test_full_review.py`
-for the archive, source selection, comparison and privacy tests.
+The reviewer starts with [the AI review guide](ai-review.md).
+Run `python3.12 -I dist/tools/test_full_review.py` for the archive, source
+selection, comparison and privacy checks using generated records.
 
 ## How to act on a summary
 

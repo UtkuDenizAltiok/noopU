@@ -4,8 +4,8 @@ Updated **29 Dec 2026**. Current facts and unfinished work only; finished work i
 
 ## Now
 
-Use the [public sample](examples/README.md) and the [audit](audits/full-review-2026-12-29.md)
-on GitHub. The sample uses only generated records.
+The [AI review guide](features/ai-review.md) explains how to use a private
+full report for engineering improvements. No separate site or public report is needed.
 
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
 is live. [One shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52486170218)
@@ -32,7 +32,7 @@ verified build outputs. Update over the existing installation.
   passed. No retries were needed for this release. The simulated upgrades retained
   1,360 rows in six tables. The Mac morning checks and generated archive transfer
   passed. No physical strap, battery, real-phone or personal signing test.
-- The owner wants GitHub only. Use the [example procedure](WORKFLOW.md#public-example-on-github).
+- The owner wants GitHub only. Use [GitHub and private evidence](WORKFLOW.md#github-and-private-evidence).
 - [noopU](https://github.com/UtkuDenizAltiok/noopU) is the renamed repository.
   The previous links still work. Both worktrees use the new address. The About panel,
   topics, screenshots and social image are live. Public Issues and Discussions remain
@@ -163,15 +163,16 @@ a single empty transfer.
 
 ## Next safe action
 
-From `app/` run `bash dist/tools/checkpoint.sh status --net`. Verify the example,
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. Verify the
 release and current head before taking new actions. For a confirmed handoff, follow
 [the full review](features/lab.md#full-private-review-on-the-mac). Use the explicit
 file or `python3.12 -I dist/tools/lab.py --latest --details`. Add `--previous`
 only for a verified earlier review of the same wearer. Prioritize evidence about
 actual first history, missing nights and reconnects. Keep personal results private.
 
-Without a handoff, start with `python3.12 -I dist/tools/test_full_review.py` and
-`python3.12 -I dist/tools/measurement-review/report-scale.py`. Extend the generated
-checks to a first pairing followed by a second strap and partial history across
-multiple days. Check displayed versus stored source attribution before making any
-scoring change. No scheduled follow-up or additional file request.
+Without a handoff, run `python3.12 -I dist/tools/test_full_review.py` and
+`python3.12 -I dist/tools/measurement-review/report-scale.py`. The reader now
+checks two straps across days, treats interrupted sync as uncertain and produces
+an AI evidence index. Extend this with a controlled time-zone transition on a
+source change. Keep UTC stream coverage separate from displayed local days.
+No scheduled follow-up or additional file request.
