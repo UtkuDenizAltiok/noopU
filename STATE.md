@@ -8,34 +8,35 @@ The [website](https://utkudenizaltiok.github.io/noopU/), [public sample](https:/
 and [audit](https://utkudenizaltiok.github.io/noopU/audit/) use only generated
 records, project images and public engineering evidence.
 
-**Release verification in progress.** Source `7db3fb7ac` is on main. The
-[shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52486170218)
-is already dispatched. Check it before taking any release action. All five automatic
-checks, local suites and simulated upgrades passed. The previous release below
-is the rollback reference until the new downloads, tag and feed have been checked.
-
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
-is live. [The shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52401418620)
-published iPhone **450** with its widget, universal Mac **207**, both Android
-**565** packages and the Lift Log template. Update over the existing installation.
-The build was published by GitHub. All five staged files matched the public downloads.
+is live. [One shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52486170218)
+published iPhone **451** with its widget, universal Mac **208**, both Android
+**565** packages and the Lift Log template. All five downloads match the
+verified build outputs. Update over the existing installation.
 
-- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/b02b9e08334dec369e986adfceba7f7f17a7022c)
-  is `b02b9e083`. Main, `testing-latest` and the release target are
-  [`2bfb9726a`](https://github.com/UtkuDenizAltiok/noopU/commit/2bfb9726a37e6561273cf47f3daffd4d808dce30).
-  Only the two AltStore size fields followed compilation. Both repository names,
-  nine pages, nine images, the widget, translations and signatures passed the
-  [release checks](audits/personal-review-2026-12-28.md#public-builds).
-- Use the [morning review](features/lab.md#the-loop) for volunteered feedback on
-  Apple devices. The small report holds totals and errors. The full developer file
-  still includes a backup. Keep both private. No automatic transfer or tuning.
-  Existing diary answers survive an update. Each build starts its own comparisons.
-- Mac 207 connects the morning sheet to the main window after setup. Its seven window
-  checks passed. The iPhone upgrades retained every generated row. The shared HRV
-  change passed the paired tests and public replays. No physical strap, battery,
-  real-phone or personal signing test. The [Swift packages run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52387240948)
-  passed all eleven jobs after retries for unassigned Mac runners. All local suites
-  passed. No release or CI follow-up remains.
+- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/7db3fb7accf0099d21d5f49542963588db047ef7)
+  is `7db3fb7ac`. The final main, release target and `testing-latest` are
+  [`5598bac01`](https://github.com/UtkuDenizAltiok/noopU/commit/5598bac01e7983ff60b4217727c982ceeed67ec1).
+  Only the two AltStore size fields and the public example links in the reading
+  guide changed after compilation. The IPA is 25,841,232 bytes. Both repository
+  names, nine pages, nine images, the feed, widget, translations and signatures
+  passed the release checks.
+- On iPhone or Mac, **Create full report** builds a private ZIP. Explain that
+  it includes the entire backup and is unencrypted. For confirmed handoffs
+  use the [full private review](features/lab.md#full-private-review-on-the-mac).
+  Do not exchange personal data on GitHub. On request, the small summary is
+  still available. Never auto-upload, retune or combine overlapping reports.
+- [The investigation](audits/full-review-2026-12-29.md) covers the historical
+  delays, successful reruns, backup integrity, review workflow and button contrast.
+  All [eleven Swift projects](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52485133486)
+  passed in one job. The [Android run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52485133445)
+  passed. No retries were needed for this release. The simulated upgrades retained
+  1,360 rows in six tables. The Mac morning checks and generated archive transfer
+  passed. No physical strap, battery, real-phone or personal signing test.
+- The public website is the repository homepage. [Pages](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52489935442)
+  published the standalone [site branch](https://github.com/UtkuDenizAltiok/noopU/tree/gh-pages)
+  from `fb87651d9`. Use the [generation and publication procedure](tools/public-site/README.md).
+  All nine web resources were compared with the generated files over public HTTPS.
 - [noopU](https://github.com/UtkuDenizAltiok/noopU) is the renamed repository.
   The previous links still work. Both worktrees use the new address. The About panel,
   topics, screenshots and social image are live. Public Issues and Discussions remain
@@ -126,7 +127,12 @@ a single empty transfer.
      separate. The [named clock and travel checks](audits/personal-review-2026-12-28.md#a-split-night-across-a-clock-change)
      show a wake date can move even if eligibility is unchanged. Retain the timing rules
      until both platforms can establish the original source and bounds.
-2. **Remaining display coverage.** The [December review](BACKLOG.md#december-review-of-the-numbered-findings)
+2. **Remaining display coverage.** The shared filled Apple actions now pass the
+   contrast checks. Audit independent controls such as the welcome screen’s
+   “Got it” button and labels on nonstandard backgrounds separately. Some
+   inherited compiler warnings remain around isolation and platform APIs.
+   Keep macOS 13 support and verify behavior before changing event delivery.
+   The [December review](BACKLOG.md#december-review-of-the-numbered-findings)
    covers F1, F2, F3, F5, F6, F11, F13, F16, F21 and F23–F26. Check any remaining
    isolated formatters against the tested helpers at the boundary where a raw value
    enters the screen. Keep file and diagnostic representations stable.
@@ -161,13 +167,15 @@ a single empty transfer.
 
 ## Next safe action
 
-From `app/` run `bash dist/tools/checkpoint.sh status --net`. On a confirmed
-handoff, follow [the morning review](features/lab.md#the-loop). Use the native
-summary for a routine comparison. Use the separate checklist for a volunteered
-full developer file. Keep personal results and proposed tests in the private folder.
+From `app/` run `bash dist/tools/checkpoint.sh status --net`. Verify the live site,
+release and current head before taking new actions. For a confirmed handoff, follow
+[the full review](features/lab.md#full-private-review-on-the-mac). Use the explicit
+file or `python3.12 -I dist/tools/lab.py --latest --details`. Add `--previous`
+only for a verified earlier review of the same wearer. Prioritize evidence about
+actual first history, missing nights and reconnects. Keep personal results private.
 
-Without a new file, run `bash dist/tools/measurement-review/run.sh`. Extend the
-synthetic feedback cases to cover interrupted first syncs across a day change
-and a source switch after the sheet opens. Check whether a missing pair came
-from missing history, a pending calculation or a changed source. Keep all
-three out of the comparison. No follow-up or data request is scheduled.
+Without a handoff, start with `python3.12 -I dist/tools/test_full_review.py` and
+`python3.12 -I dist/tools/measurement-review/report-scale.py`. Extend the generated
+checks to a first pairing followed by a second strap and partial history across
+multiple days. Check displayed versus stored source attribution before making any
+scoring change. No scheduled follow-up or additional file request.

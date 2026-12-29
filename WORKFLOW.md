@@ -173,6 +173,15 @@ If it has run out (tapping says the app is "not available"), reinstall AltStore 
 strap's history fills the gap. Never delete NOOP or AltStore to fix it, and never use another Apple ID (that installs
 a second, empty NOOP beside the first).
 
+### Public project site
+
+The [website](https://utkudenizaltiok.github.io/noopU/) runs from the separate
+`gh-pages` branch. The [site procedure](tools/public-site/README.md) generates
+the sample from invented records and a strict list of public files. Check those
+links on every release, including the site’s link to the public build and the
+reading guide’s link back to the sample. The public site has no upload form.
+Do not publish a personal report or use one to build the site.
+
 ### Refreshing the gallery
 
 After the simulator build, use `NOOP_GALLERY=1 NOOP_RELEASE_SHOTS=1 bash dist/tools/demo-walk.sh iPhone-17e light`

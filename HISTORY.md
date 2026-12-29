@@ -1,5 +1,23 @@
 # History
 
+- **29 Dec — release reliability, full reports and public website.**
+  [The review](audits/full-review-2026-12-29.md) traces 106 historical runs,
+  including seven attempts with 25 unassigned jobs in the latest group of alerts.
+  The [combined package job](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52485133486)
+  passed all eleven on its first attempt in 25 minutes 26 seconds. Two full
+  verification runs passed. Both simulated upgrades retained all 1,360 rows.
+  Apple backups now use a stable SQLite snapshot and staged replacement.
+  Filled buttons passed 26 contrast cases. The [full reader](features/lab.md)
+  verifies the inventory, compares diary totals independently and separates
+  fresh mornings from overlap and corrections. The public
+  [website](https://utkudenizaltiok.github.io/noopU/), [sample report](https://utkudenizaltiok.github.io/noopU/report/)
+  and [audit](https://utkudenizaltiok.github.io/noopU/audit/) use only public
+  assets and generated inputs. GitHub published
+  [iPhone 451, Mac 208 and Android 565](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52486170218)
+  on attempt one from `7db3fb7ac`. The final target `5598bac01` adds the public
+  guide link and the exact IPA size. Checked all five downloads under both names.
+  Removed 5,635,788 KiB of compiler products. No physical sensor or battery test.
+
 - **29 Dec — morning review, HRV cost and a safer update.**
   The [private review](audits/personal-review-2026-12-28.md) compares each rating
   with earlier mornings on the device. It separates manual, uncertain and pending
