@@ -60,11 +60,11 @@
       "versions": [
         {
           "version": "13.0.0",
-          "buildVersion": "451",
+          "buildVersion": "452",
           "date": "2026-12-29",
-          "localizedDescription": "noopU 13.0.0 (451). Safer backup replacement and a more detailed private report for checking scores, sleep and sync. Open the app once after updating.",
+          "localizedDescription": "noopU 13.0.0 (452). Clearer VoiceOver labels, updated backup and storage libraries, and better error reporting for workout imports. Open the app once after updating.",
           "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 25841232,
+          "size": 25583564,
           "minOSVersion": "17.0"
         }
       ],
@@ -85,11 +85,11 @@
         }
       },
       "version": "13.0.0",
-      "buildVersion": "451",
+      "buildVersion": "452",
       "versionDate": "2026-12-29",
-      "versionDescription": "noopU 13.0.0 (451). Safer backup replacement and a more detailed private report for checking scores, sleep and sync. Open the app once after updating.",
+      "versionDescription": "noopU 13.0.0 (452). Clearer VoiceOver labels, updated backup and storage libraries, and better error reporting for workout imports. Open the app once after updating.",
       "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 25841232,
+      "size": 25583564,
       "minOSVersion": "17.0"
     }
   ],
