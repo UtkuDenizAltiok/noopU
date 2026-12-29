@@ -17,13 +17,13 @@ import SwiftUI
 
 /// The four button roles. Colour + emphasis differ; geometry is identical across all four.
 public enum NoopButtonKind: Sendable {
-    /// Filled accent (blue), white label — the one primary action on a screen.
+    /// Filled accent with a contrasting label for the primary action.
     case primary
     /// Raised-surface fill, primary-text label, hairline edge — secondary actions.
     case secondary
     /// No fill, accent label — low-emphasis / inline actions.
     case tertiary
-    /// Filled critical (red), white label — destructive / irreversible actions.
+    /// Filled critical with a contrasting label for destructive actions.
     case destructive
 }
 
@@ -63,8 +63,9 @@ struct NoopButtonAppearance {
     init(_ kind: NoopButtonKind) {
         switch kind {
         case .primary:
-            fill = StrandPalette.accent
-            label = StrandPalette.goldDeepText   // designated crisp white for text on accent fills
+            let colors = StrandPalette.primaryButtonColors
+            fill = colors.fill
+            label = colors.label
             border = nil
             usesPanelSurface = false
         case .secondary:
@@ -79,7 +80,7 @@ struct NoopButtonAppearance {
             usesPanelSurface = false
         case .destructive:
             fill = StrandPalette.statusCritical
-            label = StrandPalette.goldDeepText   // crisp white on the critical fill
+            label = StrandPalette.adaptiveButtonLabel
             border = nil
             usesPanelSurface = false
         }

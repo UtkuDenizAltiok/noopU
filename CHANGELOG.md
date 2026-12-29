@@ -7,6 +7,7 @@
 **December 2026 · iPhone 451 · macOS 208 · Android 565**
 
 - On iPhone and Mac, choose **Create full report** in the Test Centre for a private ZIP with your backup, daily readings, check-in context and sync diagnostics. The smaller summary remains available.
+- Primary and destructive buttons on Apple devices use higher-contrast labels in light and dark appearances, including custom accent colors.
 - Apple backups now capture a consistent view of the database. Saving over a previous file waits for the replacement to pass its checks.
 - Calculating heart rate variability takes less work. The filtering rules are unchanged.
 - The Mac app opens the morning questionnaire after setup. In the Test Centre, turn on Morning check-in and choose **Answer now** to open it yourself.

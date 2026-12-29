@@ -139,6 +139,31 @@ public enum StrandPalette {
     public static var accent: Color { accentChoice.accent }
     public static var accentHover: Color { accentChoice.accentHover }
     public static var accentMuted: Color { accentChoice.accentMuted }
+    // Standard mint is light enough for dark text in both appearances. Blue
+    // and the two critical palettes use a darker fill in light mode.
+    private static let mintButtonLabel = Color(hex: "#0B0D12")
+    static let adaptiveButtonLabel = Color(light: "#FFFFFF", dark: "#0B0D12")
+
+    /// Resolve the opaque fill and ink together. Pick the larger of the two
+    /// contrast ratios for a custom sRGB fill, including mid-grey accents.
+    /// https://www.w3.org/WAI/WCAG22/Techniques/general/G18
+    static var primaryButtonColors: (fill: Color, label: Color) {
+        switch accentChoice {
+        case .mint: return (accent, mintButtonLabel)
+        case .whoopBlue: return (accent, adaptiveButtonLabel)
+        case .custom:
+            let rgb = Color.sRGBComponents(hex: customAccentHex)
+            func linear(_ c: Double) -> Double {
+                c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            let luminance = 0.2126 * linear(rgb.r) + 0.7152 * linear(rgb.g) + 0.0722 * linear(rgb.b)
+            let darkContrast = (luminance + 0.05) / 0.05
+            let lightContrast = 1.05 / (luminance + 0.05)
+            let fill = Color(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b)
+            return (fill, darkContrast >= lightContrast ? .black : .white)
+        }
+    }
+
     /// Focus ring color — the same accent, on both schemes.
     public static var focusRing: Color { accentChoice.focusRing }
     /// Opacity for dimmed/disabled sections (shared so screens don't invent their own value).

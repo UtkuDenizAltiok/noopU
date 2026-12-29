@@ -1,5 +1,6 @@
 **A fuller private report and safer backups on iPhone and Mac.** Open the Test Centre and choose **Create full report**. The ZIP includes your health history and journal. Keep it private. Install over your existing app.
 
+- Apple button labels stay readable on mint, blue and custom fills in light and dark mode.
 - Apple backups capture committed readings together, even while history is arriving. The app checks the new archive before replacing an older save.
 - The report includes daily readings, sync progress, missing scores, battery readings when available and a list of files for checking the transfer.
 - The same heartbeat filter runs on Apple and Android. This update keeps its thresholds and the gaps between readings.
