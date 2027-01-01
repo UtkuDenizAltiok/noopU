@@ -64,7 +64,7 @@
           "date": "2027-01-01",
           "localizedDescription": "noopU 13.0.0 (455). The WHOOP history reader and Oura clock checks now follow the calendar. Open the app once after updating.",
           "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-          "size": 25603686,
+          "size": 25976858,
           "minOSVersion": "17.0"
         }
       ],
@@ -89,7 +89,7 @@
       "versionDate": "2027-01-01",
       "versionDescription": "noopU 13.0.0 (455). The WHOOP history reader and Oura clock checks now follow the calendar. Open the app once after updating.",
       "downloadURL": "https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa",
-      "size": 25603686,
+      "size": 25976858,
       "minOSVersion": "17.0"
     }
   ],
