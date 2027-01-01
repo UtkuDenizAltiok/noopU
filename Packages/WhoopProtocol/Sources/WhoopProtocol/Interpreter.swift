@@ -1030,11 +1030,12 @@ private func decodeWhoop5CommandResponse(_ frame: [UInt8], fb: FieldBuilder, sch
         // The long response carries record cursors + real-unix timestamps as 4-byte-aligned u32s from
         // pay[3]; the history window is their min/max. (A short ack response also exists — no
         // timestamps — so this no-ops on it.)
+        let ceiling = UInt32(DataRange.markerCeiling(wallNowUnix: Int(Date().timeIntervalSince1970)))
         var oldest = UInt32.max, newest: UInt32 = 0
         var o = 3
         while o + 4 <= pay.count {
             let v = UInt32(pay[o]) | (UInt32(pay[o + 1]) << 8) | (UInt32(pay[o + 2]) << 16) | (UInt32(pay[o + 3]) << 24)
-            if v >= 1_600_000_000 && v <= 1_800_000_000 { oldest = min(oldest, v); newest = max(newest, v) }
+            if v >= 1_600_000_000 && v <= ceiling { oldest = min(oldest, v); newest = max(newest, v) }
             o += 4
         }
         if newest > 0 {

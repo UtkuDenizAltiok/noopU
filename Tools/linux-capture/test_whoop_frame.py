@@ -342,6 +342,19 @@ class FrameRtcTests(unittest.TestCase):
 
 
 class CommandResponseTests(unittest.TestCase):
+    def test_history_range_rolls_forward_and_skips_straddles(self):
+        from analyze_command_responses import decode
+
+        for wall in (1_800_000_001, 1_900_000_001, 2_147_483_648, 2_208_988_800, 4_102_444_801):
+            with self.subTest(wall=wall):
+                stamps = (wall - 30, wall, 0xFFFF_FFFF)
+                pay = bytes(3) + b"".join(value.to_bytes(4, "little") for value in stamps)
+                self.assertEqual(f"history_range={wall-30}..{wall}", decode(34, pay, wall_now=wall))
+        self.assertEqual("history_range=(none found)", decode(34, bytes(6)))
+        self.assertLess(wf.history_marker_ceiling(2_208_988_800), 2_500_000_000)
+        self.assertEqual(0xFFFF_FFFE, wf.history_marker_ceiling(0xFFFF_FFFF))
+
+
     def test_detects_whoop5_haptic_ack(self):
         # Real captured COMMAND_RESPONSE acknowledging the maverick haptic on a WHOOP 5.
         resp = bytes.fromhex("aa010c00010027112439130202010100ece3b768")

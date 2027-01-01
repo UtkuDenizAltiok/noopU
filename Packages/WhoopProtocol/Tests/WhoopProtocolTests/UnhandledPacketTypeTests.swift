@@ -16,7 +16,7 @@ import XCTest
 /// These mirror the Android `HistoricalStreamsUnhandledTypeTest` 1:1 — SAME exclusions, SAME names.
 final class UnhandledPacketTypeTests: XCTestCase {
 
-    private let wallNow = Int(Date().timeIntervalSince1970) - 7 * 86_400
+    private let wallNow = 1_780_916_150
 
     /// A CRC-valid frame of `typeName` carrying nothing the funnel wants — the shape of a record whose
     /// envelope decodes but whose body this decoder has no rows for.
@@ -34,7 +34,7 @@ final class UnhandledPacketTypeTests: XCTestCase {
     }
 
     private func extract(_ frames: [ParsedFrame]) -> Streams {
-        extractHistoricalStreams(frames, deviceClockRef: wallNow, wallClockRef: wallNow)
+        extractHistoricalStreams(frames, deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
     }
 
     // MARK: - the gap this closes

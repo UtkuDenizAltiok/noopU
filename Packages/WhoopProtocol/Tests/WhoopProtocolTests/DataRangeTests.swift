@@ -38,6 +38,21 @@ final class DataRangeTests: XCTestCase {
         }
     }
 
+    func testRollingRangeUsesUnsignedSecondsAndKeepsFutureProtection() {
+        for now in [1_800_000_001, 1_900_000_001, 2_147_483_648, 2_208_988_800, 4_102_444_801] {
+            let frame = frameWithU32(11, 7, now)
+            XCTAssertEqual(DataRange.newestUnix(from: frame, wallNowUnix: now, futureSkewSeconds: skew48h), now)
+            XCTAssertEqual(DataRange.oldestUnix(from: frame, wallNowUnix: now), now)
+            let future = now + 400 * 86_400
+            let ahead = frameWithU32(4, 0, future)
+            XCTAssertEqual(DataRange.newestUnix(from: ahead, wallNowUnix: now, futureSkewSeconds: skew48h), future)
+            XCTAssertEqual(DataRange.newestUnix(from: frame + ahead, wallNowUnix: now, futureSkewSeconds: skew48h), now)
+        }
+        let ceiling = DataRange.markerCeiling(wallNowUnix: 2_208_988_800)
+        XCTAssertNil(DataRange.oldestUnix(from: frameWithU32(11, 7, ceiling + 1), wallNowUnix: 2_208_988_800))
+        XCTAssertNil(DataRange.newestUnix(from: [255, 255, 255, 255], wallNowUnix: .max, futureSkewSeconds: skew48h))
+    }
+
     func testLoneFutureStraddleNeverBecomesFrontier() {
         let future = wallNow + 400 * 86_400
         var frame = frameWithU32(16, 4, realNewest)

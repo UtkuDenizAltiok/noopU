@@ -25,16 +25,28 @@ class OuraDriverTest {
 
     @Test
     fun testIsPlausibleAnchorEpochBounds() {
-        // The anchor plausibility window is [2020-01-01, 2035-01-01] UTC. OuraLiveSource reads this same
-        // predicate to log WHY an anchor was rejected (#91), so the boundaries are pinned here. Twin of the
-        // Swift OuraDriverTests.testIsPlausibleAnchorEpochBounds.
-        val d = OuraDriver(ringGen = OuraRingGen.GEN3, authKey = key)
-        assertTrue(d.isPlausibleAnchorEpoch(1_577_836_800L))    // 2020-01-01, inclusive min
-        assertTrue(d.isPlausibleAnchorEpoch(2_051_222_400L))    // 2035-01-01, inclusive max
-        assertTrue(d.isPlausibleAnchorEpoch(1_700_000_000L))    // ~2023, mid-window
-        assertFalse(d.isPlausibleAnchorEpoch(1_577_836_799L))   // one second before min
-        assertFalse(d.isPlausibleAnchorEpoch(2_051_222_401L))   // one second past max
-        assertFalse(d.isPlausibleAnchorEpoch(0L))               // epoch 0 — the ~1970 anchor #91 must avoid
+        // Pin the original bounds to a historical clock so this test never ages out.
+        val d = OuraDriver(ringGen = OuraRingGen.GEN3, authKey = key, nowMsProvider = { 1_700_000_000_000L })
+        for (epoch in listOf(1_577_836_800L, 1_700_000_000L, 2_051_222_400L)) {
+            assertTrue(d.isPlausibleAnchorEpoch(epoch))
+        }
+        for (epoch in listOf(0L, 1_577_836_799L, 2_051_222_401L, Long.MAX_VALUE)) {
+            assertFalse(d.isPlausibleAnchorEpoch(epoch))
+        }
+    }
+
+    @Test
+    fun testRollingAnchorStillRejectsFutureSamplesAndCorruptClocks() {
+        for (now in listOf(2_051_222_401L, 2_147_483_648L, 2_208_988_800L)) {
+            val d = OuraDriver(ringGen = OuraRingGen.GEN3, authKey = key, nowMsProvider = { now * 1000 })
+            assertTrue(d.adoptSyncTimeAnchor(1L, now))
+            assertEquals(now, d.unixSeconds(1L))
+            assertNull(d.unixSeconds(3011L))
+            assertTrue(d.isPlausibleAnchorEpoch(now + 86_400))
+            assertFalse(d.adoptSyncTimeAnchor(1L, now + 86_401))
+            assertFalse(d.adoptSyncTimeAnchor(1L, Long.MAX_VALUE))
+            assertEquals(now, d.unixSeconds(1L))
+        }
     }
 
     // MARK: - Full happy-path step sequence (auth -> enable triplet -> streaming)

@@ -38,6 +38,22 @@ final class Whoop5CommandResponseTests: XCTestCase {
     private let dataRangeHex =
         "aa014c00010032d124982207010180b901005ab7010048b901005ab701001000000000000200da1b00000ee31d00b0e1ff69d7430000a3ab266a3d4a0000a3ab266a3d4a00007cc7266a5c4f00000000623977f5"
 
+    func testHistoryRangeAcrossJanuary2027InBothResponseFormats() {
+        let times: [UInt32] = [1_799_999_999, 1_800_000_001]
+        var pay: [UInt8] = [10, 1, 0]
+        for time in times {
+            pay += (0..<4).map { UInt8(truncatingIfNeeded: time >> (8 * $0)) }
+        }
+        let puffin = parseFrame(puffinCommandFrame(cmd: 34, seq: 1, payload: pay, type: 36), family: .whoop5)
+        XCTAssertTrue(puffin.ok)
+        XCTAssertEqual(puffin.parsed["history_oldest"]?.intValue, Int(times[0]))
+        XCTAssertEqual(puffin.parsed["history_newest"]?.intValue, Int(times[1]))
+        let legacy = parseFrame(frameFromPayload(pay, type: 36, seq: 1, cmd: 34))
+        XCTAssertTrue(legacy.ok)
+        XCTAssertEqual(legacy.parsed["history_oldest"], .string("2027-01-15 07:59 UTC"))
+        XCTAssertEqual(legacy.parsed["history_newest"], .string("2027-01-15 08:00 UTC"))
+    }
+
     func testDataRangeHistoryWindow() {
         let f = parseFrame(bytes(dataRangeHex), family: .whoop5)
         XCTAssertEqual(f.typeName, "COMMAND_RESPONSE")

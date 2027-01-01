@@ -109,14 +109,27 @@ final class OuraDriverTests: XCTestCase {
     }
 
     func testIsPlausibleAnchorEpochBounds() {
-        // The anchor plausibility window is [2020-01-01, 2035-01-01] UTC. OuraLiveSource reads this same
-        // predicate to log WHY an anchor was rejected (#91), so the boundaries are pinned here.
-        XCTAssertTrue(OuraDriver.isPlausibleAnchorEpoch(1_577_836_800))   // 2020-01-01, inclusive min
-        XCTAssertTrue(OuraDriver.isPlausibleAnchorEpoch(2_051_222_400))   // 2035-01-01, inclusive max
-        XCTAssertTrue(OuraDriver.isPlausibleAnchorEpoch(1_700_000_000))   // ~2023, mid-window
-        XCTAssertFalse(OuraDriver.isPlausibleAnchorEpoch(1_577_836_799))  // one second before min
-        XCTAssertFalse(OuraDriver.isPlausibleAnchorEpoch(2_051_222_401))  // one second past max
-        XCTAssertFalse(OuraDriver.isPlausibleAnchorEpoch(0))              // epoch 0 — the ~1970 anchor #91 must avoid
+        // Pin the original bounds to a historical clock so this test never ages out.
+        let nowMs: Int64 = 1_700_000_000 * 1000
+        for epoch: Int64 in [1_577_836_800, 1_700_000_000, 2_051_222_400] {
+            XCTAssertTrue(OuraDriver.isPlausibleAnchorEpoch(epoch, nowMs: nowMs))
+        }
+        for epoch: Int64 in [0, 1_577_836_799, 2_051_222_401, .max] {
+            XCTAssertFalse(OuraDriver.isPlausibleAnchorEpoch(epoch, nowMs: nowMs))
+        }
+    }
+
+    func testRollingAnchorStillRejectsFutureSamplesAndCorruptClocks() {
+        for now: Int64 in [2_051_222_401, 2_147_483_648, 2_208_988_800] {
+            let driver = OuraDriver(ringGen: .gen3, authKey: key, nowMsProvider: { now * 1000 })
+            XCTAssertTrue(driver.adoptSyncTimeAnchor(ringTimestamp: 1, unixSeconds: now))
+            XCTAssertEqual(driver.unixSeconds(forRingTimestamp: 1), Int(now))
+            XCTAssertNil(driver.unixSeconds(forRingTimestamp: 3011))
+            XCTAssertTrue(OuraDriver.isPlausibleAnchorEpoch(now + 86_400, nowMs: now * 1000))
+            XCTAssertFalse(driver.adoptSyncTimeAnchor(ringTimestamp: 1, unixSeconds: now + 86_401))
+            XCTAssertFalse(driver.adoptSyncTimeAnchor(ringTimestamp: 1, unixSeconds: .max))
+            XCTAssertEqual(driver.unixSeconds(forRingTimestamp: 1), Int(now))
+        }
     }
 
     func testFactoryResetStatusDrivesNeedsKeyInstall() {

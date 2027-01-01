@@ -183,6 +183,11 @@ def buzz_frame(family: str, seq: int = 0) -> bytes:
 CMD_SET_CLOCK = 10
 
 
+def history_marker_ceiling(wall_now: int) -> int:
+    """Mirror DataRange's moving upper bound for UTC seconds. Ignore erased flash."""
+    return min(0xFFFF_FFFE, max(1_900_000_000, wall_now + 2 * 366 * 86_400))
+
+
 def set_clock_payload(now_unix: int, subsecond_bytes: int = 4) -> bytes:
     """SET_CLOCK body: `u32 unix-seconds LE` + N zero subsecond bytes. The LENGTH is load-bearing — the
     strap latches only the exact form its firmware expects and silently ignores the rest:

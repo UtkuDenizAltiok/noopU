@@ -12,6 +12,35 @@ import org.junit.Test
  * macOS Whoop4HistoricalV24HardwareTests #72 cases.
  */
 class HistoricalStreamsClockCorrectionTest {
+    @Test fun anEpochIsRejectedOnlyWhileBeyondTheFutureMargin() {
+        val epoch = 1_827_642_881L
+        val boundary = epoch - FUTURE_MARGIN
+        for (now in listOf(boundary - 1, boundary, epoch, 2_208_988_800L)) {
+            val rows = extractHistoricalStreams(
+                listOf(wornV18WithUnix(epoch)), 0, 0, DeviceFamily.WHOOP5, wallNow = now,
+            )
+            assertEquals(if (now < boundary) null else epoch, rows.hr.firstOrNull()?.ts)
+            assertEquals(if (now < boundary) 1 else 0, rows.droppedImplausibleTs)
+        }
+    }
+
+    @Test fun unsignedEventTimeAndClockCorrectionSurvive2038() {
+        val now = 2_208_988_800L
+        val payload = ByteArray(5)
+        for (i in 0..3) payload[i + 1] = (now ushr (8 * i)).toByte()
+        val event = Framing.puffinCommandFrame(cmd = 1, seq = 1, payload = payload, type = PacketType.EVENT.rawValue)
+        val rows = extractHistoricalStreams(listOf(event), now.toInt(), now.toInt(), DeviceFamily.WHOOP5, wallNow = now)
+        assertEquals(now, rows.events.single().ts)
+
+        // This genuine offset crosses the signed boundary. Both source seconds and
+        // expected seconds are on the same five-minute correction grid.
+        val device = 1_780_920_000
+        val history = extractHistoricalStreams(
+            listOf(bytes(wornV18)), device, now.toInt(), DeviceFamily.WHOOP5, wallNow = now,
+        )
+        assertEquals(1_780_916_150L + (now - device), history.hr.first().ts)
+    }
+
     private fun bytes(s: String): ByteArray =
         s.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 

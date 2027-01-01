@@ -2126,7 +2126,7 @@ class OuraLiveSource(
             //   analysis WRITE moment, not the sleep, so a per-code enqueue here would mis-place the
             //   night. Codes persist when the burst closes (persistHypnogramBurst).
             is OuraEvent.TimeSyncEvent -> {
-                // #91: a 0x42 whose epoch is outside the 2020–2035 plausibility window is silently ignored,
+                // #91: a 0x42 whose epoch is outside the anchor plausibility window is silently ignored,
                 // so history samples stay unanchored (no sleep/daily). Log the rejection with the offending
                 // epoch; only announce "acquired" when the sync ACTUALLY anchored (the old unconditional
                 // "acquired" line fired even on a rejected sync). `epochMs` holds the raw wire value, which
@@ -2138,7 +2138,7 @@ class OuraLiveSource(
                     }
                 } else {
                     log("Oura: 0x42 time-sync REJECTED - implausible epoch ${e.value.epochMs}s (outside the " +
-                        "2020–2035 anchor window); history samples stay unanchored (#91)")
+                        "anchor window); history samples stay unanchored (#91)")
                 }
                 // The 0x42 time-sync can arrive ANYWHERE in a history-fetch stream, not necessarily first.
                 // Anything parked while unanchored gets its real time retroactively the moment it lands.
@@ -2151,7 +2151,7 @@ class OuraLiveSource(
                 // IMPLAUSIBLE-epoch beacon is a real failure (it can never anchor), so log just that.
                 if (!d.isPlausibleAnchorEpoch(e.value.unixSeconds)) {
                     log("Oura: 0x85 RTC beacon REJECTED - implausible epoch ${e.value.unixSeconds}s (outside " +
-                        "the 2020–2035 anchor window) (#91)")
+                        "the anchor window) (#91)")
                 }
             }
             is OuraEvent.TierB -> {

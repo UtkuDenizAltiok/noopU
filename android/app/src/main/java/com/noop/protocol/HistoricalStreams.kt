@@ -915,7 +915,7 @@ fun extractHistoricalStreams(
     // path (which would otherwise reject everything). Take the LATER of the supplied correlation wall and
     // the real clock so a test that passes a recent wallClockRef still has a sane upper bound, and the
     // replay path's wallClockRef=0 falls back to the real clock. Mirrors the Swift wallNow seam.
-    wallNow: Long = maxOf(wallClockRef.toLong(), System.currentTimeMillis() / 1000L),
+    wallNow: Long = maxOf(wallClockRef.toUInt().toLong(), System.currentTimeMillis() / 1000L),
     // SESSION-RELATIVE bounds (#547): the strap's own GET_DATA_RANGE oldest/newest markers for THIS sync.
     // null on the replay/import/no-range paths — the gate then falls back to the absolute-only floor
     // (unchanged). Kept in lockstep with the Swift extractHistoricalStreams session args.
@@ -962,7 +962,11 @@ fun extractHistoricalStreams(
         return ts >= oldest - SESSION_RANGE_MARGIN && ts <= newest + SESSION_RANGE_MARGIN
     }
 
-    fun wall(deviceTs: Int?): Int? = if (deviceTs == null) null else wallClockRef + (deviceTs - deviceClockRef)
+    // Both references are unsigned Unix seconds carried in Ints. Compute the offset
+    // after widening so subtraction and rounding cannot wrap at the signed boundary.
+    val wallSeconds = wallClockRef.toUInt().toLong()
+    val clockOffset = wallSeconds - deviceClockRef.toUInt().toLong()
+    fun wall(deviceTs: Int?): Long? = deviceTs.asU32()?.plus(clockOffset)
 
     // FIX #72: type-47 `unix` and EVENT `event_timestamp` are the strap RTC's own real-unix seconds.
     // When the strap RTC is grossly stale (it sat unused for months, so its clock is months behind) those
@@ -973,7 +977,6 @@ fun extractHistoricalStreams(
     // offset ~0 (< threshold) → rawTs unchanged (current behavior).
     val staleThreshold = HIST_STALE_CLOCK_THRESHOLD_SEC
     val snapGranularity = 300            // 5 min
-    val clockOffset = wallClockRef - deviceClockRef
     // #547: now NULLABLE. After resolving the final candidate ts (BOTH the raw pass-through branch AND the
     // corrected branch, including the anti-future fallback that keeps rawTs), reject the record entirely
     // when its timestamp is implausible — older than 2023-11 or more than a day ahead of now. pikapik's
@@ -987,7 +990,7 @@ fun extractHistoricalStreams(
             if (kotlin.math.abs(clockOffset) <= staleThreshold) return@run rawTs
             val snapped = (if (clockOffset >= 0) clockOffset + snapGranularity / 2
                            else clockOffset - snapGranularity / 2) / snapGranularity * snapGranularity
-            val corrected = rawTs + snapped.toLong()
+            val corrected = rawTs + snapped
             // A fully-drained strap whose RTC reset to ~epoch (year ~1971) reports a near-zero
             // deviceClockRef while its frames still carry the true-unix rawTs; clockOffset is then
             // ~decades and this "correction" hurls every historical sample into the future (field: year
@@ -995,7 +998,7 @@ fun extractHistoricalStreams(
             // A record can't post-date its own capture, so when corrected overshoots wall time the offset
             // was bogus — keep the raw ts. Genuine stale (strap behind real time) has corrected <= wall,
             // so this is a no-op there. (PR #471, @cataboysbusiness-debug)
-            if (corrected > wallClockRef + snapGranularity) rawTs else corrected
+            if (corrected > wallSeconds + snapGranularity) rawTs else corrected
         }
         if (!plausible(candidate)) {
             droppedImplausible++
@@ -1248,11 +1251,11 @@ fun extractHistoricalStreams(
                 val ts = wall(parsed.parsed.intOrNull("timestamp")) ?: continue
                 // #547: gate the wall()-corrected REALTIME_RAW_DATA ts on the same plausibility window — a
                 // bad device clock here would otherwise inject a far-past / future-dated HR/RR row.
-                if (!plausible(ts.toLong())) { droppedImplausible++; continue }
-                parsed.parsed.intOrNull("heart_rate")?.let { bpm -> hr.add(HrRow(ts.toLong(), bpm)) }
+                if (!plausible(ts)) { droppedImplausible++; continue }
+                parsed.parsed.intOrNull("heart_rate")?.let { bpm -> hr.add(HrRow(ts, bpm)) }
                 @Suppress("UNCHECKED_CAST")
                 (parsed.parsed["rr_intervals"] as? List<Int>)?.forEach { rrMs ->
-                    rr.add(RrRow(ts.toLong(), rrMs))
+                    rr.add(RrRow(ts, rrMs))
                 }
             }
 
@@ -1264,7 +1267,7 @@ fun extractHistoricalStreams(
                 // suppressed, so the offload extractor MUST handle these.
                 val parsed = Framing.parseFrame(frame, family)
                 if (!parsed.ok) continue
-                val rawTs = parsed.parsed.intOrNull("event_timestamp")?.toLong() ?: continue
+                val rawTs = parsed.parsed.intOrNull("event_timestamp").asU32() ?: continue
                 val kind = (parsed.parsed["event"] as? String) ?: ""
                 // #547: correctedWall now nullable — an EVENT with an implausible event_timestamp is
                 // skipped so a bad-clock wrist/charge/battery event can't enter the DB.
@@ -1287,7 +1290,7 @@ fun extractHistoricalStreams(
                 // No device timestamp on COMMAND_RESPONSE → stamp battery at wallClockRef (Swift parity).
                 val parsed = Framing.parseFrame(frame, family)
                 if (!parsed.ok) continue
-                appendHistBattery(battery, wallClockRef.toLong(), parsed.parsed)
+                appendHistBattery(battery, wallSeconds, parsed.parsed)
             }
 
             // #891: no branch handles this type, so the record is dropped — count it first, or an offload

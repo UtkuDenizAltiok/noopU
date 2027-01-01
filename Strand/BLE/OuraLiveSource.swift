@@ -2266,7 +2266,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 break
 
             case .timeSync(let ts):
-                // #91: a 0x42 whose epoch is outside the 2020–2035 plausibility window is silently ignored,
+                // #91: a 0x42 whose epoch is outside the anchor plausibility window is silently ignored,
                 // so history samples stay unanchored (no sleep/daily). Log the rejection with the offending
                 // epoch; only announce "acquired" when the sync ACTUALLY anchored (the old unconditional
                 // "acquired" line fired even on a rejected sync). `epochMs` holds the raw wire value, which
@@ -2277,7 +2277,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                         log("Oura: UTC time anchor acquired - history-fetched samples now get their real time")
                     }
                 } else {
-                    log("Oura: 0x42 time-sync REJECTED - implausible epoch \(ts.epochMs)s (outside the 2020–2035 anchor window); history samples stay unanchored (#91)")
+                    log("Oura: 0x42 time-sync REJECTED - implausible epoch \(ts.epochMs)s (outside the anchor window); history samples stay unanchored (#91)")
                 }
                 // The 0x42 time-sync can arrive ANYWHERE in a history-fetch stream, not necessarily first.
                 // Anything parked while unanchored gets its real time retroactively the moment an anchor lands.
@@ -2289,7 +2289,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 // beacon ignored because a primary anchor already exists is NORMAL and not logged; only an
                 // IMPLAUSIBLE-epoch beacon is a real failure (it can never anchor), so log just that.
                 if !OuraDriver.isPlausibleAnchorEpoch(Int64(r.unixSeconds)) {
-                    log("Oura: 0x85 RTC beacon REJECTED - implausible epoch \(r.unixSeconds)s (outside the 2020–2035 anchor window) (#91)")
+                    log("Oura: 0x85 RTC beacon REJECTED - implausible epoch \(r.unixSeconds)s (outside the anchor window) (#91)")
                 }
 
             case .tierB(let summary):

@@ -234,18 +234,22 @@ func registerPostHooks() {
             fb.parsed["fw_harvard"] = .string("\(h0).\(h1).\(h2).\(h3)")
             fb.parsed["fw_boylston"] = .string("\(b0).\(b1).\(b2).\(b3)")
         case "GET_DATA_RANGE":
-            // Set membership instead of an O(n) linear scan inside a byte-by-byte sliding window
-            // over the whole payload (was O(n^2)).
-            var seen = Set<UInt32>()
+            // Prefer the response's word grid. With a moving upper bound, a four-byte
+            // overlap between two old dates can eventually look like a newer timestamp.
+            // Preserve the sliding scan as a fallback for off-grid replies.
+            let ceiling = UInt32(DataRange.markerCeiling(wallNowUnix: Int(Date().timeIntervalSince1970)))
+            var aligned = Set<UInt32>()
+            var offGrid = Set<UInt32>()
             var o = 3
             while o < pay.count - 3 {
                 let v = UInt32(pay[o]) | (UInt32(pay[o + 1]) << 8)
                     | (UInt32(pay[o + 2]) << 16) | (UInt32(pay[o + 3]) << 24)
-                if v >= 1_600_000_000 && v <= 1_800_000_000 {
-                    seen.insert(v)
+                if v >= 1_600_000_000 && v <= ceiling {
+                    if (o - 3) % 4 == 0 { aligned.insert(v) } else { offGrid.insert(v) }
                 }
                 o += 1
             }
+            let seen = aligned.isEmpty ? offGrid : aligned
             if let lo = seen.min(), let hi = seen.max() {
                 fb.parsed["history_oldest"] = .string(
                     utcRangeFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(lo))))

@@ -11,11 +11,9 @@ import XCTest
 /// These mirror the Android `HistoricalStreamsTimestampGateTest` 1:1 — SAME bounds, SAME behavior.
 final class HistoricalTimestampGateTests: XCTestCase {
 
-    // A plausible recent capture instant used as both the strap ts and the wall ref. The gate anchors its
-    // FUTURE bound on the LATER of this ref and the live clock, so "recent past" tests stay deterministic
-    // (always < now) while "future" tests use a value clearly beyond the live clock + margin (FAR_FUTURE).
-    private let wallNow = Int(Date().timeIntervalSince1970) - 7 * 86_400   // a week ago — unambiguously past
-    // Year ~2096 — beyond any plausible live clock + FUTURE_MARGIN, the shape of pikapik's future garbage.
+    // Replay the bad-clock capture against the clock at capture. Its November 2027
+    // timestamp eventually becomes a valid date, so do not compare it to the test host.
+    private let wallNow = 1_780_916_150
     private let FAR_FUTURE = 4_000_000_000
 
     /// Build a synthetic CRC-valid type-47 HISTORICAL_DATA ParsedFrame carrying `unix` + a fixed HR, so
@@ -56,7 +54,7 @@ final class HistoricalTimestampGateTests: XCTestCase {
 
     func testKeepsNormalRecord() {
         let st = extractHistoricalStreams([histFrame(unix: wallNow, bpm: 61)],
-                                          deviceClockRef: wallNow, wallClockRef: wallNow)
+                                          deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.hr.count, 1)
         XCTAssertEqual(st.hr.first?.ts, wallNow)
         XCTAssertEqual(st.hr.first?.bpm, 61)
@@ -64,9 +62,9 @@ final class HistoricalTimestampGateTests: XCTestCase {
     }
 
     func testRejectsFutureDatedRecord() {
-        // A record dated far beyond now (live clock + margin) — can't post-date its own capture; bad clock.
+        // A record dated far beyond now (capture clock + margin) — can't post-date its own capture; bad clock.
         let st = extractHistoricalStreams([histFrame(unix: FAR_FUTURE)],
-                                          deviceClockRef: wallNow, wallClockRef: wallNow)
+                                          deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.hr.count, 0, "future-dated record must be dropped")
         XCTAssertEqual(st.droppedImplausible, 1)
     }
@@ -75,9 +73,20 @@ final class HistoricalTimestampGateTests: XCTestCase {
         // pikapik's literal garbage values: a far-past 2009-ish second, and the bogus 2027=1827642881.
         let st = extractHistoricalStreams(
             [histFrame(unix: 1_250_000_000), histFrame(unix: 1_827_642_881)],
-            deviceClockRef: wallNow, wallClockRef: wallNow)
+            deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.hr.count, 0, "far-past AND >ceiling garbage must both be dropped")
         XCTAssertEqual(st.droppedImplausible, 2)
+    }
+
+    func testAnEpochIsRejectedOnlyWhileBeyondTheFutureMargin() {
+        let epoch = 1_827_642_881
+        let boundary = epoch - FUTURE_MARGIN
+        for now in [boundary - 1, boundary, epoch, 2_208_988_800] {
+            let rows = extractHistoricalStreams([histFrame(unix: epoch)],
+                                                deviceClockRef: 0, wallClockRef: 0, wallNow: now)
+            XCTAssertEqual(rows.hr.first?.ts, now < boundary ? nil : epoch)
+            XCTAssertEqual(rows.droppedImplausible, now < boundary ? 1 : 0)
+        }
     }
 
     func testMixedChunkKeepsOnlyPlausible() {
@@ -88,7 +97,7 @@ final class HistoricalTimestampGateTests: XCTestCase {
             histFrame(unix: FAR_FUTURE),                // far future — drop
             histFrame(unix: 1_827_642_881),             // bogus 2027=1827642881 (> now+margin) — drop
         ]
-        let st = extractHistoricalStreams(frames, deviceClockRef: wallNow, wallClockRef: wallNow)
+        let st = extractHistoricalStreams(frames, deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.hr.count, 2)
         XCTAssertEqual(st.hr.map(\.bpm).sorted(), [55, 58])
         XCTAssertEqual(st.droppedImplausible, 3)
@@ -100,7 +109,7 @@ final class HistoricalTimestampGateTests: XCTestCase {
         // RAW ts — which here is far-past garbage (~1970). The #547 gate then drops that raw ts rather
         // than banking a 1970 row. deviceClockRef ~epoch, wallClockRef = now → big positive offset.
         let st = extractHistoricalStreams([histFrame(unix: 100_000)],
-                                          deviceClockRef: 50_000, wallClockRef: wallNow)
+                                          deviceClockRef: 50_000, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.hr.count, 0, "a near-epoch raw ts must be gated out, not banked")
         XCTAssertEqual(st.droppedImplausible, 1)
     }
@@ -115,13 +124,13 @@ final class HistoricalTimestampGateTests: XCTestCase {
         // The #547 archetype: a 2024-12-25 record arrives in a sync whose strap GET_DATA_RANGE window is a
         // 2026 fortnight. The record CLEARS the absolute 2023-11 floor, but it's months before the strap's
         // OWN oldest banked marker → wandering-clock pollution. Session-relative gate must DROP it.
-        let newest = Int(Date().timeIntervalSince1970) - 86_400          // strap's newest banked: ~yesterday
+        let newest = wallNow - 86_400          // strap's newest banked: ~yesterday
         let oldest = newest - 14 * 86_400                                // strap banked a 2-week window
         let badYule = 1_735_084_800                                      // 2024-12-25 00:00 UTC (clears floor)
         let st = extractHistoricalStreams(
             [histFrame(unix: badYule)],
             deviceClockRef: newest, wallClockRef: newest,
-            sessionOldestUnix: oldest, sessionNewestUnix: newest)
+            sessionOldestUnix: oldest, sessionNewestUnix: newest, wallNow: wallNow)
         XCTAssertEqual(st.hr.count, 0, "a floor-clearing record months before the strap's own window is dropped")
         XCTAssertEqual(st.droppedImplausible, 1)
     }
@@ -129,13 +138,13 @@ final class HistoricalTimestampGateTests: XCTestCase {
     func testSessionRelativeKeepsLegitimatelyOldInWindowBackfill() {
         // A legitimately-OLD record that sits WITHIN the strap's banked [oldest, newest] window is real
         // history (a deep oldest-first backfill) and must be KEPT — session-relative, not absolute.
-        let newest = Int(Date().timeIntervalSince1970) - 86_400
+        let newest = wallNow - 86_400
         let oldest = newest - 30 * 86_400                                // a month of banked backlog
         let realOld = oldest + 2 * 86_400                                // 2 days into the window — real history
         let st = extractHistoricalStreams(
             [histFrame(unix: realOld, bpm: 64)],
             deviceClockRef: newest, wallClockRef: newest,
-            sessionOldestUnix: oldest, sessionNewestUnix: newest)
+            sessionOldestUnix: oldest, sessionNewestUnix: newest, wallNow: wallNow)
         XCTAssertEqual(st.hr.count, 1, "an in-window legitimately-old record is real backfill — keep it")
         XCTAssertEqual(st.hr.first?.bpm, 64)
         XCTAssertEqual(st.droppedImplausible, 0)
@@ -146,7 +155,7 @@ final class HistoricalTimestampGateTests: XCTestCase {
         // record then SURVIVES (it clears the absolute floor) exactly as before this change.
         let badYule = 1_735_084_800
         let st = extractHistoricalStreams([histFrame(unix: badYule, bpm: 70)],
-                                          deviceClockRef: badYule, wallClockRef: badYule)
+                                          deviceClockRef: badYule, wallClockRef: badYule, wallNow: wallNow)
         XCTAssertEqual(st.hr.count, 1, "with no session markers the absolute-only gate keeps a floor-clearing ts")
         XCTAssertEqual(st.droppedImplausible, 0)
     }
@@ -154,12 +163,12 @@ final class HistoricalTimestampGateTests: XCTestCase {
     func testSessionRelativeIgnoresMalformedMarkers() {
         // A wrong-epoch / below-floor oldest marker must NEVER reject real data — the gate falls back to
         // absolute-only when the markers aren't trustworthy (oldest below the floor here).
-        let newest = Int(Date().timeIntervalSince1970) - 86_400
+        let newest = wallNow - 86_400
         let realRecent = newest - 3600
         let st = extractHistoricalStreams(
             [histFrame(unix: realRecent, bpm: 58)],
             deviceClockRef: newest, wallClockRef: newest,
-            sessionOldestUnix: 12_345, sessionNewestUnix: newest)   // oldest < MIN_PLAUSIBLE_UNIX → malformed
+            sessionOldestUnix: 12_345, sessionNewestUnix: newest, wallNow: wallNow)   // oldest < MIN_PLAUSIBLE_UNIX → malformed
         XCTAssertEqual(st.hr.count, 1, "a malformed (below-floor) oldest marker must not reject real data")
         XCTAssertEqual(st.droppedImplausible, 0)
     }
@@ -170,14 +179,14 @@ final class HistoricalTimestampGateTests: XCTestCase {
         // Three dropped bad-clock records — the returned span must bracket their OWN dated values so the
         // strap log can show whether the whole poisoned range is future-dated.
         let frames = [histFrame(unix: 1_250_000_000), histFrame(unix: FAR_FUTURE), histFrame(unix: 1_827_642_881)]
-        let st = extractHistoricalStreams(frames, deviceClockRef: wallNow, wallClockRef: wallNow)
+        let st = extractHistoricalStreams(frames, deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.droppedImplausible, 3)
         XCTAssertEqual(st.droppedImplausibleOldestTs, 1_250_000_000)
         XCTAssertEqual(st.droppedImplausibleNewestTs, FAR_FUTURE)
     }
 
     func testNoDropLeavesSpanNil() {
-        let st = extractHistoricalStreams([histFrame(unix: wallNow)], deviceClockRef: wallNow, wallClockRef: wallNow)
+        let st = extractHistoricalStreams([histFrame(unix: wallNow)], deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertNil(st.droppedImplausibleOldestTs)
         XCTAssertNil(st.droppedImplausibleNewestTs)
         XCTAssertTrue(st.droppedRtcEvents.isEmpty)
@@ -187,7 +196,7 @@ final class HistoricalTimestampGateTests: XCTestCase {
         // A future-dated RTC_LOST: the #547 gate still DROPS it from persistence (bad ts), but #324 captures
         // it (kind + rawTs) as the ground-truth signal that the clock reset.
         let st = extractHistoricalStreams([eventFrame(kind: "RTC_LOST(13)", unix: FAR_FUTURE)],
-                                          deviceClockRef: wallNow, wallClockRef: wallNow)
+                                          deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.events.count, 0, "the future-dated event is still dropped from persistence")
         XCTAssertEqual(st.droppedRtcEvents.count, 1)
         XCTAssertEqual(st.droppedRtcEvents.first?.kind, "RTC_LOST(13)")
@@ -197,7 +206,7 @@ final class HistoricalTimestampGateTests: XCTestCase {
     func testPlausibleRtcEventKeptNotCaptured() {
         // A plausible RTC_LOST is a normal kept event — never captured as "dropped".
         let st = extractHistoricalStreams([eventFrame(kind: "RTC_LOST(13)", unix: wallNow)],
-                                          deviceClockRef: wallNow, wallClockRef: wallNow)
+                                          deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.droppedRtcEvents.count, 0)
         XCTAssertEqual(st.events.count, 1)
     }
@@ -205,7 +214,7 @@ final class HistoricalTimestampGateTests: XCTestCase {
     func testNonRtcDroppedEventNotCaptured() {
         // A future-dated NON-rtc event (WRIST_ON) is dropped + counted, but NOT captured (only RTC-state kinds).
         let st = extractHistoricalStreams([eventFrame(kind: "WRIST_ON(9)", unix: FAR_FUTURE)],
-                                          deviceClockRef: wallNow, wallClockRef: wallNow)
+                                          deviceClockRef: wallNow, wallClockRef: wallNow, wallNow: wallNow)
         XCTAssertEqual(st.droppedRtcEvents.count, 0)
         XCTAssertEqual(st.droppedImplausible, 1, "still counted as a dropped implausible record")
     }

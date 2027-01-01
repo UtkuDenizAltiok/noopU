@@ -7,24 +7,35 @@ import Foundation
 /// Living here means both a WhoopProtocol `swift test` and the Kotlin JVM test pin the parity — the app-target
 /// copies were previously testable on the Kotlin side only.
 public enum DataRange {
+    /// Preserve the old range for replay. Keep two years of headroom so a bad device clock
+    /// can still reach the future-date check. This is a search bound, never permission to
+    /// store future samples. Exclude the all-ones word from erased flash.
+    static func markerCeiling(wallNowUnix: Int) -> Int {
+        let last = Int(UInt32.max) - 1
+        let rolling = min(wallNowUnix, last) + 2 * 366 * 86_400
+        return min(last, max(1_900_000_000, rolling))
+    }
+
     /// The newest plausible unix time banked by the strap, from a GET_DATA_RANGE frame.
     ///
     /// Scans EVERY byte offset — the newest-record `u32` isn't on a fixed grid (it sits at byte offset 8 on
     /// WHOOP 4.0, off the old aligned-from-7 scan, which straddled it and returned nil). Keeps the newest
-    /// word inside a plausible unix window (2023-11…2030-03), preferring the newest that is NOT implausibly
+    /// word inside the moving search window, preferring the newest that is NOT implausibly
     /// future (> `wallNowUnix + futureSkewSeconds`) so a garbage future word can't latch and stall auto-sync
     /// (#451/#928/#1012). Falls back to the newest-any word so a genuinely future-dated RTC is still surfaced
     /// downstream and the future-date guard still fires. Returns nil only for a too-short frame or no
     /// plausible word at all.
     public static func newestUnix(from frame: [UInt8], wallNowUnix: Int, futureSkewSeconds: Int) -> Int? {
         guard frame.count >= 4 else { return nil }
-        let futureCutoff = wallNowUnix + futureSkewSeconds
+        let ceiling = markerCeiling(wallNowUnix: wallNowUnix)
+        let (sum, overflow) = wallNowUnix.addingReportingOverflow(futureSkewSeconds)
+        let futureCutoff = overflow ? (futureSkewSeconds < 0 ? Int.min : Int.max) : sum
         var newestNotFuture: Int? = nil
         var newestAny: Int? = nil
         var i = 0
         while i + 4 <= frame.count {
             let w = Int(frame[i]) | Int(frame[i + 1]) << 8 | Int(frame[i + 2]) << 16 | Int(frame[i + 3]) << 24
-            if w >= 1_700_000_000 && w <= 1_900_000_000 {
+            if w >= MIN_PLAUSIBLE_UNIX && w <= ceiling {
                 newestAny = max(newestAny ?? 0, w)
                 if w <= futureCutoff { newestNotFuture = max(newestNotFuture ?? 0, w) }
             }
@@ -45,13 +56,15 @@ public enum DataRange {
     /// The aligned grid skips that straddle, so real frames with no distinct oldest word return nil here.
     /// Do NOT "make this consistent with `newestUnix`" by scanning every offset without anchoring — see
     /// `DataRangeTests.testOldestAlignedScanSkipsTheSpuriousOffset6Straddle`.
-    public static func oldestUnix(from frame: [UInt8]) -> Int? {
+    public static func oldestUnix(from frame: [UInt8],
+                                  wallNowUnix: Int = Int(Date().timeIntervalSince1970)) -> Int? {
         guard frame.count > 7 else { return nil }
+        let ceiling = markerCeiling(wallNowUnix: wallNowUnix)
         var oldest: Int? = nil
         var i = 7
         while i + 4 <= frame.count {
             let w = Int(frame[i]) | Int(frame[i + 1]) << 8 | Int(frame[i + 2]) << 16 | Int(frame[i + 3]) << 24
-            if w >= 1_700_000_000 && w <= 1_900_000_000 { oldest = min(oldest ?? .max, w) }
+            if w >= MIN_PLAUSIBLE_UNIX && w <= ceiling { oldest = min(oldest ?? .max, w) }
             i += 4
         }
         return oldest

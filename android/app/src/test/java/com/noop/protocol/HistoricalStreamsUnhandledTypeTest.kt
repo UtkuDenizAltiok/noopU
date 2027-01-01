@@ -21,7 +21,7 @@ import org.junit.Test
  */
 class HistoricalStreamsUnhandledTypeTest {
 
-    private val wallNow = (System.currentTimeMillis() / 1000L).toInt() - 7 * 86_400
+    private val wallNow = 1_780_916_150
 
     /**
      * A CRC-valid WHOOP 4.0 frame of packet type [t] with an empty body — the shape of a record whose
@@ -49,7 +49,7 @@ class HistoricalStreamsUnhandledTypeTest {
     }
 
     private fun extract(frames: List<ByteArray>) =
-        extractHistoricalStreams(frames, wallNow, wallNow, DeviceFamily.WHOOP4)
+        extractHistoricalStreams(frames, wallNow, wallNow, DeviceFamily.WHOOP4, wallNow = wallNow.toLong())
 
     // --- the gap this closes ---
 

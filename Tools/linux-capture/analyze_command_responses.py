@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """analyze_command_responses.py — validate the WHOOP 5 COMMAND_RESPONSE (+4) decode against a capture.
 
-Local dev helper (not part of the committed tooling). Run it on a capture taken with
+Run this helper on a capture taken with
 `whoop_capture.py --model whoop5 --commands`: it isolates the type-36 frames, reads the response
-command at frame[10] and the payload at frame[11:] (the 4.0 offsets + 4), and applies the same field
-math as the 4.0 `command_response` post-hook so we can confirm the +4 hypothesis at a glance.
+command at frame[10] and the payload at frame[11:] (the 4.0 offsets + 4), and reports fields including the aligned
+history markers.
 
     python3 analyze_command_responses.py capture_cmds.json
 """
 import json
 import sys
+import time
 
 from capture_io import configure_utf8_stdio
 import whoop_frame as wf
@@ -23,8 +24,8 @@ def u16(b, o): return int.from_bytes(b[o:o + 2], "little") if o + 2 <= len(b) el
 def u32(b, o): return int.from_bytes(b[o:o + 4], "little") if o + 4 <= len(b) else None
 
 
-def decode(resp_cmd, pay):
-    """Mirror the 4.0 command_response hook on `pay` (= frame[11:] for whoop5)."""
+def decode(resp_cmd, pay, *, wall_now=None):
+    """Read a WHOOP 5 command response on `pay` (= frame[11:] for whoop5)."""
     name = CMD.get(resp_cmd, f"cmd{resp_cmd}")
     if name == "GET_BATTERY_LEVEL" and len(pay) >= 4:
         return f"battery_pct={u16(pay, 2) / 10}"
@@ -36,8 +37,10 @@ def decode(resp_cmd, pay):
         fw = ".".join(str(u32(pay, o)) for o in (3, 7, 11, 15))
         return f"fw_harvard={fw}"
     if name == "GET_DATA_RANGE":
-        vals = sorted({u32(pay, o) for o in range(3, len(pay) - 3)
-                       if 1_600_000_000 <= (u32(pay, o) or 0) <= 1_800_000_000})
+        # WHOOP 5 packs u32s on a four-byte grid after the three response bytes.
+        ceiling = wf.history_marker_ceiling(int(time.time()) if wall_now is None else wall_now)
+        vals = sorted({v for o in range(3, len(pay) - 3, 4)
+                       if 1_600_000_000 <= (v := u32(pay, o)) <= ceiling})
         return f"history_range={vals[0]}..{vals[-1]}" if vals else "history_range=(none found)"
     return "(unmapped — inspect raw)"
 

@@ -50,6 +50,23 @@ class DataRangeScanTest {
     }
 
     @Test
+    fun rollingRangeUsesUnsignedSecondsAndKeepsFutureProtection() {
+        val skew = 48L * 3600
+        for (now in listOf(1_800_000_001L, 1_900_000_001L, 2_147_483_648L, 2_208_988_800L, 4_102_444_801L)) {
+            val frame = frameWithU32(11, 7, now)
+            assertEquals(now, DataRange.newestUnix(frame, now, skew))
+            assertEquals(now, DataRange.oldestUnix(frame, now))
+            val future = now + 400 * 86_400
+            val ahead = frameWithU32(4, 0, future)
+            assertEquals(future, DataRange.newestUnix(ahead, now, skew))
+            assertEquals(now, DataRange.newestUnix(frame + ahead, now, skew))
+        }
+        val ceiling = DataRange.markerCeiling(2_208_988_800L)
+        assertNull(DataRange.oldestUnix(frameWithU32(11, 7, ceiling + 1), 2_208_988_800L))
+        assertNull(DataRange.newestUnix(ByteArray(4) { -1 }, Long.MAX_VALUE, skew))
+    }
+
+    @Test
     fun `a lone future-dated straddle never becomes the frontier`() {
         // Real "today" word plus a fabricated far-future word: the true frontier is today, not the future.
         val future = WALL_NOW + 400L * 86_400L

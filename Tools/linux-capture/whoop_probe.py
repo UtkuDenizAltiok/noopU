@@ -33,9 +33,8 @@ CMD_GET_CLOCK = 11
 CMD_GET_DATA_RANGE = 34
 CMD_GET_BATTERY_LEVEL = 26
 
-# Plausible window for a *real* unix timestamp (≈2023-11 … 2030), used to tell a correctly-set strap
-# clock from a stale/reset one.
-UNIX_LO, UNIX_HI = 1_700_000_000, 1_900_000_000
+# Ignore reset clocks and old, implausible history markers.
+UNIX_LO = 1_700_000_000
 
 
 def u32le(b: bytes, off: int) -> int:
@@ -90,6 +89,7 @@ async def run(args):
         await asyncio.sleep(1.0)
 
     wall = int(time.time())
+    ceiling = wf.history_marker_ceiling(wall)
     print(f"\nwall clock now: {wall}  ({time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(wall))})")
 
     # --- GET_CLOCK ---------------------------------------------------------------------------------
@@ -100,9 +100,9 @@ async def run(args):
     if device_clock is not None:
         drift = wall - device_clock
         dc_str = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(device_clock))
-        ok = UNIX_LO <= device_clock <= UNIX_HI
+        ok = UNIX_LO <= device_clock <= ceiling
         print(f"strap RTC:      {device_clock}  ({dc_str})  "
-              f"{'OK — clock is current' if ok else 'STALE — clock is wrong'}")
+              f"{'plausible date — check drift below' if ok else 'STALE — clock is wrong'}")
         print(f"drift:          {drift:+d} s  ({drift / 86400:+.1f} days)")
     else:
         print("strap RTC:      no GET_CLOCK response (strap may not support cmd 11 on this fw)")
@@ -115,7 +115,7 @@ async def run(args):
         # records keep the (correct) timestamp they were written with, even after the live RTC resets.
         hits = sorted({int.from_bytes(raw[i:i + 4], "little")
                        for i in range(len(raw) - 3)
-                       if UNIX_LO <= int.from_bytes(raw[i:i + 4], "little") <= UNIX_HI})
+                       if UNIX_LO <= int.from_bytes(raw[i:i + 4], "little") <= ceiling})
         print(f"\nGET_DATA_RANGE: {raw.hex()}")
         if hits:
             oldest, newest = hits[0], hits[-1]

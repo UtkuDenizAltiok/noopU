@@ -8,17 +8,33 @@ package com.noop.protocol
  */
 object DataRange {
     /**
+     * Preserve old captures and keep bad RTC values visible to the separate future-date check.
+     * Exclude erased flash. This bound never authorizes storing future samples.
+     * Kotlin twin of Swift's `DataRange.markerCeiling`.
+     */
+    internal fun markerCeiling(wallNowUnix: Long): Long {
+        val last = 0xffff_fffeL
+        val rolling = minOf(wallNowUnix, last) + 2L * 366 * 86_400
+        return minOf(last, maxOf(1_900_000_000L, rolling))
+    }
+
+    /**
      * The newest plausible unix time banked by the strap, from a GET_DATA_RANGE frame. Scans EVERY byte
      * offset (the newest-record u32 isn't on a fixed grid — it sits at byte offset 8 on WHOOP 4, off the
-     * old aligned-from-7 scan), keeps the newest word in a plausible unix window (2023-11..2030-03),
+     * old aligned-from-7 scan), keeps the newest word in the moving search window,
      * preferring the newest that is NOT implausibly future (> wallNowUnix + futureSkewSeconds) so a garbage
      * future word can't latch and stall auto-sync (#451/#928/#1012). Falls back to the newest-any word so a
      * genuinely future-dated RTC is still surfaced downstream. null only for a too-short frame or no
-     * plausible word. Mirrors Swift `DataRange.newestUnix`.
+     * plausible word. Kotlin twin of Swift's `DataRange.newestUnix`.
      */
     fun newestUnix(frame: ByteArray, wallNowUnix: Long, futureSkewSeconds: Long): Long? {
         if (frame.size < 4) return null
-        val futureCutoff = wallNowUnix + futureSkewSeconds
+        val ceiling = markerCeiling(wallNowUnix)
+        val futureCutoff = when {
+            futureSkewSeconds > 0 && wallNowUnix > Long.MAX_VALUE - futureSkewSeconds -> Long.MAX_VALUE
+            futureSkewSeconds < 0 && wallNowUnix < Long.MIN_VALUE - futureSkewSeconds -> Long.MIN_VALUE
+            else -> wallNowUnix + futureSkewSeconds
+        }
         var newestNotFuture: Long? = null
         var newestAny: Long? = null
         var i = 0
@@ -27,7 +43,7 @@ object DataRange {
                 ((frame[i + 1].toLong() and 0xFFL) shl 8) or
                 ((frame[i + 2].toLong() and 0xFFL) shl 16) or
                 ((frame[i + 3].toLong() and 0xFFL) shl 24)
-            if (w in 1_700_000_000L..1_900_000_000L) {
+            if (w in MIN_PLAUSIBLE_UNIX..ceiling) {
                 newestAny = maxOf(newestAny ?: 0L, w)
                 if (w <= futureCutoff) newestNotFuture = maxOf(newestNotFuture ?: 0L, w)
             }
@@ -48,10 +64,11 @@ object DataRange {
      * immune — the real newest dominates it — which is why [newestUnix] can scan every offset. The aligned
      * grid skips that straddle, so real frames with no distinct oldest word return null here. Do NOT "make
      * this consistent with newestUnix" by scanning every offset without anchoring — see DataRangeScanTest.
-     * Mirrors Swift `DataRange.oldestUnix`.
+     * Kotlin twin of Swift's `DataRange.oldestUnix`.
      */
-    fun oldestUnix(frame: ByteArray): Long? {
+    fun oldestUnix(frame: ByteArray, wallNowUnix: Long = System.currentTimeMillis() / 1000L): Long? {
         if (frame.size <= 7) return null
+        val ceiling = markerCeiling(wallNowUnix)
         var oldest: Long? = null
         var i = 7
         while (i + 4 <= frame.size) {
@@ -59,7 +76,7 @@ object DataRange {
                 ((frame[i + 1].toLong() and 0xFFL) shl 8) or
                 ((frame[i + 2].toLong() and 0xFFL) shl 16) or
                 ((frame[i + 3].toLong() and 0xFFL) shl 24)
-            if (w in 1_700_000_000L..1_900_000_000L) oldest = minOf(oldest ?: Long.MAX_VALUE, w)
+            if (w in MIN_PLAUSIBLE_UNIX..ceiling) oldest = minOf(oldest ?: Long.MAX_VALUE, w)
             i += 4
         }
         return oldest

@@ -268,13 +268,13 @@ public final class OuraDriver {
         // #968: a corrupt/misaligned ring timestamp (seen on a full cursor=0 history dump) can convert to
         // an implausible epoch; return nil so the caller falls back to arrival time instead of banking it.
         //
-        // #1073: a banked SAMPLE is always in the past, so its upper bound is "now", NOT the 2020-2035
+        // #1073: a banked SAMPLE is always in the past, so its upper bound is "now", tighter than the
         // anchor window. That window is the right screen for ADOPTING a clock anchor and far too generous
         // for a sample — a corrupt ring timestamp that converts years ahead (measured on a live ring:
         // ~1,600 R-R beats stamped 2026→2034, and still accruing) passed it cleanly and got filed into a
         // future day, invisible to the night it belongs to. Gate a sample at `now + skew tolerance`
         // (minutes, absorbing ring-clock skew + anchor rounding) and keep the 2020 lower bound (the #968
-        // 1970 guard). The 2020-2035 window stays in `plausibleAnchorMs`, for anchor adoption only.
+        // 1970 guard). The broader window stays in `plausibleAnchorMs`, for anchor adoption only.
         let seconds = ms / 1000
         let nowSeconds = nowMsProvider() / 1000
         guard seconds >= Self.minPlausibleEpochSeconds,
@@ -356,13 +356,13 @@ public final class OuraDriver {
     /// possible pair, so it overwrites any earlier anchor (an in-log 0x42 from the same clock domain
     /// yields the same mapping anyway).
     public func adoptSyncTimeAnchor(ringTimestamp rt: UInt32, unixSeconds: Int64) -> Bool {
-        guard let ms = Self.plausibleAnchorMs(fromEpochSeconds: unixSeconds) else { return false }
+        guard let ms = Self.plausibleAnchorMs(fromEpochSeconds: unixSeconds, nowMs: nowMsProvider()) else { return false }
         anchorUtcMs = ms
         anchorRingTime = rt
         return true
     }
 
-    /// Bounds for a plausible anchor epoch (unix seconds): 2020-01-01 to 2035-01-01. A decoded 0x42/0x85
+    /// Bounds for a plausible anchor epoch (unix seconds): 2020 onward with a moving ceiling. A decoded 0x42/0x85
     /// value outside this range is a corrupt/misaligned record (seen on real hardware: a full cursor=0
     /// history dump hit one deep in the backlog) and is never trusted as an anchor (honest-data invariant).
     /// This gate ALSO bounds the input to the seconds->ms `* 1000` conversion so it can never overflow
@@ -376,17 +376,21 @@ public final class OuraDriver {
     /// corrupt by construction. Applies ONLY to `unixSeconds(forRingTimestamp:)`, never anchor adoption.
     private static let sampleFutureToleranceSeconds: Int64 = 300
 
-    private static func plausibleAnchorMs(fromEpochSeconds seconds: Int64) -> Int64? {
-        guard seconds >= minPlausibleEpochSeconds, seconds <= maxPlausibleEpochSeconds else { return nil }
+    private static func plausibleAnchorMs(fromEpochSeconds seconds: Int64, nowMs: Int64) -> Int64? {
+        // Preserve accepted anchors on replay. Beyond that range allow one day of clock skew
+        // for anchors only. Cap before multiplying, even if the supplied clock is corrupt.
+        let ceiling = min(0xffff_fffe, max(maxPlausibleEpochSeconds, nowMs / 1000 + 86_400))
+        guard seconds >= minPlausibleEpochSeconds, seconds <= ceiling else { return nil }
         return seconds * 1000   // safe: bounded input, cannot overflow
     }
 
-    /// True when `seconds` falls inside the anchor plausibility window (2020-01-01 .. 2035-01-01), i.e. the
+    /// True when `seconds` falls inside the anchor plausibility window for the supplied clock, i.e. the
     /// `.timeSync` / `.rtcBeacon` ingest would accept it. A record whose epoch is outside this is silently
     /// ignored so a garbage value can't anchor history to ~1970. Exposed READ-ONLY so OuraLiveSource can log
     /// WHY an anchor was rejected (#91) without duplicating the bounds or reaching into anchor state. Pure.
-    public static func isPlausibleAnchorEpoch(_ seconds: Int64) -> Bool {
-        plausibleAnchorMs(fromEpochSeconds: seconds) != nil
+    public static func isPlausibleAnchorEpoch(_ seconds: Int64,
+                                              nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> Bool {
+        plausibleAnchorMs(fromEpochSeconds: seconds, nowMs: nowMs) != nil
     }
 
     // MARK: - Record ingest (decode)
@@ -467,7 +471,7 @@ public final class OuraDriver {
             // raw value (a misaligned/corrupt record deep in the backlog); a naive `* 1000` overflows Int64
             // and traps. plausibleAnchorMs bounds-checks BEFORE multiplying, so an implausible value is
             // safely ignored (honest: never anchors to a garbage time) instead of crashing.
-            if let ms = Self.plausibleAnchorMs(fromEpochSeconds: ts.epochMs) {
+            if let ms = Self.plausibleAnchorMs(fromEpochSeconds: ts.epochMs, nowMs: nowMsProvider()) {
                 anchorUtcMs = ms
                 anchorRingTime = ts.ringTimestamp
             }
@@ -476,7 +480,7 @@ public final class OuraDriver {
             // Secondary UTC anchor (s5.5, 1s granularity): only fills in while no 0x42 anchor exists yet
             // this session, so a coarser beacon never overrides the primary time-sync anchor.
             guard let r = OuraDecoders.decodeRtcBeacon(record) else { return [] }
-            if anchorUtcMs == nil, let ms = Self.plausibleAnchorMs(fromEpochSeconds: Int64(r.unixSeconds)) {
+            if anchorUtcMs == nil, let ms = Self.plausibleAnchorMs(fromEpochSeconds: Int64(r.unixSeconds), nowMs: nowMsProvider()) {
                 anchorUtcMs = ms
                 anchorRingTime = r.ringTimestamp
             }

@@ -14,20 +14,20 @@ import org.json.JSONObject
  * `WhoopStore.encodePayload(_:)` (JSONEncoder with `.sortedKeys`), so the same payload always
  * serializes byte-identically (important for the event natural-key dedupe + macOS parity).
  *
- * `ts` widens Int (protocol, wall-clock unix seconds) -> Long (Room), matching every other ts in
- * the store.
+ * A protocol Int carries all 32 timestamp bits. Widen them as unsigned seconds before
+ * storage, including the first second after the signed range ends in January 2038.
  */
 object StreamPersistence {
 
     /** Convert a decoded protocol [Streams] batch into the Room [StreamBatch] insert shape. */
     fun toBatch(streams: Streams): StreamBatch = StreamBatch(
-        hr = streams.hr.map { HrRow(it.ts.toLong(), it.bpm) },
+        hr = streams.hr.map { HrRow(it.ts.toUInt().toLong(), it.bpm) },
         // `srcChannel` (#1071) rides through unchanged: which optical channel measured the beat is
         // decided by the decoder and must survive to the row, or the two Oura channels become
         // indistinguishable and every night is stored twice over.
-        rr = streams.rr.map { RrRow(it.ts.toLong(), it.rrMs, it.srcChannel) },
-        events = streams.events.map { EventEntry(it.ts.toLong(), it.kind, encodePayload(it.payload)) },
-        battery = streams.battery.map { BatteryRow(it.ts.toLong(), it.soc, it.mv, it.charging) },
+        rr = streams.rr.map { RrRow(it.ts.toUInt().toLong(), it.rrMs, it.srcChannel) },
+        events = streams.events.map { EventEntry(it.ts.toUInt().toLong(), it.kind, encodePayload(it.payload)) },
+        battery = streams.battery.map { BatteryRow(it.ts.toUInt().toLong(), it.soc, it.mv, it.charging) },
         // The WHOOP REALTIME_DATA stream carries no SpO2/skinTemp (those are type-47-only and arrive
         // via the historical-offload path), so for a WHOOP batch these stay empty. A live source that
         // DOES decode them (the Oura ring) populates the protocol Streams' spo2/skinTemp, which widen
@@ -36,13 +36,13 @@ object StreamPersistence {
         // persisted: Spo2Row/SkinTempRow (and the Room entities) have no unit column. The raw integers
         // follow fixed conventions (skinTemp = centi-°C, °C = raw/100; spo2 = raw_adc), documented on the
         // protocol carriers, so a missing column never causes a misread until a migration adds one.
-        spo2 = streams.spo2.map { Spo2Row(it.ts.toLong(), it.red, it.ir) },
-        skinTemp = streams.skinTemp.map { SkinTempRow(it.ts.toLong(), it.raw) },
+        spo2 = streams.spo2.map { Spo2Row(it.ts.toUInt().toLong(), it.red, it.ir) },
+        skinTemp = streams.skinTemp.map { SkinTempRow(it.ts.toUInt().toLong(), it.raw) },
         // resp is populated by a live source that decodes a respiration value itself — the Oura ring's
         // 0x6A `breath`, stored in milli-bpm under the ring's own deviceId (`OuraRespScale`). It stays
         // empty for a WHOOP live batch, whose respiration rows arrive on the historical-offload path.
         // The rows already carry the Room shape, so this is a pass-through, not a re-map.
-        resp = streams.resp.map { RespRow(it.ts.toLong(), it.raw) },
+        resp = streams.resp.map { RespRow(it.ts.toUInt().toLong(), it.raw) },
         // gravity/steps/ppgHr remain type-47-only (historical offload), unchanged.
     )
 

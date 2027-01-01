@@ -10766,8 +10766,9 @@ class WhoopBleClient(
             // with a forged timestamp cannot become the anchor this whole batch of live HR is stamped
             // against.
             .filter { it.ok && it.typeName == "REALTIME_DATA" }
-            .mapNotNull { (it.parsed["timestamp"] as? Number)?.toInt() }
-            .maxOrNull() ?: now
+            // Compare unsigned device seconds even when a batch straddles 0x80000000.
+            .mapNotNull { (it.parsed["timestamp"] as? Number)?.toInt()?.toUInt() }
+            .maxOrNull()?.toInt() ?: now
         val streams: Streams = extractStreams(parsed, deviceClockRef = newestRealtimeTs,
             wallClockRef = now, family = connectedFamily)
         val batch = StreamPersistence.toBatch(streams)

@@ -350,13 +350,13 @@ class OuraDriver(
         // #968: a corrupt/misaligned ring timestamp (seen on a full cursor=0 history dump) can convert to
         // an implausible epoch; return null so the caller falls back to arrival time instead of banking it.
         //
-        // #1073: a banked SAMPLE is always in the past, so its upper bound is "now", NOT the 2020-2035
+        // #1073: a banked SAMPLE is always in the past, so its upper bound is "now", tighter than the
         // anchor window. That window is the right screen for ADOPTING a clock anchor and far too generous
         // for a sample — a corrupt ring timestamp that converts years ahead (measured on a live ring:
         // ~1,600 R-R beats stamped 2026→2034, and still accruing) passed it cleanly and got filed into a
         // future day, invisible to the night it belongs to. Gate a sample at `now + skew tolerance`
         // (minutes, absorbing ring-clock skew + anchor rounding) and keep the 2020 lower bound (the #968
-        // 1970 guard). The 2020-2035 window stays in `plausibleAnchorMs`, for anchor adoption only.
+        // 1970 guard). The broader window stays in `plausibleAnchorMs`, for anchor adoption only.
         // Byte-identical to the Swift twin.
         val seconds = ms / 1000
         val nowSeconds = nowMsProvider() / 1000
@@ -379,24 +379,29 @@ class OuraDriver(
     }
 
     /**
-     * Bounds-check a decoded epoch (unix seconds) and convert to ms, or null if implausible. Kotlin twin
-     * of Swift's `plausibleAnchorMs(fromEpochSeconds:)`. The 2020-2035 gate rejects a corrupt/misaligned
+     * Bounds-check a decoded epoch (unix seconds) and convert to ms, or null if implausible.
+     * Kotlin twin of Swift's `OuraDriver.plausibleAnchorMs`. The moving gate rejects a corrupt/misaligned
      * 0x42/0x85 value (seen on real hardware: a full cursor=0 history dump hit one deep in the backlog) so
      * it is never trusted as an anchor (honest-data invariant). The gate ALSO bounds the input to the
      * seconds->ms `* 1000` conversion so it can never overflow Long.
      */
-    private fun plausibleAnchorMs(epochSeconds: Long): Long? {
-        if (epochSeconds < MIN_PLAUSIBLE_EPOCH_SECONDS || epochSeconds > MAX_PLAUSIBLE_EPOCH_SECONDS) return null
+    private fun plausibleAnchorMs(epochSeconds: Long, nowMs: Long = nowMsProvider()): Long? {
+        // Keep replay compatible. Beyond the original range allow one day of clock skew
+        // for anchors only. Cap before multiplying even for a corrupt host clock.
+        val ceiling = minOf(0xffff_fffeL, maxOf(MAX_PLAUSIBLE_EPOCH_SECONDS, nowMs / 1000 + 86_400))
+        if (epochSeconds < MIN_PLAUSIBLE_EPOCH_SECONDS || epochSeconds > ceiling) return null
         return epochSeconds * 1000   // safe: bounded input, cannot overflow
     }
 
     /**
-     * True when [epochSeconds] falls inside the anchor plausibility window (2020-01-01 .. 2035-01-01), i.e.
+     * True when [epochSeconds] falls inside the anchor plausibility window for the supplied clock, i.e.
      * `setAnchorIfPlausible` would accept it. A 0x42/0x85 whose epoch is outside this is silently ignored so
      * a garbage value can't anchor history to ~1970. Exposed READ-ONLY so OuraLiveSource can log WHY an
-     * anchor was rejected (#91) without duplicating the bounds or reaching into anchor state. Pure.
+     * anchor was rejected (#91) without duplicating the bounds or reaching into anchor state.
+     * Kotlin twin of Swift's `OuraDriver.isPlausibleAnchorEpoch`.
      */
-    fun isPlausibleAnchorEpoch(epochSeconds: Long): Boolean = plausibleAnchorMs(epochSeconds) != null
+    fun isPlausibleAnchorEpoch(epochSeconds: Long, nowMs: Long = nowMsProvider()): Boolean =
+        plausibleAnchorMs(epochSeconds, nowMs) != null
 
     /**
      * Adopt a ring-time→UTC anchor from the 0x13 SyncTime response pair (`rt` = the ring's clock
@@ -673,11 +678,11 @@ class OuraDriver(
 
     companion object {
         /**
-         * Bounds for a plausible anchor epoch (unix seconds): 2020-01-01 to 2035-01-01. A decoded
+         * Bounds for a plausible anchor epoch (unix seconds): 2020 onward with a moving ceiling. A decoded
          * 0x42/0x85 value outside this range is a corrupt/misaligned record (seen on real hardware: a full
          * cursor=0 history dump hit one deep in the backlog) and is never trusted as an anchor (honest-data
          * invariant). This gate ALSO bounds the input to the seconds->ms `* 1000` conversion so it can
-         * never overflow Long. Byte-identical to Swift's min/maxPlausibleEpochSeconds.
+         * never overflow Long. Byte-identical to Swift's anchor bounds.
          */
         private const val MIN_PLAUSIBLE_EPOCH_SECONDS = 1_577_836_800L
         private const val MAX_PLAUSIBLE_EPOCH_SECONDS = 2_051_222_400L
