@@ -1991,8 +1991,28 @@ def _declaration_call_counts(
 
 
 def scan(root: Path, twin_map: dict) -> ScanResult:
+    """Check the supplied map against a fresh source snapshot."""
+    return _scan(root.resolve(), twin_map, _SourceSnapshot())
+
+
+def scan_derived(root: Path, dispositions: list[dict]) -> tuple[dict[str, list[str]], ScanResult]:
+    """Derive one side of a comparison. The caller checks its manifest against the stored map.
+
+    Keep one snapshot for declarations, pairings and findings. Never share it with
+    the other revision or a later comparison, even at the same filesystem path.
+    """
     root = root.resolve()
     snapshot = _SourceSnapshot()
+    inventory = _inventory(root, snapshot)
+    expanded = build_twin_map(root, inventory, snapshot)
+    sets = semantic_authority(root, expanded=expanded, inventory=inventory, snapshot=snapshot)
+    expanded["exemptions"] = dispositions
+    return sets, _scan(root, expanded, snapshot, inventory)
+
+
+def _scan(
+    root: Path, twin_map: dict, snapshot: _SourceSnapshot, inventory: tuple | None = None,
+) -> ScanResult:
     compact_exemptions = twin_map.get("exemptions", [])
     accepted_missing_claimants = {
         item.get("identity")
@@ -2000,7 +2020,8 @@ def scan(root: Path, twin_map: dict) -> ScanResult:
         if isinstance(item, dict) and item.get("kind") == "bootstrap-unpaired-function"
     }
     try:
-        inventory = _inventory(root, snapshot)
+        if inventory is None:
+            inventory = _inventory(root, snapshot)
         if twin_map.get("schema_version") == 3:
             expanded = build_twin_map(root, inventory, snapshot)
             semantic_sets = semantic_authority(

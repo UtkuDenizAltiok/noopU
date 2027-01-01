@@ -19,6 +19,7 @@ import sys
 import tarfile
 import tempfile
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 from typing import Iterable
@@ -421,6 +422,29 @@ def _exemption_applies(
     return False
 
 
+@dataclass(frozen=True)
+class _CurrentTree:
+    root: Path
+    twin_map: dict
+    baseline: dict
+    registry: dict
+    sets: dict[str, list[str]]
+    scan: parity_ledger.ScanResult
+
+
+def _current_tree(root: Path) -> _CurrentTree:
+    """Validate the checked files and derive their source evidence once per command."""
+    root = root.resolve()
+    twin_map = _read_current(root, TWIN_MAP_PATH)
+    baseline = _read_current(root, LEDGER_BASELINE_PATH)
+    registry = _read_current_dispositions(root)
+    _validate_twin_map(twin_map, TWIN_MAP_PATH)
+    _validate_baseline(baseline, LEDGER_BASELINE_PATH)
+    _validate_dispositions(registry, DISPOSITIONS_PATH, root)
+    sets, result = parity_ledger.scan_derived(root, registry["dispositions"])
+    return _CurrentTree(root, twin_map, baseline, registry, sets, result)
+
+
 def compare_metadata(
     root: Path,
     base: str,
@@ -431,26 +455,28 @@ def compare_metadata(
     warnings: list[str] | None = None,
 ) -> list[str]:
     """Compare current governance metadata with the exact requested base."""
-    root = root.resolve()
+    return _compare_metadata(
+        _current_tree(root), base, offline=offline, repair_stale_base=repair_stale_base,
+        migrate_authority=migrate_authority, warnings=warnings,
+    )
+
+
+def _compare_metadata(
+    current: _CurrentTree, base: str, *, offline: bool, repair_stale_base: bool,
+    migrate_authority: bool, warnings: list[str] | None,
+) -> list[str]:
     errors: list[str] = []
     warnings = warnings if warnings is not None else []
-    current_map = _read_current(root, TWIN_MAP_PATH)
-    current_baseline = _read_current(root, LEDGER_BASELINE_PATH)
-    current_registry = _read_current_dispositions(root)
-    _validate_twin_map(current_map, TWIN_MAP_PATH)
-    _validate_baseline(current_baseline, LEDGER_BASELINE_PATH)
-    _validate_dispositions(current_registry, DISPOSITIONS_PATH, root)
+    root = current.root
+    current_map, current_baseline, current_registry = current.twin_map, current.baseline, current.registry
+    current_sets, current_scan = current.sets, current.scan
     for disposition in current_registry["dispositions"]:
         if (disposition["type"] == "experimental"
                 and date.fromisoformat(disposition["expires_on"]) < date.today()):
             errors.append(
                 f"{DISPOSITIONS_PATH}: experimental disposition expired on {disposition['expires_on']}: {disposition['identity']}"
             )
-    current_sets = parity_ledger.semantic_authority(root)
     current_manifest = parity_ledger.authority_manifest(current_sets)
-    current_scan_map = parity_ledger.build_compact_twin_map(root)
-    current_scan_map["exemptions"] = current_registry["dispositions"]
-    current_scan = parity_ledger.scan(root, current_scan_map)
 
     old_map = _read_base(root, base, TWIN_MAP_PATH)
     old_baseline = _read_base(root, base, LEDGER_BASELINE_PATH)
@@ -463,11 +489,8 @@ def compare_metadata(
     if old_map is not None:
         _validate_twin_map(old_map, f"{base}:{TWIN_MAP_PATH}")
         with _base_tree(root, base) as base_root:
-            base_sets = parity_ledger.semantic_authority(base_root)
+            base_sets, base_scan = parity_ledger.scan_derived(base_root, old_registry["dispositions"])
             base_manifest = parity_ledger.authority_manifest(base_sets)
-            base_scan_map = parity_ledger.build_compact_twin_map(base_root)
-            base_scan_map["exemptions"] = old_registry["dispositions"]
-            base_scan = parity_ledger.scan(base_root, base_scan_map)
         base_authority_is_stale = old_map["authority"] != base_manifest
         if base_authority_is_stale:
             repair_mismatches: list[str] = []
@@ -638,17 +661,11 @@ def repository_consistency_errors(
     root: Path, *, warnings: list[str] | None = None
 ) -> list[str]:
     """Reject current-tree regressions while allowing proven debt reductions."""
-    root = root.resolve()
-    warnings = warnings if warnings is not None else []
-    twin_map = _read_current(root, TWIN_MAP_PATH)
-    baseline = _read_current(root, LEDGER_BASELINE_PATH)
-    registry = _read_current_dispositions(root)
-    _validate_twin_map(twin_map, TWIN_MAP_PATH)
-    _validate_baseline(baseline, LEDGER_BASELINE_PATH)
-    _validate_dispositions(registry, DISPOSITIONS_PATH, root)
-    scan_map = parity_ledger.build_compact_twin_map(root)
-    scan_map["exemptions"] = registry["dispositions"]
-    result = parity_ledger.scan(root, scan_map)
+    return _consistency_errors(_current_tree(root), warnings if warnings is not None else [])
+
+
+def _consistency_errors(tree: _CurrentTree, warnings: list[str]) -> list[str]:
+    result, baseline = tree.scan, tree.baseline
     errors = [finding.output() for finding in result.errors]
     current = parity_ledger.build_compact_baseline(result)
     checked_groups = {
@@ -709,9 +726,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         base = resolve_base(root, args.base)
         warnings: list[str] = []
-        errors = repository_consistency_errors(root, warnings=warnings)
-        errors.extend(compare_metadata(
-            root,
+        current = _current_tree(root)
+        errors = _consistency_errors(current, warnings)
+        errors.extend(_compare_metadata(
+            current,
             base,
             offline=args.offline,
             repair_stale_base=args.repair_stale_base,

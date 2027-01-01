@@ -1087,6 +1087,32 @@ class GovernanceRatchetTests(unittest.TestCase):
                 expiry = date.fromisoformat(registry["dispositions"][0]["expires_on"])
                 self.assertEqual(timedelta(days=7), expiry - today)
 
+    def test_comparison_reads_each_tree_once_and_still_sees_a_later_edit(self) -> None:
+        base = self.inherited_exemption_fixture()
+        with mock.patch.object(parity_ledger, "_inventory", wraps=parity_ledger._inventory) as inventory:
+            with mock.patch("sys.stdout", io.StringIO()):
+                code = parity_ratchet.main(["--root", str(self.root), "--base", base, "--offline"])
+            self.assertEqual(0, code)
+        self.assertEqual(2, inventory.call_count)
+        roots = {call.args[0].resolve() for call in inventory.call_args_list}
+        self.assertEqual(2, len(roots))
+        self.assertIn(self.root.resolve(), roots)
+
+        swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
+        swift.write_text("enum Engine { static func laterEdit() {} }\n", encoding="utf-8")
+        errors = parity_ratchet.compare_metadata(self.root, base, offline=True)
+        self.assertTrue(any("laterEdit" in error and "add-unpaired-function" in error for error in errors), errors)
+
+    def test_derived_scan_matches_separate_authority_and_checked_scan(self) -> None:
+        self.inherited_exemption_fixture()
+        dispositions = json.loads((self.root / "Tools/parity_dispositions.json").read_text())["dispositions"]
+        compact = parity_ledger.build_compact_twin_map(self.root)
+        compact["exemptions"] = dispositions
+        expected = parity_ledger.scan(self.root, compact)
+        authority, result = parity_ledger.scan_derived(self.root, dispositions)
+        self.assertEqual(parity_ledger.semantic_authority(self.root), authority)
+        self.assertEqual(expected, result)
+
     def test_experimental_exemption_expires_only_after_its_last_day(self) -> None:
         # Compare the same checked-in exception on both sides of each boundary.
         for expiry in (date(2026, 12, 31), date(2028, 2, 29)):
