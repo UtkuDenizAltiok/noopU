@@ -4,7 +4,11 @@
 
 ## 13.0.0 · Meet noopU
 
-**December 2026 · iPhone 454 · macOS 211 · Android 566**
+**January 2027 · iPhone 455 · macOS 212 · Android 567**
+
+- WHOOP history and Oura clock checks now follow the calendar. A bad device clock still can’t put readings far into the future.
+- Android keeps the full timestamp for live readings and stored events beyond January 2038.
+- The daily GitHub check now tests New Year and leap day. It still rejects expired exceptions.
 
 - The private report lists exactly which tables and readings are in the backup. It identifies simulator sessions and links published Apple builds to the code that created the report. Stored scores can exist even when there are no beat samples.
 

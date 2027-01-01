@@ -87,6 +87,13 @@ class PresentationTests(unittest.TestCase):
                 self.assertEqual(set(re.findall(r'https://[^()\s]+/releases/download/[^()\s]+', read(guide))), files)
         for label in [f"IPA · {iphone}", f"APK · {android}", f"Universal ZIP · {mac}"]:
             self.assertIn(label, read("README.md"))
+        builds = f"iPhone {iphone} · macOS {mac} · Android {android}"
+        for notes in ("CHANGELOG.md", f"docs/releases/v{version}.md"):
+            with self.subTest(notes=notes):
+                # Check the newest entry. Earlier release numbers are part of the record.
+                header = next(line for line in read(notes).splitlines() if line.startswith("**iPhone ")
+                              or (line.startswith("**") and " · iPhone " in line))
+                self.assertTrue(header.endswith(builds + "**"), header)
         feed = json.loads(read("altstore-source.json"))
         self.assertEqual(feed["sourceURL"], RAW + "altstore-source.json")
         self.assertEqual(feed["website"], SITE)
