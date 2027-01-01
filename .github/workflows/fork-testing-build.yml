@@ -84,8 +84,10 @@ jobs:
 
   macos:
     needs: meta
-    runs-on: macos-15
-    timeout-minutes: 40
+    # Compile both slices on the same supported image used by the app checks.
+    # Give a cold universal Release build enough time on the Intel host.
+    runs-on: macos-26-intel
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - name: Verify XcodeGen and generate the release project
@@ -136,7 +138,7 @@ jobs:
 
   ios:
     needs: meta
-    # Keep Xcode 26 and the arm64 device target. Use a different host pool from the Mac job.
+    # The host is Intel. The device build remains arm64.
     runs-on: macos-26-intel
     # Cold builds with both extensions can approach 40 minutes on this worker.
     timeout-minutes: 60
