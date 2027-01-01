@@ -1076,6 +1076,17 @@ class GovernanceRatchetTests(unittest.TestCase):
         self.write("Tools/parity_ledger_baseline.json", baseline)
         return self.commit()
 
+    def test_default_experiment_tracks_the_fixture_clock(self) -> None:
+        # A fixed expiry can pass for years before a scheduled run exposes it.
+        for today in (date(2026, 12, 31), date(2027, 1, 1), date(2099, 12, 31)):
+            with self.subTest(today=today), mock.patch.object(
+                sys.modules[__name__], "date", wraps=date,
+            ) as clock:
+                clock.today.return_value = today
+                registry = self.experimental_registry("swift\0Engine.swift::trial/0#1")
+                expiry = date.fromisoformat(registry["dispositions"][0]["expires_on"])
+                self.assertEqual(timedelta(days=7), expiry - today)
+
     def test_experimental_exemption_expires_only_after_its_last_day(self) -> None:
         # Compare the same checked-in exception on both sides of each boundary.
         for expiry in (date(2026, 12, 31), date(2028, 2, 29)):
