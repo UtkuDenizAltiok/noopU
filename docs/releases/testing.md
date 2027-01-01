@@ -1,4 +1,4 @@
-**A closer look at a missing night.** On iPhone and Mac, the private report now shows exactly which readings made it into the backup. You can share it with a developer or an AI assistant you trust. Update over your existing installation to keep your history.
+**Keeping strap history on the right day.** This update removes fixed end dates from the WHOOP history reader and Oura clock checks. Android also keeps the full timestamp for readings after January 2038. Update over your existing installation to keep your history.
 
 ### New to noopU?
 

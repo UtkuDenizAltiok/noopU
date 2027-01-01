@@ -83,9 +83,9 @@ For example, the report reader used to miss gaps that crossed midnight. We caugh
 
 **13.0.0 testing build** · [Release notes and checksums](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest) · [Installation guide](docs/INSTALL.md)
 
-- **iPhone and iPad** (iOS or iPadOS 17+) · [IPA · 454](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) · Sign with [AltStore or SideStore](docs/INSTALL.md#iphone). Keep the widget. Apple Watch is available in source only.
-- **Android 8+** · [APK · 566](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-v13.0.0.apk) · Use this for a first install. The [Debug APK](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-debug-v13.0.0.apk) is separate. Both use a [public test key](docs/INSTALL.md#android).
-- **macOS 13+** · [Universal ZIP · 211](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip) · Apple silicon and Intel. [Ad hoc signed and unnotarized](docs/INSTALL.md#mac).
+- **iPhone and iPad** (iOS or iPadOS 17+) · [IPA · 455](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-ios-unsigned-v13.0.0.ipa) · Sign with [AltStore or SideStore](docs/INSTALL.md#iphone). Keep the widget. Apple Watch is available in source only.
+- **Android 8+** · [APK · 567](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-v13.0.0.apk) · Use this for a first install. The [Debug APK](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-android-debug-v13.0.0.apk) is separate. Both use a [public test key](docs/INSTALL.md#android).
+- **macOS 13+** · [Universal ZIP · 212](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/NOOP-macos-v13.0.0.zip) · Apple silicon and Intel. [Ad hoc signed and unnotarized](docs/INSTALL.md#mac).
 - **Lift Log** · [Excel template](https://github.com/UtkuDenizAltiok/noopU/releases/download/testing-latest/lift-log-program-template.xlsx) · [Import a training program](docs/LIFT_LOG_PROGRAM_IMPORT.md).
 
 **Updating from this project’s NOOP 13?** Make a private backup. Keep the app installed and use the same Apple ID or Android variant. The files still start with `NOOP-`. [Switching from a different fork?](docs/FAQ.md#is-this-the-noop-i-already-have)
