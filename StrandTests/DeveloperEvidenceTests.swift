@@ -114,19 +114,31 @@ final class DeveloperEvidenceTests: XCTestCase {
         XCTAssertEqual(inventory["settingsIncluded"] as? Bool, false)
         XCTAssertFalse(String(decoding: map, as: UTF8.self).contains("committed"))
         let zip = dir.appendingPathComponent("private.zip")
-        let entries = [FileExport.BundleEntry(name: DeveloperReviewMap.filename, data: map)] +
-            ["README.md", "report.txt", "meta.json", "device.json", "lab.json"].map {
-            FileExport.BundleEntry(name: $0, data: Data(#"{"schema":1}"#.utf8))
+        typealias Entry = FileExport.BundleEntry
+        let schema = Data(#"{"schema":1}"#.utf8)
+        let filesWithSchema = ["README.md", "report.txt", "meta.json", "device.json", "lab.json"]
+        let entries = [Entry(name: DeveloperReviewMap.filename, data: map)]
+            + filesWithSchema.map { Entry(name: $0, data: schema) }
+
+        func assertRejected(_ files: [Entry], file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertThrowsError(try DeveloperArchive.write(backup: backup, entries: files, to: zip),
+                                 file: file, line: line)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: zip.path), file: file, line: line)
         }
-        for rejected in [Array(entries.dropFirst()), Array(entries.dropLast()),
-                         entries.filter { $0.name != "device.json" }, entries + [entries[0]],
-                         Array(entries.dropFirst()) + [.init(name: "review-map.json", data: Data(#"{"schema":1}"#.utf8))],
-                         entries + [.init(name: "../escape", data: Data())],
-                         entries.filter { $0.name != "device.json" } + [.init(name: "device.json", data: Data("{}".utf8))],
-                         Array(entries.dropLast()) + [.init(name: "lab.json", data: Data("{}".utf8))]] {
-            XCTAssertThrowsError(try DeveloperArchive.write(backup: backup, entries: rejected, to: zip))
-            XCTAssertFalse(FileManager.default.fileExists(atPath: zip.path))
-        }
+
+        let withoutMap = entries.filter { $0.name != DeveloperReviewMap.filename }
+        let withoutLab = entries.filter { $0.name != "lab.json" }
+        let withoutDevice = entries.filter { $0.name != "device.json" }
+        let emptyObject = Data("{}".utf8)
+        assertRejected(withoutMap)
+        assertRejected(withoutLab)
+        assertRejected(withoutDevice)
+        assertRejected(entries + [entries[0]])
+        assertRejected(withoutMap + [Entry(name: DeveloperReviewMap.filename, data: schema)])
+        assertRejected(entries + [Entry(name: "../escape", data: Data())])
+        assertRejected(withoutDevice + [Entry(name: "device.json", data: emptyObject)])
+        assertRejected(withoutLab + [Entry(name: "lab.json", data: emptyObject)])
+
         try DeveloperArchive.write(backup: backup, entries: entries, to: zip)
         let index = try XCTUnwrap(JSONSerialization.jsonObject(with:
             extract(DeveloperArchive.indexName, in: zip)) as? [String: Any])
