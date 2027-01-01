@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date, timedelta
 from fnmatch import fnmatchcase
 from pathlib import Path
 from unittest import mock
@@ -356,13 +357,18 @@ class GovernanceRatchetTests(unittest.TestCase):
         subprocess.run(["git", "commit", "-qm", "base"], cwd=self.root, check=True)
         return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
 
-    def experimental_registry(self, identity: str, issue: str = "bhelm/noop#78") -> dict:
+    def experimental_registry(
+        self, identity: str, issue: str = "bhelm/noop#78", *, expires_on: date | None = None,
+    ) -> dict:
+        # Keep ordinary synthetic experiments valid even if a run crosses midnight.
+        if expires_on is None:
+            expires_on = date.today() + timedelta(days=7)
         return {"schema_version": 1, "dispositions": [{
             "type": "experimental", "kind": "add-unpaired-function",
             "identity": identity, "platform": identity.split("\0", 1)[0],
             "identity_sha256": parity_ledger._canonical_sha256(identity),
             "issue": issue, "reason": "Time-boxed synthetic experiment awaiting its parity implementation.",
-            "expires_on": "2026-12-31",
+            "expires_on": expires_on.isoformat(),
         }]}
 
     def stale_base_repair_fixture(self) -> tuple[Path, str]:
@@ -395,16 +401,7 @@ class GovernanceRatchetTests(unittest.TestCase):
         return swift, base
 
     def test_typed_dispositions_require_explicit_platform_and_lifecycle_fields(self) -> None:
-        experimental = {
-            "schema_version": 1,
-            "dispositions": [{
-                "type": "experimental", "kind": "add-unpaired-function",
-                "identity": "swift\0Engine.swift::trial/0#1", "platform": "swift",
-                "identity_sha256": parity_ledger._canonical_sha256("swift\0Engine.swift::trial/0#1"),
-                "issue": "bhelm/noop#78", "reason": "Time-boxed experiment awaiting parity decision.",
-                "expires_on": "2026-12-31",
-            }],
-        }
+        experimental = self.experimental_registry("swift\0Engine.swift::trial/0#1")
         parity_ratchet._validate_dispositions(experimental, "fixture")
         malformed = json.loads(json.dumps(experimental))
         del malformed["dispositions"][0]["expires_on"]
@@ -773,8 +770,7 @@ class GovernanceRatchetTests(unittest.TestCase):
         self.write("Tools/parity_twin_map.json", compact)
         self.write("Tools/parity_ledger_baseline.json", parity_ledger.build_compact_baseline(parity_ledger.scan(self.root, compact)))
         identity = "swift\0Example.swift::trial/0#1"
-        registry = self.experimental_registry(identity)
-        registry["dispositions"][0]["expires_on"] = "2020-01-01"
+        registry = self.experimental_registry(identity, expires_on=date.today() - timedelta(days=1))
         self.write("Tools/parity_dispositions.json", registry)
         errors = parity_ratchet.compare_metadata(self.root, base, offline=True)
         self.assertTrue(any("experimental disposition expired" in error for error in errors), errors)
@@ -1061,7 +1057,7 @@ class GovernanceRatchetTests(unittest.TestCase):
             errors,
         )
 
-    def test_unchanged_inherited_exemption_stays_valid_without_refresh(self) -> None:
+    def inherited_exemption_fixture(self, *, expires_on: date | None = None) -> str:
         swift = self.root / "Packages/StrandAnalytics/Sources/StrandAnalytics/Engine.swift"
         kotlin = self.root / "android/app/src/main/java/com/noop/analytics/Engine.kt"
         swift.parent.mkdir(parents=True, exist_ok=True)
@@ -1073,12 +1069,32 @@ class GovernanceRatchetTests(unittest.TestCase):
             item for item in parity_ledger.semantic_authority(self.root)["unpaired_functions"]
             if "inheritedDebt" in item
         )
-        self.write("Tools/parity_dispositions.json", self.experimental_registry(identity))
+        registry = self.experimental_registry(identity, expires_on=expires_on)
+        self.write("Tools/parity_dispositions.json", registry)
         baseline = parity_ledger.build_compact_baseline(parity_ledger.scan(self.root, compact))
         self.write("Tools/parity_twin_map.json", compact)
         self.write("Tools/parity_ledger_baseline.json", baseline)
-        base = self.commit()
+        return self.commit()
 
+    def test_experimental_exemption_expires_only_after_its_last_day(self) -> None:
+        # Compare the same checked-in exception on both sides of each boundary.
+        for expiry in (date(2026, 12, 31), date(2028, 2, 29)):
+            base = self.inherited_exemption_fixture(expires_on=expiry)
+            for offset in (-1, 0, 1):
+                today = expiry + timedelta(days=offset)
+                with self.subTest(expiry=expiry, today=today), mock.patch.object(
+                    parity_ratchet, "date", wraps=date,
+                ) as clock:
+                    clock.today.return_value = today
+                    errors = parity_ratchet.compare_metadata(self.root, base, offline=True)
+                    if offset <= 0:
+                        self.assertEqual([], errors)
+                    else:
+                        self.assertEqual(1, len(errors), errors)
+                        self.assertIn(f"experimental disposition expired on {expiry}", errors[0])
+
+    def test_unchanged_inherited_exemption_stays_valid_without_refresh(self) -> None:
+        base = self.inherited_exemption_fixture()
         self.assertEqual([], parity_ratchet.compare_metadata(self.root, base, offline=True))
         payload = {
             "number": 78,
