@@ -11,7 +11,7 @@ from pathlib import Path
 DERIVED = ("verify/derived/mac", "verify/derived/ios", "build/release", "all-platforms-441/dd")
 PRODUCTS = ("Build", "Index.noindex", "ModuleCache.noindex", "CompilationCache.noindex",
             "SDKExplicitPrecompiledModules", "SDKStatCaches.noindex")
-PACKAGES = ("WhoopStore", "StrandAnalytics", "StrandImport", "StrandDesign")
+PACKAGES = ("WhoopProtocol", "OuraProtocol", "WhoopStore", "StrandAnalytics", "StrandImport", "StrandDesign")
 
 
 def folders(app, cache):

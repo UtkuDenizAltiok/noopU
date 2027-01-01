@@ -1,5 +1,14 @@
 # History
 
+- **1 Jan 2027 — iPhone 455, Mac 212 and Android 567.** The
+  [calendar review](audits/calendar-2027-01-01.md) covers the expired test
+  example, timestamp limits in the apps and tools, and a faster source
+  comparison. The daily job still checks real expiry dates. The Apple jobs
+  moved to macOS 26 Intel after repeated capacity failures. All nine workflows
+  passed on `c89e5b8ef`, including the [shared release](https://github.com/UtkuDenizAltiok/noopU/actions/runs/53154179354).
+  The simulator upgrade preserved all 1,344 rows. Verified all five downloads
+  and the three checks on the AltStore size update, `75a9da84b`.
+
 - **29 Dec — GitHub guide and release notes.** [Revision `99017a212`](https://github.com/UtkuDenizAltiok/noopU/commit/99017a212614a71ae4c3b74cd960bc59c354047b)
   leads with the differences from NOOP 12. One simulated morning connects
   Rest, Charge and the suggestion on Today. The guide shows the optional

@@ -38,14 +38,16 @@ app targets. For another worktree: `NOOP_REPO=<path> bash dist/tools/verify.sh`.
 - **Finish the local checks before publishing.** For changes to either Apple check-in
   screen, run `bash dist/tools/measurement-review/run.sh` and
   `bash dist/tools/measurement-review/mac-diary.sh`. Verify both routes before the
-  first release. For the 454 fixture, run `bash dist/tools/demo-upgrade.sh --review`
+  first release. For a report upgrade, run `bash dist/tools/demo-upgrade.sh --review`
   after the simulator build. Compare the old and new row digests. Confirm that the
   simulator ZIP parses, the inventory matches, and the diary totals agree.
   `python3.12 -I dist/tools/test_zip_handoff.py` separately checks a one-file
   handoff using a fresh Python interpreter. Use generated fixtures only for
   this test. Use the full reader for a volunteered archive. The local
-  preview route is injected into an unshipped copy. For future versions update the
-  source revision and version expectations together.
+  preview route is injected into an unshipped copy. The upgrade uses a pinned source for the
+  previous app. The new build number comes from the committed project and
+  must match both the installed app and its report. When advancing the old
+  fixture, update its revision and number together.
 - **Tests need no permission clicks.** Use the generated Strand test action and the same
   `BUNDLE_ID_PREFIX=com.noopapp.unittests` override as `verify.sh` for focused local Mac runs.
   The test action selects an empty scene before app startup. Inject synthetic location clients,
@@ -83,6 +85,38 @@ app targets. For another worktree: `NOOP_REPO=<path> bash dist/tools/verify.sh`.
   Also check a retained demo store after time away.
   Keep examples synthetic. A simulator cannot establish how the strap syncs or how accurate its readings are.
 - **Report faithfully:** a failing step is named with its log; a skipped step is said to be skipped.
+
+### Avoiding duplicate runs
+
+- Check the workflow, revision and attempt that already ran. Look at the
+  failed step first. A new run of the same source will reproduce a bad
+  fixture or a compiler error. Fix the cause and run the focused case
+  before sending another build to GitHub.
+- A direct release already compiles both Apple apps. Run the full Mac tests
+  before release. Use the separate hosted app check for PRs, a changed
+  workflow or a compatibility question. Do not dispatch another copy of
+  a check already running for the same inputs.
+- Group related fixes into one tested update. If only a note, test or
+  workflow changed after app verification, compare the exact file list.
+  Run the affected checks on the new revision and keep the original app
+  evidence with its real revision. Rebuild for any change to the app,
+  packages, build settings or product resources.
+- A failed attempt can contain several unassigned jobs. Count distinct
+  starts by workflow run, job name and start time. A successful job
+  carried forward on a retry can have a different job ID.
+  Follow the [bounded retry procedure](#4-public-builds-for-android-macos-and-iphone)
+  for a confirmed GitHub capacity problem. Keep the daily check active.
+
+### Calendar checks
+
+When testing whether something has expired, hold the example still and
+advance a test clock across the last valid day. Use relative dates for
+ordinary temporary exceptions. Give recorded data a reference time if
+an assertion depends on its age. Leave at least one live-clock test for
+the production fallback. See the [calendar review](audits/calendar-2027-01-01.md)
+for the commands and the separate limits of file and device formats.
+Run `python3.12 -I dist/tools/calendar-replay.py` after a protocol clock
+change. It checks committed code and uses its own temporary build folders.
 
 ### Reading compiler and skip reports
 
@@ -141,7 +175,8 @@ with the existing signing account and keep the app installed.
    Run `python3.12 Tools/test_presentation.py` against the refreshed feed. Fast-forward
    `main` to the verified commit and push it (never force-push `main`).
 3. Run `gh workflow run "Testing build (fork)" --repo UtkuDenizAltiok/noopU --ref main` once.
-   The two Apple runners use `Tools/xcodegen-release.sh` for the same verified
+   The two Apple jobs and both app checks use `macos-26-intel` and
+   `Tools/xcodegen-release.sh` for the same verified
    XcodeGen version. Use the official archive and matching digest together.
    The current downloads stay available through compilation. The publish job waits for all three jobs,
    checks the four staged packages plus the template with `Tools/testing-release.py`, updates changed
@@ -154,7 +189,7 @@ with the existing signing account and keep the app installed.
    A file replacement is a separate operation for each download. Preserve a verified copy of the
    previous set through the final public check. A failed upload needs inspection of all five files.
    A change of filenames needs a deliberate release migration. Artifacts expire after one day.
-   Check one revision quietly with `python3.12 -I dist/tools/check-runs.py HEAD --expect "Testing build (fork)" --wait 45`.
+   Check one revision quietly with `python3.12 -I dist/tools/check-runs.py HEAD --expect "Testing build (fork)" --wait 95`.
    Add `--attempts` to inspect earlier failures. The tool only reads GitHub. It reports
    state transitions and returns a failure when a required workflow is absent, pending
    at the time limit, cancelled or failed. A read failure never authorizes a retry.

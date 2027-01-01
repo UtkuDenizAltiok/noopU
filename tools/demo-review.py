@@ -85,7 +85,7 @@ def route(path):
     )
 
 
-def seed(sim, version):
+def seed(sim, version, build):
     devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "booted", "-j"]))
     matching = [d for group in devices["devices"].values() for d in group if d["udid"] == sim]
     if len(matching) != 1 or not matching[0]["name"].startswith("noopU upgrade demo-upgrade."):
@@ -102,8 +102,9 @@ def seed(sim, version):
     with sqlite3.connect(path.as_uri() + "?mode=rw", uri=True) as db:
         if db.execute("SELECT COUNT(*) FROM dailyMetric").fetchone()[0] < 120:
             raise SystemExit("Seed the throwaway simulator first")
+        today = dt.date.today()
         for age in [35] if version == "legacy" else range(1, 22):
-            date = dt.date.today() - dt.timedelta(days=age)
+            date = today - dt.timedelta(days=age)
             day = date.isoformat()
             ts = int(dt.datetime.combine(date, dt.time(hour=8, tzinfo=dt.timezone.utc)).timestamp())
             rating = 1 + age % 5
@@ -119,13 +120,13 @@ def seed(sim, version):
                 timing="right",
             )
             if version == "current":
-                note.update(build=454, utcOffsetMinutes=0)
+                note.update(build=build, utcOffsetMinutes=0)
                 if age == 3:
                     note.update(captureIssues=["syncPending", "computing"])
                     for key in ("charge", "rest", "stress"):
                         del note[key]
             else:
-                note.update(build=453)
+                note.update(build=build)
             for i, question in enumerate(["rested", "slept well", "relaxed"]):
                 context = None if i else "NOOP check-in v1 " + json.dumps(note)
                 db.execute(
@@ -137,7 +138,7 @@ def seed(sim, version):
     db.close()
 
 
-def verify(folder):
+def verify(folder, expected_build):
     """Compare the actual simulator export with both the app and the generated store."""
     root = Path(folder).resolve(strict=True)
     if root.parent != CACHE or not root.name.startswith("demo-upgrade."):
@@ -155,7 +156,7 @@ def verify(folder):
         with zipfile.ZipFile(io.BytesIO(z.read("noop-backup.noopbak"))) as backup:
             assert guide["settingsIncluded"] == ("settings.json" in backup.namelist())
         assert device["schema"] == snapshot["deviceEvidenceVersion"] == 1
-        assert device["platform"] == "iOS" and device["simulator"] and device["build"] == "454"
+        assert device["platform"] == "iOS" and device["simulator"] and device["build"] == str(expected_build)
         assert "Private AI review" in z.read("README.md").decode()
         assert device["nonFiniteValuesOmitted"] == 0
         assert "identifierForVendor" not in device and "deviceName" not in device
@@ -168,7 +169,7 @@ def verify(folder):
         assert all(stages[k] >= 0 for k in ("backupMs", "diagnosticsMs", "readingsMs"))
         assert abs(sum(stages[k] for k in ("backupMs", "diagnosticsMs", "readingsMs")) - stages["totalMs"]) < 0.01
         if (
-            snapshot["app"]["build"] != "454"
+            snapshot["app"]["build"] != str(expected_build)
             or snapshot["detailVersion"] != 2
             or snapshot["checkInReadFailed"]
             or snapshot["nonFiniteValuesOmitted"] != 0
@@ -212,10 +213,10 @@ def verify(folder):
 
 if __name__ == "__main__":
     if sys.argv[1] == "verify":
-        verify(sys.argv[2])
+        verify(sys.argv[2], int(sys.argv[3]))
     elif sys.argv[1] == "route":
         route(sys.argv[2])
     elif sys.argv[1] == "seed" and sys.argv[3] in ("legacy", "current"):
-        seed(sys.argv[2], sys.argv[3])
+        seed(sys.argv[2], sys.argv[3], int(sys.argv[4]))
     else:
         raise SystemExit("Only run this from demo-upgrade.sh --review")

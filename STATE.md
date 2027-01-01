@@ -1,24 +1,24 @@
 # State
 
-Updated **29 Dec 2026**. Current facts and unfinished work only; finished work is in [History](HISTORY.md).
+Updated **1 Jan 2027**. Current facts and unfinished work only; finished work is in [History](HISTORY.md).
 
 ## Now
 
 [**noopU 13.0.0**](https://github.com/UtkuDenizAltiok/noopU/releases/tag/testing-latest)
-is live. [The shared run](https://github.com/UtkuDenizAltiok/noopU/actions/runs/52555638991)
-published iPhone **454** with its widget, universal Mac **211**, both Android
-**566** packages and the Lift Log template. Update over the existing app.
-No migration or scoring change. The Mac job was unassigned on the first
-attempt. One capacity retry completed all five jobs. No further action on
-this run is needed.
+is live. The [shared build](https://github.com/UtkuDenizAltiok/noopU/actions/runs/53154179354)
+published iPhone **455** with its widget, universal Mac **212**, both Android
+**567** packages and the Lift Log template. Update over the existing app.
+No database migration or scoring change. No build or retry is pending.
 
-- [Build source](https://github.com/UtkuDenizAltiok/noopU/commit/766bf566edc33b40f0d766ea786d3a9e709f773b) is `766bf566e`.
-  Main, the release target and `testing-latest` now point to the
-  [GitHub guide update](https://github.com/UtkuDenizAltiok/noopU/commit/99017a212614a71ae4c3b74cd960bc59c354047b).
-  The feed size correction was `78df7a060`. The IPA remains 25,977,585 bytes.
-  Both Apple packages still identify the compiled source, `766bf566e`.
-  All five hosted downloads matched their original digests under both
-  repository names. No app update is needed for the guide changes.
+- All nine workflows passed on the [compiled source](https://github.com/UtkuDenizAltiok/noopU/commit/c89e5b8ef066ea515ea94c924fabf074b34981c1).
+  The [daily check](https://github.com/UtkuDenizAltiok/noopU/actions/runs/53153112192)
+  remains enabled and passed all 164 tests. The [calendar review](audits/calendar-2027-01-01.md)
+  covers expiry, device timestamps, the simulator upgrade and the GitHub delays.
+- Main, the release target and `testing-latest` agree at the
+  [AltStore size update](https://github.com/UtkuDenizAltiok/noopU/commit/75a9da84be14b5c7056fa76132febd35615aa144).
+  Its three checks passed. Both size fields match the 25,976,858-byte IPA.
+  Both Apple packages identify the compiled source, `c89e5b8ef`. All five
+  downloads matched the release digests under both repository names.
 - The [GitHub page](https://github.com/UtkuDenizAltiok/noopU) explains Simple Mode on iPhone,
   the differences from NOOP 12 and the optional iPhone and Mac feedback
   loop. The walkthrough uses the 454 simulator. The standalone reading

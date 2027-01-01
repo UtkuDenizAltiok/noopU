@@ -49,6 +49,9 @@ def generate(ipa, published):
     if int(build) >= 454:
         description = (f"noopU {version} ({build}). The full private report lists the data in the backup, explains "
                        "timestamps and links to its source code. Open the app once after updating.")
+    if int(build) >= 455:
+        description = (f"noopU {version} ({build}). The WHOOP history reader and Oura clock checks now follow "
+                       "the calendar. Open the app once after updating.")
     entry = dict(version=version, buildVersion=build, date=published.isoformat(),
                  localizedDescription=description, downloadURL=url, size=ipa.stat().st_size,
                  minOSVersion=info["MinimumOSVersion"])

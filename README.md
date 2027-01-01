@@ -30,6 +30,7 @@ keep the names and build numbers they used at the time.
 | Release delays, backup safety, contrast and detailed feedback | [Full review](audits/full-review-2026-12-29.md) |
 | Private check-in summary, held-out mornings and HRV runtime | [Morning review](audits/personal-review-2026-12-28.md) |
 | LOOPØ 0.12.1, short HRV checks and complete sleep intervals | [Beat timing study](audits/beat-timing-2026-12-28.md) |
+| GitHub checks, clock limits and timestamp replay | [Calendar and timestamp review](audits/calendar-2027-01-01.md) |
 | Audits with runnable evidence (public and synthetic data) | [`audits/`](audits/) |
 | Commands and helpers | [`tools/`](tools/) (`tools/retired/`: kept, no longer used) |
 

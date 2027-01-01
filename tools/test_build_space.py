@@ -51,12 +51,14 @@ class BuildSpaceTests(unittest.TestCase):
         for path in keep:
             self.assertEqual("preserved", (path / "keep").read_text())
 
-    def test_local_button_tests_use_the_same_guarded_cleanup(self):
-        design = self.app / "Packages/StrandDesign/.build"
-        (design / "out/Intermediates.noindex").mkdir(parents=True)
-        self.assertNotIn(design / "out", space.folders(self.app, self.cache))
-        (design / "CACHEDIR.TAG").write_bytes((self.swift / "CACHEDIR.TAG").read_bytes())
-        self.assertIn(design / "out", space.folders(self.app, self.cache))
+    def test_other_package_tests_use_the_same_guarded_cleanup(self):
+        for package in ("StrandDesign", "WhoopProtocol", "OuraProtocol", "OtherPackage"):
+            with self.subTest(package=package):
+                build = self.app / "Packages" / package / ".build"
+                (build / "out/Intermediates.noindex").mkdir(parents=True)
+                self.assertNotIn(build / "out", space.folders(self.app, self.cache))
+                (build / "CACHEDIR.TAG").write_bytes((self.swift / "CACHEDIR.TAG").read_bytes())
+                self.assertEqual(package != "OtherPackage", build / "out" in space.folders(self.app, self.cache))
 
     def test_wrong_project_and_wrong_package_marker(self):
         (self.dd / "info.plist").write_bytes(plistlib.dumps({"WorkspacePath": "other.xcodeproj"}))
