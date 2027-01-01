@@ -11,8 +11,8 @@ import XCTest
 /// These mirror the Android `HistoricalStreamsTimestampGateTest` 1:1 — SAME bounds, SAME behavior.
 final class HistoricalTimestampGateTests: XCTestCase {
 
-    // Replay the bad-clock capture against the clock at capture. Its November 2027
-    // timestamp eventually becomes a valid date, so do not compare it to the test host.
+    // The December 1, 2027 marker enters the one-day margin on November 30.
+    // Replay against a simulated 2026 clock so this fixture stays in the future.
     private let wallNow = 1_780_916_150
     private let FAR_FUTURE = 4_000_000_000
 
